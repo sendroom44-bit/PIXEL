@@ -566,3 +566,14 @@ def bridge_builder(request):
         'intro': 'Проектируй мост через широкую реку, комбинируй материалы и отправляй грузовик на испытание.',
         'game_mode': 'bridge',
     })
+
+
+# Новые самостоятельные игры PIXEL
+def deep_expedition(request):
+    return render(request, 'games/deep_expedition.html')
+
+def postal_service(request):
+    return render(request, 'games/postal_service.html')
+
+def mechanism_lab(request):
+    return render(request, 'games/mechanism_lab.html')
