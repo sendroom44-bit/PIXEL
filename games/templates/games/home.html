@@ -32,7 +32,7 @@
     <div class="game-grid" id="gameCards">
     {% for game in games %}
       <article class="game-card{% if game.is_new %} has-new{% endif %}" data-name="{{ game.name|lower }}">
-        {% if game.is_new %}<span class="new-badge">NEW</span>{% endif %}
+        {% if game.slug == 'mahjong' %}<span class="new-badge">NEW</span>{% endif %}
         <div class="game-icon">
           {% if game.slug == "football" %}⚽
           {% elif game.slug == "basketball" %}🏀
