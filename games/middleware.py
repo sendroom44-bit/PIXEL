@@ -73,4 +73,15 @@ class GameAccessMiddleware:
                 if game and not game.is_enabled:
                     from django.http import HttpResponse
                     return HttpResponse('Эта игра временно отключена администрацией PIXEL.', status=403)
-        return self.get_response(request)
+        response = self.get_response(request)
+        if response.status_code == 200 and not getattr(response, 'streaming', False):
+            content_type = response.get('Content-Type', '')
+            if 'text/html' in content_type:
+                try:
+                    content = response.content
+                    heartbeat = b"""<script>(function(){function ping(){fetch('/api/presence/').then(function(r){return r.json()}).then(function(d){['onlineCount','tankOnlineCount'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=d.online})}).catch(function(){})}ping();setInterval(ping,30000)})();</script>"""
+                    if b'</body>' in content:
+                        response.content = content.replace(b'</body>', heartbeat + b'</body>', 1)
+                except Exception:
+                    pass
+        return response
