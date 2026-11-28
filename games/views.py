@@ -43,8 +43,16 @@ def home(request):
     )
     home_order = ['football', 'basketball', 'tictactoe', 'simpsons', 'chess', 'breakout', 'prison-pacman-2', 'paint', 'mahjong']
     games = Game.objects.filter(
-        is_visible=True, is_enabled=True, slug__in=home_order
-    ).order_by(Case(*[When(slug=slug, then=pos) for pos, slug in enumerate(home_order)], output_field=IntegerField()))
+        is_visible=True, is_enabled=True
+    ).order_by(
+        Case(
+            *[When(slug=slug, then=pos) for pos, slug in enumerate(home_order)],
+            default=len(home_order),
+            output_field=IntegerField(),
+        ),
+        'sort_order',
+        'name',
+    )
     return render(request, 'games/home.html', {'games': games})
 
 
