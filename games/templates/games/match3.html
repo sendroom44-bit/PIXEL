@@ -145,7 +145,7 @@ main { width: min(950px, 96%); margin: 25px auto; }
 .tile.p6 { background: linear-gradient(145deg, #ffdc75, #bd8521); }
 .tile.p7 { background: linear-gradient(145deg, #a7e98b, #4d9a40); }
 
-.tile:active { transform: scale(.91); }
+.piece-picture { width:76%; height:76%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; user-select:none; filter:drop-shadow(0 3px 3px #0005); }\n.tile img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }\n.tile:active { transform: scale(.91); }
 
 .tile.selected {
     border: 3px solid white;
@@ -272,7 +272,7 @@ main { width: min(950px, 96%); margin: 25px auto; }
     .rules { gap: 5px; }
     .rule { font-size: 10px; }
 }
-</style>
+img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }\n</style>
 </head>
 
 <body>
@@ -338,15 +338,22 @@ main { width: min(950px, 96%); margin: 25px auto; }
 const SIZE = 8;
 
 const pieces = [
-    {icon:"♟", name:"Пешка"},
-    {icon:"♜", name:"Ладья"},
-    {icon:"☕", name:"Кофе"},
-    {icon:"🥤", name:"Стакан"},
-    {icon:"🚗", name:"Машинка"},
-    {icon:"🚕", name:"Такси"},
-    {icon:"🎈", name:"Розовый шарик"},
-    {icon:"🎈", name:"Зелёный шарик"}
+    {icon:"🍓", name:"Клубника"},
+    {icon:"🍋", name:"Лимон"},
+    {icon:"🍇", name:"Виноград"},
+    {icon:"🍉", name:"Арбуз"},
+    {icon:"🍊", name:"Апельсин"},
+    {icon:"🍏", name:"Яблоко"},
+    {icon:"🫐", name:"Черника"},
+    {icon:"🍐", name:"Груша"}
 ];
+
+function fruitImage(piece, index) {
+    const colors = ["#f04f70","#f4d34e","#9163d0","#f36a78","#f59a3c","#7fc45c","#567ed4","#b5cc58"];
+    const color = colors[index % colors.length];
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="' + color + '"/><stop offset="1" stop-color="#38234d"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity=".35"/></filter></defs><path d="M50 24c-4-13 4-19 17-18-2 10-7 16-17 18" fill="#4c9b4c"/><path d="M49 28C30 13 12 29 16 52c4 25 20 39 34 39s31-14 35-39C89 29 68 13 49 28z" fill="url(#g)" stroke="#fff" stroke-opacity=".65" stroke-width="3" filter="url(#s)"/><path d="M31 38q10-11 20-5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/><circle cx="37" cy="57" r="2" fill="#fff" opacity=".8"/><circle cx="61" cy="69" r="2" fill="#fff" opacity=".8"/><circle cx="69" cy="48" r="2" fill="#fff" opacity=".8"/></svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
 
 const boardElement = document.getElementById("board");
 const messageElement = document.getElementById("message");
@@ -431,7 +438,12 @@ function render() {
             tile.dataset.col = c;
 
             if (value !== null && value !== undefined) {
-                tile.textContent = pieces[value].icon;
+                const picture = document.createElement("img");
+                picture.className = "piece-picture";
+                picture.src = fruitImage(pieces[value], value);
+                picture.alt = pieces[value].name;
+                picture.draggable = false;
+                tile.appendChild(picture);
                 tile.classList.add("p" + value);
                 tile.title = pieces[value].name;
             } else {
@@ -790,5 +802,10 @@ startLevel(false);
 })();
 </script>
 
+<script>
+document.addEventListener("contextmenu", function(e){ if(e.target.closest(".piece-picture")) e.preventDefault(); });
+document.addEventListener("dragstart", function(e){ if(e.target.closest(".piece-picture")) e.preventDefault(); });
+document.addEventListener("keydown", function(e){ if((e.ctrlKey||e.metaKey) && ["s","S"].includes(e.key)) e.preventDefault(); });
+</script>
 </body>
 </html>
