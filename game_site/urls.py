@@ -11,4 +11,5 @@ urlpatterns = [
     path('control-room/', admin.site.urls),
     path('', include('games.urls')),
     path('', include('games.extra_urls')),
+    path('', include('games.community_urls')),
 ]
