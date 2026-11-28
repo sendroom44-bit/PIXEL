@@ -15,12 +15,12 @@ button,a{font:inherit}button{touch-action:manipulation}.page{width:min(1680px,10
 <body data-user="{{ request.user.id|default:'0' }}">
 <div class="page">
 <header class="nav"><div class="logo"><span class="logo-mark">P</span><span>PIXEL<small>ARCADE • TANK BATTLES</small></span></div><div class="tank-online">● <span id="tankOnlineCount">—</span> онлайн</div><a class="back" href="/">← <span>На главную</span></a></header>
-<section class="hero"><div><div class="eyebrow">PIXEL ORIGINAL • ARMORED ARENA</div><h1>TANKS</h1><p>Собери свой экипаж, выбери сторону и выходи на поле боя. Большая арена, укрытия и быстрые сражения — против ботов или игроков онлайн.</p></div><div class="hero-stats"><div class="stat"><b>2</b><span>КОМАНДЫ</span></div><div class="stat"><b>4</b><span>БОТА В БОЮ</span></div><div class="stat"><b>3D</b><span>АРКАДНЫЙ СТИЛЬ</span></div></div></section>
+<section class="hero"><div><div class="eyebrow">PIXEL ORIGINAL • ARMORED ARENA</div><h1>TANKS</h1><p>Собери свой экипаж, выбери сторону и выходи на поле боя. Большая арена, укрытия и быстрые сражения — против ботов или игроков онлайн.</p></div><div class="hero-stats"><div class="stat"><b>195+</b><span>СТРАНЫ-КОМАНДЫ</span></div><div class="stat"><b>4</b><span>БОТА В БОЮ</span></div><div class="stat"><b>3D</b><span>АРКАДНЫЙ СТИЛЬ</span></div></div></section>
 <div id="lobby">
 <div class="section-title"><div><h2>Выбери режим</h2><p>Сначала выбери сторону, затем отправляйся на арену</p></div></div>
 <div class="mode-grid">
-<section class="mode-card"><div class="mode-head"><div class="mode-icon">⚔</div><div><h3>Битва с ботами</h3><small>ОДИНОЧНАЯ ИГРА</small></div></div><div class="muted">Четыре противника под управлением компьютера. Тренируйся, используй укрытия и постарайся удержать свою позицию.</div><div class="teams"><button class="team active" data-team="ussr" onclick="chooseTeam('ussr')">🔴 СССР</button><button class="team" data-team="germany" onclick="chooseTeam('germany')">⚙ Германия</button></div><div class="actions"><button class="btn" onclick="startBots()">Начать сражение →</button><button class="btn alt" onclick="showHelp()">Управление</button></div></section>
-<section class="mode-card online"><div class="mode-head"><div class="mode-icon">🌐</div><div><h3>Онлайн с игроками</h3><small>СЕТЕВОЕ СРАЖЕНИЕ</small></div></div><div class="muted">Создай комнату и пригласи друга по коду или присоединяйся к открытому матчу. Для онлайн-режима нужен вход в PIXEL.</div><div class="teams"><button class="team active" data-team="ussr" onclick="chooseTeam('ussr')">🔴 СССР</button><button class="team" data-team="germany" onclick="chooseTeam('germany')">⚙ Германия</button></div><label class="room-capacity">Участников в комнате <select id="roomCapacity"><option value="2">2 игрока</option><option value="3">3 игрока</option><option value="4">4 игрока</option><option value="5">5 игроков</option><option value="6">6 игроков</option><option value="7">7 игроков</option><option value="8">8 игроков</option></select></label><div class="actions"><button class="btn" onclick="createRoom()">Создать комнату +</button><button class="btn alt" onclick="refreshRooms()">Обновить</button></div><div id="rooms" class="room-list"><div class="muted">Загружаем открытые комнаты…</div></div></section>
+<section class="mode-card"><div class="mode-head"><div class="mode-icon">⚔</div><div><h3>Битва с ботами</h3><small>ОДИНОЧНАЯ ИГРА</small></div></div><div class="muted">Четыре противника под управлением компьютера. Тренируйся, используй укрытия и постарайся удержать свою позицию.</div><label class="room-capacity">Страна и команда <select id="botCountry" onchange="chooseTeam(this.value)"></select></label><div class="actions"><button class="btn" onclick="startBots()">Начать сражение →</button><button class="btn alt" onclick="showHelp()">Управление</button></div></section>
+<section class="mode-card online"><div class="mode-head"><div class="mode-icon">🌐</div><div><h3>Онлайн с игроками</h3><small>СЕТЕВОЕ СРАЖЕНИЕ</small></div></div><div class="muted">Создай комнату и пригласи друга по коду или присоединяйся к открытому матчу. Для онлайн-режима нужен вход в PIXEL.</div><label class="room-capacity">Страна и команда <select id="onlineCountry" onchange="chooseTeam(this.value)"></select></label><label class="room-capacity">Участников в комнате <select id="roomCapacity"><option value="2">2 игрока</option><option value="3">3 игрока</option><option value="4">4 игрока</option><option value="5">5 игроков</option><option value="6">6 игроков</option><option value="7">7 игроков</option><option value="8">8 игроков</option></select></label><div class="actions"><button class="btn" onclick="createRoom()">Создать комнату +</button><button class="btn alt" onclick="refreshRooms()">Обновить</button></div><div id="rooms" class="room-list"><div class="muted">Загружаем открытые комнаты…</div></div></section>
 </div></div>
 <section id="gameArea">
 <div class="game-top"><div class="game-title"><span class="live-dot"></span><div><b id="modeTitle">СРАЖЕНИЕ</b><small id="gameInfo">СССР против Германии</small></div></div><div class="game-actions"><button class="btn alt" id="fullscreenBtn" onclick="toggleGameFullscreen()">⛶ На весь экран</button><button class="btn alt" onclick="showHelp()">? Управление</button><button class="btn alt" onclick="exitGame()">✕ Выйти</button></div></div>
@@ -34,7 +34,7 @@ button,a{font:inherit}button{touch-action:manipulation}.page{width:min(1680px,10
 <form style="display:none">{% csrf_token %}</form>
 <script>
 const canvas=document.getElementById('field'),ctx=canvas.getContext('2d'),csrf=document.querySelector('[name=csrfmiddlewaretoken]').value;\n
-let chosenTeam='ussr',mode='idle',running=false,keys={},player={x:90,y:90,a:0,hp:3,team:'ussr'},bots=[],allies=[],shots=[],remote=[],roomCode=null,lastSend=0,lastPoll=0,fireQueued=false,raf=0,waveNumber=1,respawnAt=0,mouseTarget=null;
+let chosenTeam='md',mode='idle',running=false,keys={},player={x:90,y:90,a:0,hp:3,team:'md'},bots=[],allies=[],shots=[],remote=[],roomCode=null,lastSend=0,lastPoll=0,fireQueued=false,raf=0,waveNumber=1,respawnAt=0,mouseTarget=null,botEnemyTeam='ro';
 const walls=[{x:170,y:95,w:105,h:34},{x:420,y:95,w:120,h:34},{x:700,y:95,w:105,h:34},{x:310,y:235,w:125,h:38},{x:555,y:235,w:125,h:38},{x:90,y:330,w:115,h:38},{x:755,y:330,w:115,h:38},{x:170,y:500,w:105,h:34},{x:420,y:500,w:120,h:34},{x:700,y:500,w:105,h:34}];
 const cacti=[{x:350,y:145,r:19},{x:610,y:165,r:18},{x:265,y:405,r:20},{x:845,y:430,r:19},{x:865,y:245,r:17},{x:105,y:220,r:16}];
 const ponds=[{x:570,y:380,w:220,h:100},{x:45,y:420,w:90,h:65}];
@@ -49,10 +49,10 @@ function setArenaMap(index){mapIndex=(index+arenaMaps.length)%arenaMaps.length;c
 function nextArenaMap(){let n=mapIndex;while(n===mapIndex)n=Math.floor(Math.random()*arenaMaps.length);return setArenaMap(n)}
 
 let pathFrame=0;
-function chooseTeam(t){chosenTeam=t;document.querySelectorAll('.team').forEach(b=>b.classList.toggle('active',b.dataset.team===t))}
+function chooseTeam(t){if(!COUNTRY_NAMES[t])return;chosenTeam=t;['botCountry','onlineCountry'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=t})}
 function msg(s){document.getElementById('message').textContent=s}
 function showHelp(){msg('WASD / стрелки — движение, пробел — выстрел. На телефоне — джойстик слева и огонь справа.');}\nasync function toggleGameFullscreen(){try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();document.body.classList.add('mobile-fullscreen');if(screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape')}catch(e){}}}else{await document.exitFullscreen();document.body.classList.remove('mobile-fullscreen')}}catch(e){document.body.classList.add('mobile-fullscreen');msg('Если экран не повернулся автоматически, поверни телефон горизонтально.')}}\ndocument.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('mobile-fullscreen')});
-function enemyTeam(){return chosenTeam==='ussr'?'germany':'ussr'}
+function enemyTeam(){return botEnemyTeam}
 function freeSpawn(x,y,used){return !blocked(x,y)&&!inWater(x,y)&&(!used||used.every(p=>Math.hypot(p.x-x,p.y-y)>42))}
 function safePlayerSpawn(){
  // Ищем точку по всей карте, а не полагаемся на несколько заранее заданных координат.
@@ -95,19 +95,19 @@ function safePlayerSpawn(){
 }
 function spawnEnemies(count){
  const candidates=[];
- for(let y=55;y<=585;y+=48)for(let x=(chosenTeam==='ussr'?545:55);x<=(chosenTeam==='ussr'?910:415);x+=48)
+ for(let y=55;y<=585;y+=48)for(let x=(sideIsLeft(chosenTeam)?545:55);x<=(sideIsLeft(chosenTeam)?910:415);x+=48)
   if(freeSpawn(x,y,candidates))candidates.push({x,y});
  const result=[];
  for(let i=0;i<count;i++){
   let p=candidates.find(q=>freeSpawn(q.x,q.y,result));
-  if(!p){for(let y=55;y<=585&&!p;y+=35)for(let x=(chosenTeam==='ussr'?535:45);x<=(chosenTeam==='ussr'?915:425)&&!p;x+=35)if(freeSpawn(x,y,result))p={x,y}}
+  if(!p){for(let y=55;y<=585&&!p;y+=35)for(let x=(sideIsLeft(chosenTeam)?535:45);x<=(sideIsLeft(chosenTeam)?915:425)&&!p;x+=35)if(freeSpawn(x,y,result))p={x,y}}
   if(!p)break;
-  result.push({x:p.x,y:p.y,a:chosenTeam==='ussr'?180:0,hp:2,team:enemyTeam(),cool:45+i*13});
+  result.push({x:p.x,y:p.y,a:sideIsLeft(chosenTeam)?180:0,hp:2,team:enemyTeam(),cool:45+i*13});
  }
  return result
 }
 function spawnAlly(){
- const spots=chosenTeam==='ussr'?[{x:105,y:575},{x:65,y:575},{x:155,y:575},{x:105,y:535},{x:65,y:535}]:[{x:855,y:575},{x:895,y:575},{x:805,y:575},{x:855,y:535},{x:895,y:535}];
+ const spots=sideIsLeft(chosenTeam)?[{x:105,y:575},{x:65,y:575},{x:155,y:575},{x:105,y:535},{x:65,y:535}]:[{x:855,y:575},{x:895,y:575},{x:805,y:575},{x:855,y:535},{x:895,y:535}];
  const spot=spots.find(p=>freeSpawn(p.x,p.y,allies.concat([player])))||spots[allies.length%spots.length];
  allies.push({x:spot.x,y:spot.y,a:0,hp:3,team:chosenTeam,cool:25,ally:true,pathWait:0,respawnAt:0});
 }
@@ -125,10 +125,10 @@ function maintainAllies(){
  });
 }
 function teamName(t){return t==='ussr'?'СССР':'ГЕРМАНИЯ'}
-function openGame(title,info){document.body.classList.add('in-game');document.getElementById('lobby').style.display='none';document.getElementById('gameArea').style.display='block';document.getElementById('modeTitle').textContent=title;document.getElementById('gameInfo').textContent=info;document.getElementById('myTeamLabel').textContent=teamName(chosenTeam);document.getElementById('enemyTeamLabel').textContent=teamName(chosenTeam==='ussr'?'germany':'ussr');document.getElementById('myFlag').className='flag'+(chosenTeam==='germany'?' de':'');document.getElementById('enemyFlag').className='flag'+(chosenTeam==='ussr'?' de':'');msg('Сражение началось!');cancelAnimationFrame(raf);loop()}
+function openGame(title,info){document.body.classList.add('in-game');document.getElementById('lobby').style.display='none';document.getElementById('gameArea').style.display='block';document.getElementById('modeTitle').textContent=title;document.getElementById('gameInfo').textContent=info;document.getElementById('myTeamLabel').textContent=teamName(chosenTeam);document.getElementById('enemyTeamLabel').textContent=teamName(mode==='bots'?botEnemyTeam:(remote.find(p=>p.team!==chosenTeam)?.team||botEnemyTeam));document.getElementById('myFlag').textContent=countryFlag(chosenTeam);document.getElementById('enemyFlag').textContent=countryFlag(mode==='bots'?botEnemyTeam:(remote.find(p=>p.team!==chosenTeam)?.team||botEnemyTeam));msg('Сражение началось!');cancelAnimationFrame(raf);loop()}
 function exitGame(){document.body.classList.remove('in-game');running=false;cancelAnimationFrame(raf);leaveOnline();mode='idle';document.getElementById('gameArea').style.display='none';document.getElementById('lobby').style.display='grid';msg('Ты вернулся в меню.')}
-function drawFlag(x,y,team,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.fillStyle='#111';ctx.fillRect(-13,-8,26,16);ctx.shadowColor='transparent';if(team==='ussr'){ctx.fillStyle='#c92832';ctx.fillRect(-12,-7,24,14);ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.arc(-5,-3,2.1,0,Math.PI*2);ctx.fill();ctx.fillRect(-4,0,2,5);ctx.fillRect(-7,1,7,1.5);ctx.fillRect(-3,-1,1.5,4)}else{ctx.fillStyle='#161616';ctx.fillRect(-12,-7,24,4.7);ctx.fillStyle='#d44242';ctx.fillRect(-12,-2.3,24,4.6);ctx.fillStyle='#e9c45d';ctx.fillRect(-12,2.3,24,4.7)}ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;ctx.strokeRect(-12,-7,24,14);ctx.restore()}
-function tank(x,y,a,team,hp){ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/180);ctx.shadowColor='#07100b';ctx.shadowBlur=9;ctx.shadowOffsetY=4;ctx.fillStyle='#18231e';ctx.fillRect(-18,-17,36,34);ctx.shadowColor='transparent';ctx.fillStyle='#657466';ctx.fillRect(-16,-16,32,32);ctx.fillStyle='#849282';ctx.fillRect(-12,-13,24,26);ctx.fillStyle='#202a2b';ctx.fillRect(-18,-18,6,36);ctx.fillRect(12,-18,6,36);ctx.fillStyle='#75827b';for(let k=-13;k<=13;k+=7){ctx.fillRect(-18,k,6,2);ctx.fillRect(12,k,6,2)}ctx.fillStyle='#c3cbb9';ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#36413f';ctx.fillRect(2,-3,27,6);ctx.fillStyle='#d5d8c9';ctx.fillRect(21,-2,8,4);ctx.restore();drawFlag(x,y-28,team,.82);ctx.fillStyle='#111a';ctx.fillRect(x-17,y-19,34,4);ctx.fillStyle='#82e0a2';ctx.fillRect(x-16,y-18,32*Math.max(0,hp/3),2.5)}
+function drawFlag(x,y,team,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.fillStyle='#111';ctx.fillRect(-14,-10,28,20);ctx.shadowColor='transparent';ctx.fillStyle='#fff';ctx.font='19px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(countryFlag(team),0,0);ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;ctx.strokeRect(-14,-10,28,20);ctx.restore()}
+function tank(x,y,a,team,hp){ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/180);ctx.shadowColor='#07100b';ctx.shadowBlur=9;ctx.shadowOffsetY=4;ctx.fillStyle='#18231e';ctx.fillRect(-18,-17,36,34);ctx.shadowColor='transparent';ctx.fillStyle=teamColor(team);ctx.fillRect(-16,-16,32,32);ctx.fillStyle=teamColor(team);ctx.globalAlpha=.62;ctx.fillRect(-12,-13,24,26);ctx.globalAlpha=1;ctx.fillStyle='#202a2b';ctx.fillRect(-18,-18,6,36);ctx.fillRect(12,-18,6,36);ctx.fillStyle='#75827b';for(let k=-13;k<=13;k+=7){ctx.fillRect(-18,k,6,2);ctx.fillRect(12,k,6,2)}ctx.fillStyle='#c3cbb9';ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#36413f';ctx.fillRect(2,-3,27,6);ctx.fillStyle='#d5d8c9';ctx.fillRect(21,-2,8,4);ctx.restore();drawFlag(x,y-28,team,.82);ctx.fillStyle='#111a';ctx.fillRect(x-17,y-19,34,4);ctx.fillStyle='#82e0a2';ctx.fillRect(x-16,y-18,32*Math.max(0,hp/3),2.5)}
 function inWater(x,y){return ponds.some(p=>x>p.x-10&&x<p.x+p.w+10&&y>p.y-10&&y<p.y+p.h+10)}
 function blocked(x,y){if(x<22||y<22||x>938||y>618)return true;if(walls.some(w=>x>w.x-18&&x<w.x+w.w+18&&y>w.y-18&&y<w.y+w.h+18))return true;return cacti.some(c=>Math.hypot(x-c.x,y-c.y)<c.r+18)}
 function aiBlocked(x,y){return blocked(x,y)||inWater(x,y)}
@@ -154,7 +154,7 @@ cacti.forEach(c=>{ctx.save();ctx.shadowColor='#07160d';ctx.shadowBlur=8;ctx.fill
 walls.forEach((w,i)=>{ctx.save();ctx.shadowColor='#101b16';ctx.shadowBlur=12;ctx.shadowOffsetY=6;ctx.fillStyle='#53675b';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.shadowColor='transparent';ctx.fillStyle='#718477';ctx.fillRect(w.x+3,w.y+3,w.w-6,7);ctx.fillStyle='#34473b';ctx.fillRect(w.x+5,w.y+w.h-8,w.w-10,5);ctx.strokeStyle='#91a293';ctx.lineWidth=2;ctx.strokeRect(w.x,w.y,w.w,w.h);for(let k=1;k<Math.floor(w.w/28);k++){ctx.strokeStyle='#405447';ctx.beginPath();ctx.moveTo(w.x+k*28,w.y+9);ctx.lineTo(w.x+k*28,w.y+w.h-8);ctx.stroke()}ctx.restore()});
 ctx.fillStyle='#b7c5a7';ctx.font='bold 12px Arial';ctx.fillText('SECTOR A',28,40);ctx.fillText('SECTOR B',850,40);
 if(player.hp>0)tank(player.x,player.y,player.a,player.team,player.hp);else if(player.sunk){ctx.fillStyle='#b8e9f5';ctx.font='bold 20px Arial';ctx.fillText('ТАНК УТОНУЛ',410,315)}allies.forEach(a=>{if(a.hp>0)tank(a.x,a.y,a.a,a.team,a.hp)});bots.forEach(b=>{if(b.hp>0)tank(b.x,b.y,b.a,b.team,b.hp)});remote.forEach(p=>{if(p.id!==window.myId)tank(p.x,p.y,p.angle||0,p.team,p.hp||3)});
-shots.forEach(s=>{ctx.save();ctx.shadowColor=s.team==='ussr'?'#ff776d':'#d7e5ff';ctx.shadowBlur=13;ctx.fillStyle=s.team==='ussr'?'#ffb4a6':'#e4edff';ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.restore()});
+shots.forEach(s=>{ctx.save();ctx.shadowColor=teamColor(s.team);ctx.shadowBlur=13;ctx.fillStyle=teamColor(s.team);ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.restore()});
 ctx.fillStyle='#101a20cc';ctx.fillRect(22,22,102,34);ctx.fillStyle='#fff';ctx.font='bold 15px Arial';ctx.fillText('БРОНЯ  '+Math.max(0,player.hp),34,44);
 }
 function canvasPoint(e){
@@ -186,12 +186,12 @@ function startBots(){
   fireQueued=false;
   waveNumber=1;
   respawnAt=0;
-  const firstMap=setArenaMap(Math.floor(Math.random()*arenaMaps.length));
+  const firstMap=setArenaMap(Math.floor(Math.random()*arenaMaps.length));botEnemyTeam=COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)][0];while(botEnemyTeam===chosenTeam)botEnemyTeam=COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)][0];
   const playerSpawn=safePlayerSpawn();
   player={
     x:playerSpawn.x,
     y:playerSpawn.y,
-    a:chosenTeam==='ussr'?-90:90,
+    a:sideIsLeft(chosenTeam)?-90:90,
     hp:3,
     team:chosenTeam,
     cool:0,
