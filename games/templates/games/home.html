@@ -91,15 +91,8 @@
   </section>
   <footer><span>PIXEL © 2026 · Игровой журнал и личная коллекция игр</span></footer>
 </main>
-<form style="display:none">{% csrf_token %}</form>
 <script>
 (function(){
-  var online=document.getElementById('onlineCount');
-  function heartbeat(){
-    fetch('/api/presence/',{method:'POST',headers:{'X-CSRFToken':(document.querySelector('[name=csrfmiddlewaretoken]')||{}).value||''}})
-      .then(function(r){return r.json()}).then(function(data){if(online)online.textContent=data.online;}).catch(function(){});
-  }
-  heartbeat();setInterval(heartbeat,30000);
   var search=document.getElementById('gameSearch');
   var cards=document.querySelectorAll('#gameCards .game-card');
   search.addEventListener('input',function(){
