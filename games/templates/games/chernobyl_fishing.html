@@ -1737,6 +1737,7 @@ startGame();
     const originalChangeLocation = changeLocation;
     const originalRest = rest;
     const originalUseMedicine = useFictionalMedicine;
+    const originalReelFish = reelFish;
     const originalBuyItem = buyItem;
     const weatherTypes = ["Ясно","Дождь","Туман","Ветер","Пасмурно"];
     const diseases = [
@@ -1937,7 +1938,11 @@ startGame();
     window.catchFish=function(){
         const before=state.caught;
         if(state.fish.length>=10+state.baseLevel*5){setStatus("Сумка с уловом заполнена. Продай рыбу или улучши базу.");return;}
+        const pool=locations[state.location].fish;
+        const extra=state.timeHour>=21||state.timeHour<5?"Ночная плотва":(state.weather==="Туман"?"Рыба-призрак":null);
+        if(extra&&!pool.includes(extra))pool.push(extra);
         originalCatchFish();
+        if(extra){const ix=pool.indexOf(extra);if(ix>=0)pool.splice(ix,1);}
         if(state.caught>before){
             const f=state.fish[state.fish.length-1];
             if(f&&!state.discoveredFish.includes(f.name))state.discoveredFish.push(f.name);
@@ -1963,8 +1968,9 @@ startGame();
     };
     rest=window.rest;
     window.useFictionalMedicine=function(){
+        const hadMedicine=state.fictionalMedicine>0;
         originalUseMedicine();
-        if(state.disease){log("Вымышленное игровое недомогание снято.","good");state.disease=null;}
+        if(hadMedicine&&state.disease){log("Вымышленное игровое недомогание снято.","good");state.disease=null;}
         updateUI();saveGame(true);
     };
     useFictionalMedicine=window.useFictionalMedicine;
@@ -1972,9 +1978,9 @@ startGame();
         const oldTension=state.tension;
         if(state.disease&&state.disease.id==="spark")state.tension+=3;
         if(state.weather==="Ветер")state.tension+=2;
-        const result=originalReelFish();
-        if(state.phase==="reeling"&&state.tension===oldTension)state.tension+=0;
-        return result;
+        originalReelFish();
+        if(state.disease&&state.disease.id==="mist"&&state.phase==="reeling")state.progress=Math.max(0,state.progress-2);
+        if(state.phase==="reeling")updateFishingBars();
     };
     reelFish=window.reelFish;
     window.buyItem=function(id){
