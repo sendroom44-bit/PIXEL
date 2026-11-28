@@ -25,7 +25,7 @@ def issue_admin_code(request):
     code = ''.join(str(secrets.randbelow(10)) for _ in range(6))
     send_mail(
         'Код входа в PIXEL CONTROL',
-        'Код подтверждения: %s\nОн действует 5 минут. Никому не сообщайте этот код.' % code,
+        'Код подтверждения: %s\\nОн действует 5 минут. Никому не сообщайте этот код.' % code,
         settings.DEFAULT_FROM_EMAIL,
         [settings.PIXEL_ADMIN_EMAIL],
         fail_silently=False,
@@ -42,6 +42,12 @@ class AdminSecondFactorMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Email OTP is opt-in. SMTP is not reliably reachable from every Render
+        # instance; attempting delivery during an admin page request can stall
+        # the worker and turn ordinary admin navigation into HTTP 500 errors.
+        if not getattr(settings, 'PIXEL_ADMIN_OTP_ENABLED', False):
+            return self.get_response(request)
+
         path = request.path
         if path.startswith(ADMIN_PREFIX) and path != VERIFY_PATH and not path.startswith('/control-room/logout/'):
             user = getattr(request, 'user', None)
@@ -57,8 +63,6 @@ class AdminSecondFactorMiddleware:
                             issue_admin_code(request)
                         except Exception:
                             request.session['pixel_otp_error'] = 'Не удалось отправить письмо. Вход продолжен по паролю администратора.'
-                        # Render may block outbound SMTP. Never leave the admin login spinning:
-                        # if email delivery is unavailable, the Django staff password remains required.
                     if not request.session.get('pixel_otp_hash'):
                         request.session['pixel_admin_verified_at'] = now
                         request.session['pixel_admin_email_fallback'] = True
@@ -72,7 +76,13 @@ class GameAccessMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.method == 'GET' and not request.path.startswith(('/control-room/', '/admin/', '/articles/')):
+        # Never apply game routing checks or public-page heartbeat injection
+        # to Django admin pages. The control panel should receive Django's
+        # response unchanged.
+        if request.path.startswith(ADMIN_PREFIX):
+            return self.get_response(request)
+
+        if request.method == 'GET' and not request.path.startswith(('/admin/', '/articles/')):
             segment = request.path.strip('/').split('/')[0]
             if segment:
                 game = Game.objects.filter(slug=segment).only('is_enabled').first()
