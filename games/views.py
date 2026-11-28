@@ -30,8 +30,7 @@ logger = logging.getLogger(__name__)
 def site_presence(request):
     if not request.session.session_key:
         request.session.create()
-    if request.method == 'POST':
-        SitePresence.objects.update_or_create(
+    SitePresence.objects.update_or_create(
             session_key=request.session.session_key,
             defaults={'user': request.user if request.user.is_authenticated else None, 'last_seen': timezone.now()},
         )
