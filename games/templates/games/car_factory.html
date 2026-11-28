@@ -88,19 +88,19 @@
 </div></div>
 <script>
 const models=[
-{name:'ВАЗ-2101 «Копейка»',type:'sedan',year:'1970–1988',engine:'1.2 л',length:'4073 мм',color:'#b9a16d'},
-{name:'ВАЗ-2106',type:'sedan',year:'1976–2006',engine:'1.6 л',length:'4166 мм',color:'#6587aa'},
-{name:'ВАЗ-2108 «Спутник»',type:'hatch',year:'1984–2003',engine:'1.3 л',length:'4006 мм',color:'#a65349'},
-{name:'ГАЗ-23 «Волга»',type:'long',year:'1962–1970',engine:'5.5 л V8',length:'5600 мм',color:'#526e8c'},
-{name:'ГАЗ-24 «Волга»',type:'long',year:'1968–1992',engine:'2.4 л',length:'4735 мм',color:'#c9c7b7'},
-{name:'Икарус-250',type:'bus',year:'1971–2003',engine:'10.35 л дизель',length:'11 990 мм',color:'#d3a64f'},
-{name:'УАЗ-452 «Буханка»',type:'van',year:'1965–н.в.',engine:'2.7 л',length:'4360 мм',color:'#b8b6a2'},
-{name:'ЗИЛ-130',type:'truck',year:'1962–2014',engine:'6.0 л V8',length:'6675 мм',color:'#477eaa'},
-{name:'ВАЗ-2121 «Нива»',type:'suv',year:'1977–н.в.',engine:'1.6 л',length:'3740 мм',color:'#66845c'},
-{name:'Москвич-412',type:'sedan',year:'1967–2001',engine:'1.5 л',length:'4205 мм',color:'#b49d73'},
-{name:'Volkswagen Beetle',type:'round',year:'1938–2003',engine:'1.2 л',length:'4079 мм',color:'#d0a64f'},
-{name:'Mercedes-Benz W123',type:'long',year:'1976–1985',engine:'2.0 л',length:'4725 мм',color:'#7893a6'},
-{name:'УАЗ санитарный',type:'van',year:'спецверсия',engine:'бензиновый',length:'—',color:'#d9d5c0'}
+{name:'ВАЗ-2101 «Копейка»',short:"Первая массовая модель ВАЗ: строгий классический седан с задним приводом.",type:'sedan',year:'1970–1988',engine:'1.2 л',length:'4073 мм',color:'#b9a16d'},
+{name:'ВАЗ-2106',short:"Комфортная классика с более мощным мотором и характерной хромированной отделкой.",type:'sedan',year:'1976–2006',engine:'1.6 л',length:'4166 мм',color:'#6587aa'},
+{name:'ВАЗ-2108 «Спутник»',short:"Переднеприводный трёхдверный хэтчбек — новый этап для семейства ВАЗ.",type:'hatch',year:'1984–2003',engine:'1.3 л',length:'4006 мм',color:'#a65349'},
+{name:'ГАЗ-23 «Волга»',short:"Секретная скоростная «Волга» с мощным V8 для спецслужб.",type:'long',year:'1962–1970',engine:'5.5 л V8',length:'5600 мм',color:'#526e8c'},
+{name:'ГАЗ-24 «Волга»',short:"Знаменитый советский седан с просторным салоном и узнаваемым силуэтом.",type:'long',year:'1968–1992',engine:'2.4 л',length:'4735 мм',color:'#c9c7b7'},
+{name:'Икарус-250',short:"Междугородный туристический автобус с панорамными окнами и багажными отсеками.",type:'bus',year:'1971–2003',engine:'10.35 л дизель',length:'11 990 мм',color:'#d3a64f'},
+{name:'УАЗ-452 «Буханка»',short:"Компактный полноприводный фургон с высокой крышей и утилитарным характером.",type:'van',year:'1965–н.в.',engine:'2.7 л',length:'4360 мм',color:'#b8b6a2'},
+{name:'ЗИЛ-130',short:"Классический советский грузовик с кабиной над двигателем и бортовой платформой.",type:'truck',year:'1962–2014',engine:'6.0 л V8',length:'6675 мм',color:'#477eaa'},
+{name:'ВАЗ-2121 «Нива»',short:"Легендарный компактный внедорожник с постоянным полным приводом.",type:'suv',year:'1977–н.в.',engine:'1.6 л',length:'3740 мм',color:'#66845c'},
+{name:'Москвич-412',short:"Заднеприводный седан с современным для своего времени дизайном и мотором УЗАМ.",type:'sedan',year:'1967–2001',engine:'1.5 л',length:'4205 мм',color:'#b49d73'},
+{name:'Volkswagen Beetle',short:"Округлый заднемоторный автомобиль с воздушным охлаждением.",type:'round',year:'1938–2003',engine:'1.2 л',length:'4079 мм',color:'#d0a64f'},
+{name:'Mercedes-Benz W123',short:"Немецкий бизнес-седан с лаконичным дизайном и крепкой конструкцией.",type:'long',year:'1976–1985',engine:'2.0 л',length:'4725 мм',color:'#7893a6'},
+{name:'УАЗ санитарный',short:"Санитарный полноприводный фургон для перевозки пациентов и медицинского оснащения.",type:'van',year:'спецверсия',engine:'бензиновый',length:'—',color:'#d9d5c0'}
 ];
 const modelDiagrams={
 0:{title:'ВАЗ-2101 — устройство автомобиля и кузовные узлы',url:'https://rv-auto.ru/books/34%20VAZ_2101_02_011_013_Rukovodstvo_po_ustroistvu_i_ekspluatatsii.pdf#page=1',credit:'Руководство по устройству и эксплуатации ВАЗ-2101/02/011/013'},
@@ -115,7 +115,7 @@ const parts=[['chassis','Рама','🧱','Основа шасси'],['engine','
 const palette=['#b9a16d','#6587aa','#a65349','#526e8c','#c9c7b7','#d3a64f','#b8b6a2','#477eaa','#66845c','#b49d73','#d0a64f','#7893a6','#242a34','#f0eee8','#8d3035','#2e6d58','#7d7e83','#e3b64d','#6b4b8d','#111318'];
 let modelIndex=0,installed=new Set(),mode='build',selectedColor=models[0].color,paintColor=models[0].color,drag=null;
 const $=id=>document.getElementById(id);
-function makeCars(){models.forEach((m,i)=>{let b=document.createElement('button');b.className='car'+(!i?' active':'');b.innerHTML='<span class="thumb">🚘</span><span><b>'+m.name+'</b><small>'+m.year+'</small></span>';b.onclick=()=>selectModel(i);$('cars').appendChild(b)})}
+function makeCars(){models.forEach((m,i)=>{let b=document.createElement('button');b.className='car'+(!i?' active':'');b.innerHTML='<span class="thumb">🚘</span><span><b>'+m.name+'</b><small>'+m.short+'</small></span>';b.onclick=()=>selectModel(i);$('cars').appendChild(b)})}
 function showDiagram(i){
  const d=modelDiagrams[i]||diagramSources[i],box=$('diagramFrame'),link=$('diagramLink');
  if(!d){$('diagramTitle').textContent='Схема для этой модели пока не подключена';box.textContent='Не подставляем чужую схему: для '+models[i].name+' нужен отдельный каталог именно этой машины.';link.style.display='none';$('diagramCredit').textContent='';return}
@@ -123,7 +123,7 @@ function showDiagram(i){
  if(i===0)box.innerHTML='<iframe title="Техническое руководство ВАЗ-2101" src="'+d.url+'" style="width:100%;height:520px;border:0;border-radius:8px;background:#fff" loading="lazy"></iframe>';
  else box.innerHTML='<div>Источник найден, но схему нужно открыть на сайте каталога.<br><br><a href="'+d.url+'" target="_blank" rel="noopener" style="color:#c7b7ff;font-weight:700">Открыть каталог деталей ↗</a></div>';
 }
-function selectModel(i){modelIndex=i;installed.clear();selectedColor=models[i].color;paintColor=selectedColor;document.querySelectorAll('.car').forEach((e,j)=>e.classList.toggle('active',j===i));$('carTitle').textContent=models[i].name;$('spec').innerHTML='<b>'+models[i].name+'</b><br>Годы выпуска: '+models[i].year+'<br>Двигатель: '+models[i].engine+'<br>Длина: '+models[i].length+'<br><br>Учебная игровая модель PIXEL Garage.';update();drawBodyShape();applyColor();showDiagram(i);setMode('build')}
+function selectModel(i){modelIndex=i;installed.clear();selectedColor=models[i].color;paintColor=selectedColor;document.querySelectorAll('.car').forEach((e,j)=>e.classList.toggle('active',j===i));$('carTitle').textContent=models[i].name;$('spec').innerHTML='<b>'+models[i].name+'</b><br>'+models[i].short+'<br><span style="color:#858da5">'+models[i].year+' · '+models[i].engine+' · '+models[i].length+'</span>';update();drawBodyShape();applyColor();showDiagram(i);setMode('build')}
 function drawBodyShape(){const t=models[modelIndex].type;let p='';if(t==='bus')p='M95 365V170Q95 125 150 125H850Q905 125 905 180V365Q905 390 870 390H130Q95 390 95 365Z';else if(t==='truck')p='M120 365V275H620V365H660V205Q660 170 700 170H830Q875 170 875 220V365Q875 390 845 390H150Q120 390 120 365Z';else if(t==='van')p='M125 365V175Q125 130 170 130H810Q865 130 865 185V365Q865 390 830 390H160Q125 390 125 365Z';else if(t==='suv')p='M125 365L155 260L260 205L350 135H690L800 235L875 285V365Q875 390 840 390H160Q125 390 125 365Z';else if(t==='round')p='M125 365Q120 300 210 270Q275 135 480 130Q700 120 790 270Q885 290 875 365Q870 390 840 390H160Q125 390 125 365Z';else if(t==='hatch')p='M125 365L150 290L280 260L365 155Q390 125 440 125H590Q645 130 675 190L760 265L875 310V365Q875 390 840 390H160Q125 390 125 365Z';else p='M125 365L150 300Q170 270 275 255L365 150Q390 125 440 125H610Q650 130 680 170L770 265Q850 280 875 320L885 370Q880 390 850 390H150Q120 390 125 365Z';$('bodyShape').setAttribute('d',p);
 const bus=t==='bus',van=t==='van',truck=t==='truck';$('glassFront').setAttribute('d',bus||van?'M155 155H475V260H155Z':truck?'M690 190H825V290H690Z': 'M380 155Q400 140 445 140H510V250H300Z');$('glassBack').setAttribute('d',bus||van?'M495 155H840V260H495Z':truck?'M835 190H855V290H835Z':'M530 140H605Q630 145 650 175L725 255H530Z');
 }
@@ -144,6 +144,19 @@ bumpers:'<path d="M12 34Q80 18 148 34L144 57Q80 70 16 57Z" fill="url(#steel)" st
 mirrors:'<path d="M34 62L60 39L83 26" fill="none" stroke="url(#steel)" stroke-width="8" stroke-linecap="round"/><path d="M76 14Q104 5 131 21L137 39Q116 53 87 42L72 30Z" fill="url(#darkSteel)" stroke="#d6dfe8" stroke-width="3"/><path d="M82 19Q105 12 126 24L130 33Q108 43 86 34Z" fill="url(#glassArt)" stroke="#8295a9" stroke-width="2"/><path d="M88 20l31 13" stroke="#fff" opacity=".65" stroke-width="2"/>'
 };
 let drawing=art[id]||'';
+const fine={
+chassis:'<g fill="none" stroke="#e5ebf2" stroke-width="1.5" opacity=".8"><path d="M27 42l7-4m-5 27 7-5m86-18 7-4m-5 27 7-5M55 43v16m50-16v16"/><path d="M18 51h8m108 0h8"/></g><g fill="#f0f3f7" stroke="#303a49" stroke-width="1"><circle cx="40" cy="44" r="2.5"/><circle cx="120" cy="44" r="2.5"/><circle cx="40" cy="60" r="2.5"/><circle cx="120" cy="60" r="2.5"/></g>',
+engine:'<g fill="none" stroke="#f2f5f9" stroke-width="1.6" opacity=".8"><path d="M42 37h68M42 62h68M57 18v-6m13 6v-6m13 6v-6m13 6v-6"/><path d="M37 29l-8-7m91 14 10-7m-7 31 10 8"/></g><g fill="#e2e7ee" stroke="#263140" stroke-width="1"><circle cx="42" cy="41" r="2.5"/><circle cx="108" cy="41" r="2.5"/><circle cx="42" cy="57" r="2.5"/><circle cx="108" cy="57" r="2.5"/></g><path d="M51 31h45" stroke="#fff" opacity=".35" stroke-width="2"/>',
+suspension:'<g fill="none" stroke="#f2f5f8" stroke-width="1.7"><path d="M58 27l-7 5 7 5-7 5 7 5-7 5 7 5-7 5M102 27l7 5-7 5 7 5-7 5 7 5-7 5 7 5"/></g><g fill="#dce3eb" stroke="#273140" stroke-width="1"><circle cx="39" cy="68" r="2.5"/><circle cx="121" cy="68" r="2.5"/></g>',
+wheels:'<g fill="none" stroke="#cbd4df" stroke-width="1.5" opacity=".7"><circle cx="48" cy="48" r="29" stroke-dasharray="3 4"/><circle cx="112" cy="48" r="29" stroke-dasharray="3 4"/><path d="M48 16v7m0 50v7m-32-32h7m50 0h7m-7-23-5 5m-40 40-5 5m0-50 5 5m40 40 5 5M112 16v7m0 50v7m-32-32h7m50 0h7m-7-23-5 5m-40 40-5 5m0-50 5 5m40 40 5 5"/></g>',
+body:'<path d="M18 43Q79 51 143 43" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/><path d="M22 60H138" stroke="#101925" stroke-width="1.5" opacity=".6"/><g fill="#f1f4f8" opacity=".85"><circle cx="29" cy="51" r="1.8"/><circle cx="132" cy="51" r="1.8"/></g>',
+glassParts:'<g fill="none" stroke="#eaf8ff" stroke-width="1.5" opacity=".85"><path d="M20 58L40 22m56 0 22 36M80 18v45"/><path d="M25 61H70m20 0h42" opacity=".4"/></g><path d="M24 22l10-4m75 2 10 6" stroke="#fff" stroke-width="2" opacity=".7"/>',
+lights:'<g fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"><path d="M25 37v18m9-18v18m9-18v18m9-18v18m9-18v18"/><path d="M102 37v18m9-18v18m9-18v18m9-18v18"/></g><circle cx="42" cy="46" r="4" fill="#fff" opacity=".28"/><circle cx="119" cy="46" r="4" fill="#fff" opacity=".24"/>',
+doors:'<g fill="none" stroke="#fff" stroke-width="1.3" opacity=".65"><path d="M18 22H140M22 64H136"/><path d="M24 51h18m85 0h12"/></g><g fill="#e7edf4" stroke="#293443" stroke-width="1"><circle cx="64" cy="55" r="2"/><circle cx="121" cy="55" r="2"/></g>',
+bumpers:'<g fill="none" stroke="#fff" stroke-width="1.4" opacity=".7"><path d="M19 38Q80 25 141 38M20 55Q80 67 140 55"/></g><g fill="#293443"><circle cx="35" cy="48" r="2"/><circle cx="125" cy="48" r="2"/></g>',
+mirrors:'<path d="M86 22Q108 12 128 25" stroke="#fff" stroke-width="2" opacity=".75" fill="none"/><path d="M92 40l25 0" stroke="#fff" stroke-width="1.3" opacity=".45"/>'
+};
+drawing+=fine[id]||'';
 const type=models[modelIndex].type;
 if(id==='body'){
  if(type==='bus')drawing='<path d="M8 66V25Q8 12 22 12H137Q151 12 151 27V66H8Z" fill="url(#paint)" stroke="#263142" stroke-width="3"/><path d="M18 18H142V43H18Z" fill="url(#glassArt)" stroke="#263142" stroke-width="3"/><path d="M42 18V43M68 18V43M94 18V43M120 18V43" stroke="#263142" stroke-width="3"/><path d="M8 52H152M15 67H145" stroke="#e8edf2" stroke-width="3"/><circle cx="35" cy="68" r="10" fill="url(#rubber)" stroke="#aeb9c8" stroke-width="2"/><circle cx="125" cy="68" r="10" fill="url(#rubber)" stroke="#aeb9c8" stroke-width="2"/>';
