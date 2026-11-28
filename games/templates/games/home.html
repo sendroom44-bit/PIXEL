@@ -68,7 +68,12 @@
         {% elif game.slug == "neon_runner" %}
           <a class="game-open" href="{% url 'neon_runner' %}">Играть</a>
         {% else %}
-          <a class="game-open" href="{% url game.slug %}">Играть</a>
+          {% url game.slug as game_url %}
+          {% if game_url %}
+            <a class="game-open" href="{{ game_url }}">Играть</a>
+          {% else %}
+            <span class="game-open" aria-disabled="true">Скоро</span>
+          {% endif %}
         {% endif %}
       </article>
     {% empty %}
