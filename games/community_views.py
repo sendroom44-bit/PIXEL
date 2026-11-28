@@ -203,7 +203,9 @@ def group_chat(request, slug):
             ChatRoomMessage.objects.create(room=room, sender=request.user, body=body)
         return redirect('group_chat', slug=slug)
 
-    chat_messages = room.messages.select_related('sender').order_by('-created_at')[:80]
+    blocked_ids = set(UserBlock.objects.filter(blocker=request.user).values_list('blocked_id', flat=True))
+    blocked_ids.update(UserBlock.objects.filter(blocked=request.user).values_list('blocker_id', flat=True))
+    chat_messages = room.messages.exclude(sender_id__in=blocked_ids).select_related('sender').order_by('-created_at')[:80]
     chat_messages = list(reversed(list(chat_messages)))
     for message in chat_messages:
         message.sender_nickname = _nickname(message.sender)
