@@ -45,10 +45,13 @@
           {% elif game.slug == "prison-pacman-2" %}🟡
           {% elif game.slug == "paint" %}🎨
           {% elif game.slug == "mahjong" %}🀄
+          {% elif game.slug == "deep-expedition" %}🌊
+          {% elif game.slug == "postal-service" %}📦
+          {% elif game.slug == "mechanism-lab" %}⚙️
           {% else %}🎮{% endif %}
         </div>
         <h3>{{ game.name }}</h3>
-        <p>Браузерная игра<br>из моей коллекции.</p>
+        <p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>
         {% if game.slug == "prison-pacman-2" %}
           <a class="game-open" href="{% url 'prison_pacman2' %}">Играть</a>
         {% elif game.slug == "city-simulator" %}
