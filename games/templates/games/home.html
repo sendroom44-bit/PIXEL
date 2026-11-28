@@ -70,6 +70,12 @@
           <a class="game-open" href="{% url 'car_factory' %}">Играть</a>
         {% elif game.slug == "bridge-builder" %}
           <a class="game-open" href="{% url 'bridge_builder' %}">Играть</a>
+        {% elif game.slug == "deep-expedition" %}
+          <a class="game-open" href="{% url 'deep_expedition' %}">Играть</a>
+        {% elif game.slug == "postal-service" %}
+          <a class="game-open" href="{% url 'postal_service' %}">Играть</a>
+        {% elif game.slug == "mechanism-lab" %}
+          <a class="game-open" href="{% url 'mechanism_lab' %}">Играть</a>
         {% elif game.slug == "neon_runner" %}
           <a class="game-open" href="{% url 'neon_runner' %}">Играть</a>
         {% else %}
