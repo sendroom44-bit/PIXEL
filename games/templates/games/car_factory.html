@@ -57,6 +57,14 @@
  <rect class="target" data-part="bumpers" x="110" y="350" width="790" height="65" rx="18"/>
  <rect class="target" data-part="mirrors" x="300" y="185" width="100" height="90" rx="20"/>
 </g></svg></div>
+<section class="panel" style="margin-top:12px;background:#111725;border-color:#424965">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <div><h3 style="margin:0 0 5px">ТЕХНИЧЕСКАЯ СХЕМА / КАТАЛОГ ДЕТАЛЕЙ</h3><div id="diagramTitle" style="color:#d9d4ed;font-size:12px">Для выбранной модели</div></div>
+  <a id="diagramLink" href="#" target="_blank" rel="noopener" style="color:#c7b7ff;font-size:12px;font-weight:700">Открыть источник ↗</a>
+ </div>
+ <div id="diagramFrame" style="margin-top:10px;min-height:150px;border:1px solid #343b52;border-radius:10px;background:#191e2c;display:grid;place-items:center;padding:18px;text-align:center;color:#aeb4c8;font-size:12px">Здесь будет каталог выбранной машины.</div>
+ <div id="diagramCredit" style="font-size:10px;color:#818ba4;margin-top:8px"></div>
+</section>
 <div class="progressline"><i id="progress"></i></div><div class="under"><span id="progressText">0 из 10 деталей установлено</span><span id="percent">0%</span></div>
 <div class="bottom"><button class="tab active" id="buildTab">🔧 Сборка</button><button class="tab" id="paintTab">🎨 Покраска</button><button class="btn" id="reset">Сбросить сборку</button></div>
 <div class="message" id="message">Перетащи деталь из списка справа на подсвеченное место машины.</div><div class="finish" id="finish">✓ Автомобиль собран! Теперь можно подобрать цвет, сохранить свой вариант и выбрать следующую модель.</div>
@@ -83,28 +91,32 @@ const models=[
 {name:'Mercedes-Benz W123',type:'long',year:'1976–1985',engine:'2.0 л',length:'4725 мм',color:'#7893a6'},
 {name:'УАЗ санитарный',type:'van',year:'спецверсия',engine:'бензиновый',length:'—',color:'#d9d5c0'}
 ];
-const partPhotos={
-chassis:'https://c.pxhere.com/photos/ca/c5/auto_pkw_vehicle_passengers_cars_dare_technology_motor_transmission-887646.jpg!d',
-engine:'https://c.pxhere.com/photos/6f/aa/engine_car_car_engine_motor_vehicle_auto_automobile_transportation-460347.jpg!d',
-suspension:'https://c.pxhere.com/images/3e/cb/4707ee7d238b492764c330b8723d-1627808.jpg!d',
-wheels:'https://c.pxhere.com/images/18/45/aa065ac8d2510e334e95bdad47df-1716164.jpg!d',
-body:'https://c.pxhere.com/photos/04/3d/automobile_engine_car_mechanical_parts-856263.jpg!d',
-glassParts:'https://c.pxhere.com/photos/50/a6/car_light_front_glass_bulb_indicator_metal-1159937.jpg!d',
-lights:'https://c.pxhere.com/photos/6a/b4/headlight_headlamp_car_light_automobile-40423.jpg!d',
-doors:'https://c.pxhere.com/images/fd/2c/f2223ccc77c26b06a3741e77aed1-1735070.jpg!d',
-bumpers:'https://c.pxhere.com/images/fd/2c/f2223ccc77c26b06a3741e77aed1-1735070.jpg!d',
-mirrors:'https://c.pxhere.com/photos/e5/94/car_close_up_mercedes_benz_rim_speed_tire_vehicle_wheel-1059976.jpg!d'
+const modelDiagrams={
+0:{title:'ВАЗ-2101 — устройство автомобиля и кузовные узлы',url:'https://rv-auto.ru/books/34%20VAZ_2101_02_011_013_Rukovodstvo_po_ustroistvu_i_ekspluatatsii.pdf#page=1',credit:'Руководство по устройству и эксплуатации ВАЗ-2101/02/011/013'},
+4:{title:'ГАЗ-24 — каталог узлов и деталей',url:'https://www.gaz-24.com/files/files_two/p2/',credit:'Клуб владельцев ГАЗ-24 — раздел каталогов'},
+9:{title:'Москвич-412 — каталог деталей и схемы',url:'https://www.autoopt.ru/auto/catalog/car/moskvich',credit:'Автокаталог АЗЛК'}
+};
+const diagramSources={
+6:{title:'УАЗ-452 — техническая библиотека',url:'https://www.uazbuka.ru/lib/index.htm',credit:'Уазбука'},
+12:{title:'УАЗ-452 — техническая библиотека',url:'https://www.uazbuka.ru/lib/index.htm',credit:'Уазбука'}
 };
 const parts=[['chassis','Рама','🧱','Основа шасси'],['engine','Двигатель','⚙️','Моторный отсек'],['suspension','Подвеска','🔩','Мосты и амортизаторы'],['wheels','Колёса','🛞','Колёсные пары'],['body','Кузов','🚘','Кузовные панели'],['glassParts','Стёкла','🪟','Остекление'],['lights','Фары','💡','Передний и задний свет'],['doors','Двери','🚪','Дверные панели'],['bumpers','Бамперы','🛠️','Передний и задний'],['mirrors','Зеркала','🪞','Боковые зеркала']];
 const palette=['#b9a16d','#6587aa','#a65349','#526e8c','#c9c7b7','#d3a64f','#b8b6a2','#477eaa','#66845c','#b49d73','#d0a64f','#7893a6','#242a34','#f0eee8','#8d3035','#2e6d58','#7d7e83','#e3b64d','#6b4b8d','#111318'];
 let modelIndex=0,installed=new Set(),mode='build',selectedColor=models[0].color,paintColor=models[0].color,drag=null;
 const $=id=>document.getElementById(id);
 function makeCars(){models.forEach((m,i)=>{let b=document.createElement('button');b.className='car'+(!i?' active':'');b.innerHTML='<span class="thumb">🚘</span><span><b>'+m.name+'</b><small>'+m.year+'</small></span>';b.onclick=()=>selectModel(i);$('cars').appendChild(b)})}
-function selectModel(i){modelIndex=i;installed.clear();selectedColor=models[i].color;paintColor=selectedColor;document.querySelectorAll('.car').forEach((e,j)=>e.classList.toggle('active',j===i));$('carTitle').textContent=models[i].name;$('spec').innerHTML='<b>'+models[i].name+'</b><br>Годы выпуска: '+models[i].year+'<br>Двигатель: '+models[i].engine+'<br>Длина: '+models[i].length+'<br><br>Учебная игровая модель PIXEL Garage.';update();drawBodyShape();applyColor();setMode('build')}
+function showDiagram(i){
+ const d=modelDiagrams[i]||diagramSources[i],box=$('diagramFrame'),link=$('diagramLink');
+ if(!d){$('diagramTitle').textContent='Схема для этой модели пока не подключена';box.textContent='Не подставляем чужую схему: для '+models[i].name+' нужен отдельный каталог именно этой машины.';link.style.display='none';$('diagramCredit').textContent='';return}
+ $('diagramTitle').textContent=d.title;link.href=d.url;link.style.display='inline';$('diagramCredit').textContent='Источник: '+d.credit+'.';
+ if(i===0)box.innerHTML='<iframe title="Техническое руководство ВАЗ-2101" src="'+d.url+'" style="width:100%;height:520px;border:0;border-radius:8px;background:#fff" loading="lazy"></iframe>';
+ else box.innerHTML='<div>Источник найден, но схему нужно открыть на сайте каталога.<br><br><a href="'+d.url+'" target="_blank" rel="noopener" style="color:#c7b7ff;font-weight:700">Открыть каталог деталей ↗</a></div>';
+}
+function selectModel(i){modelIndex=i;installed.clear();selectedColor=models[i].color;paintColor=selectedColor;document.querySelectorAll('.car').forEach((e,j)=>e.classList.toggle('active',j===i));$('carTitle').textContent=models[i].name;$('spec').innerHTML='<b>'+models[i].name+'</b><br>Годы выпуска: '+models[i].year+'<br>Двигатель: '+models[i].engine+'<br>Длина: '+models[i].length+'<br><br>Учебная игровая модель PIXEL Garage.';update();drawBodyShape();applyColor();showDiagram(i);setMode('build')}
 function drawBodyShape(){const t=models[modelIndex].type;let p='';if(t==='bus')p='M95 365V170Q95 125 150 125H850Q905 125 905 180V365Q905 390 870 390H130Q95 390 95 365Z';else if(t==='truck')p='M120 365V275H620V365H660V205Q660 170 700 170H830Q875 170 875 220V365Q875 390 845 390H150Q120 390 120 365Z';else if(t==='van')p='M125 365V175Q125 130 170 130H810Q865 130 865 185V365Q865 390 830 390H160Q125 390 125 365Z';else if(t==='suv')p='M125 365L155 260L260 205L350 135H690L800 235L875 285V365Q875 390 840 390H160Q125 390 125 365Z';else if(t==='round')p='M125 365Q120 300 210 270Q275 135 480 130Q700 120 790 270Q885 290 875 365Q870 390 840 390H160Q125 390 125 365Z';else if(t==='hatch')p='M125 365L150 290L280 260L365 155Q390 125 440 125H590Q645 130 675 190L760 265L875 310V365Q875 390 840 390H160Q125 390 125 365Z';else p='M125 365L150 300Q170 270 275 255L365 150Q390 125 440 125H610Q650 130 680 170L770 265Q850 280 875 320L885 370Q880 390 850 390H150Q120 390 125 365Z';$('bodyShape').setAttribute('d',p);
 const bus=t==='bus',van=t==='van',truck=t==='truck';$('glassFront').setAttribute('d',bus||van?'M155 155H475V260H155Z':truck?'M690 190H825V290H690Z': 'M380 155Q400 140 445 140H510V250H300Z');$('glassBack').setAttribute('d',bus||van?'M495 155H840V260H495Z':truck?'M835 190H855V290H835Z':'M530 140H605Q630 145 650 175L725 255H530Z');
 }
-function update(){const pct=Math.round(installed.size/parts.length*100);$('progress').style.width=pct+'%';$('progressText').textContent=installed.size+' из '+parts.length+' деталей установлено';$('percent').textContent=pct+'%';$('parts').innerHTML='';parts.forEach(([id,name,ico,desc])=>{let b=document.createElement('button');b.className='piece'+(installed.has(id)?' done':'');b.dataset.part=id;b.innerHTML='<img class="part-photo" loading="lazy" alt="Фотография детали: '+name+'" src="'+partPhotos[id]+'" onerror="this.onerror=null;this.src=\'https://c.pxhere.com/photos/04/3d/automobile_engine_car_mechanical_parts-856263.jpg!d\';"><b>'+name+'</b><small>'+(installed.has(id)?'Установлено ✓':'Перетащи на машину')+'</small>';b.addEventListener('pointerdown',startDrag);$('parts').appendChild(b);});parts.forEach(([id])=>{let el=document.querySelector('[data-part="'+id+'"]');if(el&&el.classList.contains('target'))el.classList.toggle('ready',!installed.has(id)&&mode==='build')});$('finish').classList.toggle('show',installed.size===parts.length);$('reset').disabled=installed.size===0;drawParts()}
+function update(){const pct=Math.round(installed.size/parts.length*100);$('progress').style.width=pct+'%';$('progressText').textContent=installed.size+' из '+parts.length+' деталей установлено';$('percent').textContent=pct+'%';$('parts').innerHTML='';parts.forEach(([id,name,ico,desc])=>{let b=document.createElement('button');b.className='piece'+(installed.has(id)?' done':'');b.dataset.part=id;b.innerHTML='<span class="ico" aria-hidden="true">'+ico+'</span><b>'+name+'</b><small>'+(installed.has(id)?'Установлено ✓':'Перетащи на машину')+'</small>';b.addEventListener('pointerdown',startDrag);$('parts').appendChild(b);});parts.forEach(([id])=>{let el=document.querySelector('[data-part="'+id+'"]');if(el&&el.classList.contains('target'))el.classList.toggle('ready',!installed.has(id)&&mode==='build')});$('finish').classList.toggle('show',installed.size===parts.length);$('reset').disabled=installed.size===0;drawParts()}
 function drawParts(){parts.forEach(([id])=>{let el=$(id);if(el)el.classList.toggle('hidden',!installed.has(id))});}
 function setMode(m){mode=m;$('buildTab').classList.toggle('active',m==='build');$('paintTab').classList.toggle('active',m==='paint');$('partsPanel').style.display=m==='build'?'block':'none';$('paintPanel').classList.toggle('show',m==='paint');$('modeLabel').textContent=m==='build'?'РЕЖИМ: СБОРКА':'РЕЖИМ: ПОКРАСКА';document.querySelectorAll('.target').forEach(t=>t.classList.toggle('ready',m==='build'&&!installed.has(t.dataset.part)));if(m==='paint'&&!installed.has('body'))$('message').textContent='Сначала установи кузов, чтобы открыть покраску.';else if(m==='paint')$('message').textContent='Выбирай оттенок и нажми «Покрасить кузов».'}
 function applyColor(){const g=$('bodyShape');g.setAttribute('fill',selectedColor);$('bodyShape').style.filter='drop-shadow(0 8px 5px #0006)';paintColor=selectedColor;document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('active',s.dataset.color===selectedColor))}
