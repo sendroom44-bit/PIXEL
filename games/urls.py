@@ -4,7 +4,7 @@ from .views import (
     mahjong, football, basketball, tictactoe, simpsons, chess, breakout,
     prison_pacman, prison_pacman2, paint, city_simulator, articles,
     article_detail, christmas_tower, santa_delivery, match3,
-    chernobyl_fishing, chernobyl_fishing_load, chernobyl_fishing_save, chernobyl_fishing_leaderboard, christmas_circuit, puzzle, sliding_puzzle, neon_runner, tanks, tanks_rooms, tanks_join, tanks_room_state, tanks_leave, car_factory, bridge_builder,
+    chernobyl_fishing, chernobyl_fishing_load, chernobyl_fishing_save, chernobyl_fishing_leaderboard, christmas_circuit, puzzle, sliding_puzzle, neon_runner, tanks, tanks_rooms, tanks_join, tanks_room_state, tanks_leave, car_factory, bridge_builder, deep_expedition, postal_service, mechanism_lab,
 )
 
 urlpatterns = [
@@ -42,6 +42,9 @@ urlpatterns = [
     path('tanks/', tanks, name='tanks'),
     path('car-factory/', car_factory, name='car_factory'),
     path('bridge-builder/', bridge_builder, name='bridge_builder'),
+    path('deep-expedition/', deep_expedition, name='deep_expedition'),
+    path('postal-service/', postal_service, name='postal_service'),
+    path('mechanism-lab/', mechanism_lab, name='mechanism_lab'),
     path('tanks/api/rooms/', tanks_rooms, name='tanks_rooms'),
     path('tanks/api/rooms/<str:code>/join/', tanks_join, name='tanks_join'),
     path('tanks/api/rooms/<str:code>/state/', tanks_room_state, name='tanks_room_state'),
