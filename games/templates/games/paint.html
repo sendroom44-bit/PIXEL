@@ -298,7 +298,6 @@ canvas {
     }
 
     .section-title {        margin-top: 7px;    }
-
     .canvas-stage {
         min-height: 380px;
         padding: 12px;
@@ -597,8 +596,7 @@ function fontTransaction(mode, action) {
         if (!fontDatabase) return reject(new Error("Хранилище шрифтов не открыто"));
         const transaction = fontDatabase.transaction("fonts", mode);        const request = action(transaction.objectStore("fonts"));
         request.onsuccess = () => resolve(request.result);        request.onerror = () => reject(request.error);
-    });
-}
+    });}
 
 function addFontOption(name) {
     if ([...fontSelect.options].some(option => option.value === name)) return;
@@ -898,7 +896,6 @@ function draw(event) {
     lastX = pos.x;
     lastY = pos.y;
 }
-
 // --------------------
 // ФИГУРЫ
 // --------------------
@@ -1197,8 +1194,7 @@ document.getElementById("rotateCanvas").addEventListener("click", function() {
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(temp, -rotatedWidth / 2, -rotatedHeight / 2, rotatedWidth, rotatedHeight);
-    ctx.restore();renderLayers();saveState();
-});
+    ctx.restore();renderLayers();saveState();});
 
 function applyFilter(type) {
     const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -1429,12 +1425,12 @@ $("pGrad3").oninput=e=>$("gradientColor").value=e.target.value;
 const bt=$("brushType");[["watercolor","Акварель"],["calligraphy","Каллиграфия"],["texture","Текстурная"]].forEach(([v,t])=>{if(![...bt.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=t;bt.appendChild(o)}});
 function proSymmetryStroke(x1,y1,x2,y2){
  const mode=$("pSym").value;const n=mode==="radial4"?4:mode==="radial6"?6:mode==="radial8"?8:1;
- for(let i=0;i<n;i++){ctx.save();if(mode==="mirrorX"){ctx.translate(c.width,0);ctx.scale(-1,1)}else if(mode==="mirrorY"){ctx.translate(0,c.height);ctx.scale(1,-1)}else if(n>1){ctx.translate(c.width/2,c.height/2);ctx.rotate(i*Math.PI*2/n);ctx.translate(-c.width/2,-c.height/2)}ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+ for(let i=(n>1?1:0);i<n;i++){ctx.save();if(mode==="mirrorX"){ctx.translate(c.width,0);ctx.scale(-1,1)}else if(mode==="mirrorY"){ctx.translate(0,c.height);ctx.scale(1,-1)}else if(n>1){ctx.translate(c.width/2,c.height/2);ctx.rotate(i*Math.PI*2/n);ctx.translate(-c.width/2,-c.height/2)}ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
  ctx.setLineDash([]);ctx.shadowBlur=0;
 }
-const oldStyle=applyStyle;applyStyle=function(){oldStyle();if(bt.value==="watercolor"){ctx.globalAlpha*=.2;ctx.shadowBlur=Number($("size").value)*.65;ctx.shadowColor=$("color").value}else if(bt.value==="calligraphy"){ctx.lineCap="square";ctx.lineWidth*=.55}else if(bt.value==="texture"){ctx.globalAlpha*=.55;ctx.setLineDash([2,3])}};
+const oldStyle=applyStyle;applyStyle=function(){oldStyle();ctx.setLineDash([]);ctx.shadowBlur=0;if(bt.value==="watercolor"){ctx.globalAlpha*=.2;ctx.shadowBlur=Number($("size").value)*.65;ctx.shadowColor=$("color").value}else if(bt.value==="calligraphy"){ctx.lineCap="square";ctx.lineWidth*=.55}else if(bt.value==="texture"){ctx.globalAlpha*=.55;ctx.setLineDash([2,3])}};
 const oldShape=drawShape;drawShape=function(x1,y1,x2,y2,mirrored=false){
- if(tool==="gradient"&&$("pGrad").value==="radial"){const g=ctx.createRadialGradient(x1,y1,0,x1,y1,Math.max(1,Math.hypot(x2-x1,y2-y1)));g.addColorStop(0,$("color").value);g.addColorStop(.55,$("gradientColor").value);g.addColorStop(1,$("pGrad3").value);ctx.save();ctx.globalAlpha=Number($("opacity").value)/100;ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);ctx.restore();return}
+ if(tool==="gradient"){const g=$("pGrad").value==="radial"?ctx.createRadialGradient(x1,y1,0,x1,y1,Math.max(1,Math.hypot(x2-x1,y2-y1))):ctx.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,$("color").value);g.addColorStop(.5,$("gradientColor").value);g.addColorStop(1,$("pGrad3").value);ctx.save();ctx.globalAlpha=Number($("opacity").value)/100;ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);ctx.restore();return}
  if(["polygon","trapezoid","arc"].includes(tool)){applyStyle();ctx.beginPath();if(tool==="polygon"){const cx=(x1+x2)/2,cy=(y1+y2)/2,r=Math.max(2,Math.hypot(x2-x1,y2-y1)/2);for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}if(tool==="trapezoid"){const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);ctx.moveTo(x+w*.22,y);ctx.lineTo(x+w*.78,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath()}if(tool==="arc")ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,Math.PI,Math.PI*2);if($("shapeMode").value==="fill"&&tool!=="arc")ctx.fill();else ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([]);return}
  return oldShape(x1,y1,x2,y2,mirrored)
 };
