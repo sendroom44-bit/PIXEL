@@ -53,6 +53,9 @@ def home(request):
             'is_new': True,
         },
     )
+    Game.objects.get_or_create(slug='deep-expedition', defaults={'name': 'ГЛУБИНА — Подводная экспедиция', 'description': 'Исследуй морское дно, изучай затонувшие объекты и модернизируй батискаф.', 'category': 'other', 'sort_order': 53, 'is_visible': True, 'is_enabled': True, 'is_new': True})
+    Game.objects.get_or_create(slug='postal-service', defaults={'name': 'ПОЧТОВАЯ СЛУЖБА', 'description': 'Управляй сортировочным центром, распределяй отправления и развивай отделение.', 'category': 'other', 'sort_order': 54, 'is_visible': True, 'is_enabled': True, 'is_new': True})
+    Game.objects.get_or_create(slug='mechanism-lab', defaults={'name': 'МЕХАНИЧЕСКАЯ ЛАБОРАТОРИЯ', 'description': 'Собирай механизмы из компонентов, соединяй приводы и проходи инженерные чертежи.', 'category': 'logic', 'sort_order': 55, 'is_visible': True, 'is_enabled': True, 'is_new': True})
     home_order = ['football', 'basketball', 'tictactoe', 'simpsons', 'chess', 'breakout', 'prison-pacman-2', 'paint', 'mahjong']
     games = Game.objects.filter(
         is_visible=True, is_enabled=True
