@@ -204,6 +204,8 @@ def group_chat(request, slug):
 
     chat_messages = room.messages.select_related('sender').order_by('-created_at')[:80]
     chat_messages = list(reversed(list(chat_messages)))
+    for message in chat_messages:
+        message.sender_nickname = _nickname(message.sender)
     return render(request, 'games/group_chat.html', {
         'room': room,
         'chat_messages': chat_messages,
