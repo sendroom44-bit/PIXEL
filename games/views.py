@@ -400,7 +400,7 @@ def tanks_join(request, code):
             existing['team'] = team
         else:
             players.append({'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
-                            'team': team, 'x': 80 if team == 'ussr' else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': 3})
+                            'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': 3})
         room.state['players'] = players
         room.save(update_fields=['state', 'updated_at'])
     return JsonResponse({'ok': True, 'code': room.code, 'state': room.state})
