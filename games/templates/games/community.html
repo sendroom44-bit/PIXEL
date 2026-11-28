@@ -25,4 +25,7 @@
 <section class="panel"><h2>Общие чаты по интересам</h2><p class="muted">Общие комнаты доступны авторизованным игрокам. Не публикуй личные данные; сообщения можно пожаловаться администрации.</p>
 {% for room in rooms %}<a class="room" href="{% url 'group_chat' room.slug %}">{{ room.title }}<small>{{ room.description }}</small></a>{% endfor %}
 </section>
+<section class="panel full"><h2>Заблокированные игроки</h2>
+{% for item in blocked_users %}<div class="item"><span class="name">{{ item.blocked.player_profile.nickname|default:item.blocked.username }}</span><form method="post" action="{% url 'community_action' 'unblock' item.blocked_id %}">{% csrf_token %}<button class="secondary">Разблокировать</button></form></div>{% empty %}<p class="empty">Список пуст.</p>{% endfor %}
+</section>
 </div></div></body></html>
