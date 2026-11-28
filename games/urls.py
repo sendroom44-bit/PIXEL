@@ -4,7 +4,7 @@ from .views import (
     mahjong, football, basketball, tictactoe, simpsons, chess, breakout,
     prison_pacman, prison_pacman2, paint, city_simulator, articles,
     article_detail, christmas_tower, santa_delivery, match3,
-    chernobyl_fishing, christmas_circuit, puzzle, sliding_puzzle, neon_runner, tanks, tanks_rooms, tanks_join, tanks_room_state, tanks_leave, car_factory, bridge_builder,
+    chernobyl_fishing, chernobyl_fishing_load, chernobyl_fishing_save, chernobyl_fishing_leaderboard, christmas_circuit, puzzle, sliding_puzzle, neon_runner, tanks, tanks_rooms, tanks_join, tanks_room_state, tanks_leave, car_factory, bridge_builder,
 )
 
 urlpatterns = [
@@ -32,6 +32,9 @@ urlpatterns = [
     path('articles/', articles, name='articles'),
     path('articles/<slug:slug>/', article_detail, name='article_detail'),
     path('chernobyl-fishing/', chernobyl_fishing, name='chernobyl_fishing'),
+    path('chernobyl-fishing/api/load/', chernobyl_fishing_load, name='chernobyl_fishing_load'),
+    path('chernobyl-fishing/api/save/', chernobyl_fishing_save, name='chernobyl_fishing_save'),
+    path('chernobyl-fishing/api/leaderboard/', chernobyl_fishing_leaderboard, name='chernobyl_fishing_leaderboard'),
     path('christmas-circuit/', christmas_circuit, name='christmas_circuit'),
     path('puzzle/', puzzle, name='puzzle'),
     path('sliding-puzzle/', sliding_puzzle, name='sliding_puzzle'),
