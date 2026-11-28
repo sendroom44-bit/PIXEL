@@ -49,6 +49,24 @@
         <p>Браузерная игра<br>из моей коллекции.</p>
         {% if game.slug == "prison-pacman-2" %}
           <a class="game-open" href="{% url 'prison_pacman2' %}">Играть</a>
+        {% elif game.slug == "city-simulator" %}
+          <a class="game-open" href="{% url 'city_simulator' %}">Играть</a>
+        {% elif game.slug == "christmas-tower" %}
+          <a class="game-open" href="{% url 'christmas_tower' %}">Играть</a>
+        {% elif game.slug == "santa-delivery" %}
+          <a class="game-open" href="{% url 'santa_delivery' %}">Играть</a>
+        {% elif game.slug == "chernobyl-fishing" %}
+          <a class="game-open" href="{% url 'chernobyl_fishing' %}">Играть</a>
+        {% elif game.slug == "christmas-circuit" %}
+          <a class="game-open" href="{% url 'christmas_circuit' %}">Играть</a>
+        {% elif game.slug == "sliding-puzzle" %}
+          <a class="game-open" href="{% url 'sliding_puzzle' %}">Играть</a>
+        {% elif game.slug == "car-factory" %}
+          <a class="game-open" href="{% url 'car_factory' %}">Играть</a>
+        {% elif game.slug == "bridge-builder" %}
+          <a class="game-open" href="{% url 'bridge_builder' %}">Играть</a>
+        {% elif game.slug == "neon_runner" %}
+          <a class="game-open" href="{% url 'neon_runner' %}">Играть</a>
         {% else %}
           <a class="game-open" href="{% url game.slug %}">Играть</a>
         {% endif %}
