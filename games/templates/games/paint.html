@@ -297,8 +297,7 @@ canvas {
         gap: 8px;
     }
 
-    .section-title {
-        margin-top: 7px;
+    .section-title {        margin-top: 7px;
     }
 
     .canvas-stage {
@@ -597,8 +596,7 @@ function openFontDatabase() {
 function fontTransaction(mode, action) {
     return new Promise((resolve, reject) => {
         if (!fontDatabase) return reject(new Error("Хранилище шрифтов не открыто"));
-        const transaction = fontDatabase.transaction("fonts", mode);
-        const request = action(transaction.objectStore("fonts"));
+        const transaction = fontDatabase.transaction("fonts", mode);        const request = action(transaction.objectStore("fonts"));
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
     });
@@ -897,8 +895,7 @@ function draw(event) {
     ctx.stroke();
     if (document.getElementById("symmetry").checked) {
         ctx.save();
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
+        ctx.translate(canvas.width, 0);        ctx.scale(-1, 1);
         ctx.beginPath();
         ctx.moveTo(lastX, lastY);
         ctx.lineTo(pos.x, pos.y);
@@ -1197,8 +1194,7 @@ document.getElementById("flipHorizontal").addEventListener("click", function() {
 document.getElementById("flipVertical").addEventListener("click", function() {
     const temp = document.createElement("canvas");
     temp.width = canvas.width; temp.height = canvas.height;
-    temp.getContext("2d").drawImage(canvas, 0, 0);
-    ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    temp.getContext("2d").drawImage(canvas, 0, 0);    ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.translate(0, canvas.height); ctx.scale(1, -1);
     ctx.drawImage(temp, 0, 0); ctx.restore(); saveState();
 });
@@ -1399,6 +1395,83 @@ document.getElementById('draftSave').onclick=function(){try{localStorage.setItem
 document.getElementById('draftLoad').onclick=function(){try{const d=JSON.parse(localStorage.getItem(key)||'null');if(!d){alert('Сохранённого черновика нет.');return}const im=new Image();im.onload=function(){if(!confirm('Восстановить черновик поверх текущего рисунка?'))return;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);commit()};im.src=d.image}catch(e){alert('Черновик не удалось открыть.')}};
 document.getElementById('bgWhite').onclick=function(){ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.restore();commit()};
 document.getElementById('bgTransparent').onclick=function(){if(!confirm('Очистить активный слой?'))return;ctx.clearRect(0,0,c.width,c.height);commit()};
+})();
+</script>
+
+
+<style>
+#paintPro{background:#222538;border:1px solid #514477;border-radius:10px;padding:10px;margin:12px 0}
+#paintPro label{display:block;color:#c4c7d8;font-size:12px;margin:8px 0 5px}
+#paintPro input,#paintPro select{max-width:100%;background:#30344c;color:white;border:1px solid #4a4e68;border-radius:7px;padding:7px}
+#paintPro .pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#paintPro button{min-height:38px}
+#paintPro .rgb{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#paintPro .frames{display:flex;gap:5px;overflow-x:auto;padding:5px 0}
+#paintPro .frameThumb{min-width:65px;height:50px;background:white;border:2px solid #555;border-radius:5px;padding:0}
+#paintPro .frameThumb.active{border-color:#a28dff}
+#paintPro .frameThumb canvas{width:100%;height:100%;object-fit:contain}
+#paintNav{width:100%;height:auto;max-height:100px;background:#111;border:1px solid #555;border-radius:6px}
+</style>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),c=$("canvas"),frame=document.querySelector(".canvas-frame");
+if(!c||!frame)return;
+const panel=document.createElement("section");panel.id="paintPro";
+panel.innerHTML='<div class="section-title">PIXEL PAINT · ДОПОЛНИТЕЛЬНЫЕ ИНСТРУМЕНТЫ</div>'+
+'<label>HEX цвета</label><input id="pHex" value="#795cff" maxlength="7" style="width:100%">'+
+'<label>RGB</label><div class="rgb"><input id="pR" type="number" min="0" max="255" value="121"><input id="pG" type="number" min="0" max="255" value="92"><input id="pB" type="number" min="0" max="255" value="255"></div>'+
+'<div class="pg"><button id="pFav">＋ В палитру</button><button id="pEye">Пипетка экрана</button></div>'+
+'<label>Градиент</label><select id="pGrad" style="width:100%"><option value="linear">Линейный</option><option value="radial">Радиальный</option></select><label>Третий цвет градиента</label><input id="pGrad3" type="color" value="#ff65b5">'+
+'<label>Симметрия</label><select id="pSym" style="width:100%"><option value="mirrorX">Зеркало по вертикали</option><option value="mirrorY">Зеркало по горизонтали</option><option value="radial4">Радиальная · 4 луча</option><option value="radial6">Радиальная · 6 лучей</option><option value="radial8">Радиальная · 8 лучей</option></select>'+
+'<label>Текст</label><div class="pg"><label><input id="pOutline" type="checkbox"> Обводка</label><input id="pStroke" type="color" value="#ffffff"><label><input id="pShadow" type="checkbox"> Тень</label><input id="pShadowColor" type="color" value="#000000"></div>'+
+'<label>Эффекты</label><div class="pg"><button data-fx="vignette">Виньетка</button><button data-fx="noise">Шум</button><button data-fx="glow">Свечение</button><button data-fx="emboss">Тиснение</button></div>'+
+'<label>Выделение</label><div class="pg"><button id="pSelect">▧ Выделение</button><button id="pUnselect">Снять выделение</button></div>'+
+'<label>Навигатор</label><canvas id="paintNav" width="240" height="120"></canvas>'+
+'<label>GIF-анимация</label><div class="pg"><button id="pAddFrame">＋ Кадр из холста</button><button id="pDeleteFrame">Удалить кадр</button><button id="pPlay">▶ Просмотр</button><button id="pGif">Экспорт GIF</button></div><div class="frames" id="pFrames"></div><small id="pFrameInfo" style="color:#aaa">Кадров: 0 · 400 мс</small>';
+document.querySelector(".sidebar").appendChild(panel);
+const rgb=[$("pR"),$("pG"),$("pB")],hex=$("pHex"),nav=$("paintNav"),nctx=nav.getContext("2d");
+const clamp=n=>Math.max(0,Math.min(255,Number(n)||0));
+function sync(){const v=$("color").value;hex.value=v;rgb.forEach((x,i)=>x.value=parseInt(v.slice(1+i*2,3+i*2),16))}
+function setHex(){if(/^#[0-9a-f]{6}$/i.test(hex.value)){$("color").value=hex.value;sync()}}
+$("color").addEventListener("input",sync);hex.addEventListener("change",setHex);
+rgb.forEach(x=>x.addEventListener("change",()=>{$("color").value="#"+rgb.map(a=>clamp(a.value).toString(16).padStart(2,"0")).join("");sync()}));
+$("pFav").onclick=()=>{const b=document.createElement("button");b.className="swatch";b.dataset.color=$("color").value;b.style.background=b.dataset.color;b.title=b.dataset.color;b.onclick=()=>{$("color").value=b.dataset.color;sync()};$("palette").appendChild(b)};
+$("pEye").onclick=()=>{if(!window.EyeDropper){alert("Пипетка экрана доступна в новых браузерах. Используй инструмент-пипетку на холсте.");return}new EyeDropper().open().then(x=>{$("color").value=x.sRGBHex;sync()}).catch(()=>{})};
+$("pGrad3").oninput=e=>$("gradientColor").value=e.target.value;
+const bt=$("brushType");[["watercolor","Акварель"],["calligraphy","Каллиграфия"],["texture","Текстурная"]].forEach(([v,t])=>{if(![...bt.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=t;bt.appendChild(o)}});
+const oldStyle=applyStyle;applyStyle=function(){oldStyle();if(bt.value==="watercolor"){ctx.globalAlpha*=.2;ctx.shadowBlur=Number($("size").value)*.65;ctx.shadowColor=$("color").value}else if(bt.value==="calligraphy"){ctx.lineCap="square";ctx.lineWidth*=.55}else if(bt.value==="texture"){ctx.globalAlpha*=.55;ctx.setLineDash([2,3])}};
+const oldShape=drawShape;drawShape=function(x1,y1,x2,y2,mirrored=false){
+ if(tool==="gradient"&&$("pGrad").value==="radial"){const g=ctx.createRadialGradient(x1,y1,0,x1,y1,Math.max(1,Math.hypot(x2-x1,y2-y1)));g.addColorStop(0,$("color").value);g.addColorStop(.55,$("gradientColor").value);g.addColorStop(1,$("pGrad3").value);ctx.save();ctx.globalAlpha=Number($("opacity").value)/100;ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);ctx.restore();return}
+ if(["polygon","trapezoid","arc"].includes(tool)){applyStyle();ctx.beginPath();if(tool==="polygon"){const cx=(x1+x2)/2,cy=(y1+y2)/2,r=Math.max(2,Math.hypot(x2-x1,y2-y1)/2);for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}if(tool==="trapezoid"){const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);ctx.moveTo(x+w*.22,y);ctx.lineTo(x+w*.78,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath()}if(tool==="arc")ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,Math.PI,Math.PI*2);if($("shapeMode").value==="fill"&&tool!=="arc")ctx.fill();else ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([]);return}
+ return oldShape(x1,y1,x2,y2,mirrored)
+};
+const tools=document.querySelector(".tools");[["select","▧","Выделение"],["polygon","⬡","Многоугольник"],["trapezoid","⏢","Трапеция"],["arc","⌒","Дуга"]].forEach(([id,ico,label])=>{const b=document.createElement("button");b.className="tool";b.dataset.tool=id;b.innerHTML='<span class="emoji">'+ico+'</span>'+label;b.onclick=()=>{document.querySelectorAll(".tool").forEach(x=>x.classList.remove("active"));b.classList.add("active");tool=id;$("toolInfo").textContent=label};tools.appendChild(b)});
+const overlay=document.createElement("div");overlay.className="crop-selection";overlay.style.borderStyle="solid";overlay.style.background="#68a7ff22";frame.appendChild(overlay);
+let selection=null,selectStart=null,moveStart=null,buffer=null;
+function pos(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}}
+function showSel(){if(!selection){overlay.style.display="none";return}const z=c.getBoundingClientRect().width/c.width;overlay.style.display="block";overlay.style.left=selection.x*z+"px";overlay.style.top=selection.y*z+"px";overlay.style.width=selection.w*z+"px";overlay.style.height=selection.h*z+"px"}
+c.addEventListener("pointerdown",e=>{if(tool!=="select")return;e.preventDefault();e.stopImmediatePropagation();const p=pos(e);if(selection&&p.x>=selection.x&&p.x<=selection.x+selection.w&&p.y>=selection.y&&p.y<=selection.y+selection.h){moveStart={p,ox:selection.x,oy:selection.y};const l=activeLayer();buffer=document.createElement("canvas");buffer.width=selection.w;buffer.height=selection.h;buffer.getContext("2d").drawImage(l.surface,selection.x,selection.y,selection.w,selection.h,0,0,selection.w,selection.h);l.context.clearRect(selection.x,selection.y,selection.w,selection.h)}else{selectStart=p;selection={x:p.x,y:p.y,w:0,h:0}}try{c.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});
+c.addEventListener("pointermove",e=>{if(tool!=="select"||(!selectStart&&!moveStart))return;e.preventDefault();e.stopImmediatePropagation();const p=pos(e);if(selectStart)selection={x:Math.min(selectStart.x,p.x),y:Math.min(selectStart.y,p.y),w:Math.abs(p.x-selectStart.x),h:Math.abs(p.y-selectStart.y)};else{selection.x=moveStart.ox+p.x-moveStart.p.x;selection.y=moveStart.oy+p.y-moveStart.p.y}showSel()},{capture:true});
+c.addEventListener("pointerup",e=>{if(tool!=="select"||(!selectStart&&!moveStart))return;e.preventDefault();e.stopImmediatePropagation();const p=pos(e);if(selectStart){selection={x:Math.max(0,Math.min(selectStart.x,p.x)),y:Math.max(0,Math.min(selectStart.y,p.y)),w:Math.abs(p.x-selectStart.x),h:Math.abs(p.y-selectStart.y)};selection.x=Math.min(selection.x,c.width-selection.w);selection.y=Math.min(selection.y,c.height-selection.h)}else if(moveStart&&buffer){activeLayer().context.drawImage(buffer,selection.x,selection.y);renderLayers();saveState()}selectStart=null;moveStart=null;buffer=null;showSel()},{capture:true});
+$("pSelect").onclick=()=>document.querySelector('[data-tool="select"]').click();$("pUnselect").onclick=()=>{selection=null;showSel()};
+document.addEventListener("keydown",e=>{if(tool==="select"&&selection&&e.key==="Delete"){activeLayer().context.clearRect(selection.x,selection.y,selection.w,selection.h);renderLayers();saveState()}});
+const originalText=startDrawing;startDrawing=function(e){if(tool!=="text")return originalText(e);e.preventDefault();const p=getPosition(e),v=prompt("Введите текст:");if(!v||!v.trim())return;ctx.save();ctx.globalAlpha=Number($("opacity").value)/100;ctx.font="bold "+$("fontSize").value+'px "'+($("fontFamily").value||"Arial").replace(/"/g,"")+'"';ctx.textBaseline="top";if($("pShadow").checked){ctx.shadowColor=$("pShadowColor").value;ctx.shadowBlur=8;ctx.shadowOffsetX=3;ctx.shadowOffsetY=3}if($("pOutline").checked){ctx.strokeStyle=$("pStroke").value;ctx.lineWidth=Math.max(2,Number($("fontSize").value)/14);ctx.strokeText(v,p.x,p.y)}ctx.fillStyle=$("color").value;ctx.fillText(v,p.x,p.y);ctx.restore();renderLayers();saveState()};
+function navUpdate(){nctx.clearRect(0,0,nav.width,nav.height);nctx.fillStyle="#fff";nctx.fillRect(0,0,nav.width,nav.height);const s=Math.min((nav.width-8)/c.width,(nav.height-8)/c.height),w=c.width*s,h=c.height*s;nctx.drawImage(c,(nav.width-w)/2,(nav.height-h)/2,w,h)}
+const oldRender=renderLayers;renderLayers=function(){oldRender();navUpdate()};
+const oldZoom=setZoom;setZoom=function(v){oldZoom(Math.max(.1,Math.min(8,v)))};
+$("zoomIn").onclick=()=>setZoom(zoom+.25);$("zoomOut").onclick=()=>setZoom(zoom-.25);
+$("zoomReset").onclick=$("zoomLabel").onclick=()=>setZoom(1);
+panel.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{const l=activeLayer(),x=l.context,w=c.width,h=c.height;if(b.dataset.fx==="vignette"){const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.15,w/2,h/2,Math.max(w,h)*.72);g.addColorStop(0,"#0000");g.addColorStop(1,"#000b");x.fillStyle=g;x.fillRect(0,0,w,h)}else{const im=x.getImageData(0,0,w,h),d=im.data,s=new Uint8ClampedArray(d);for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=(y*w+xx)*4;if(b.dataset.fx==="noise"){const n=(Math.random()-.5)*34;for(let k=0;k<3;k++)d[i+k]=Math.max(0,Math.min(255,s[i+k]+n))}else if(b.dataset.fx==="glow"){for(let k=0;k<3;k++)d[i+k]=Math.min(255,s[i+k]*1.18+12)}else{const z=128+2*s[i]-s[i-4]-s[i-w*4];for(let k=0;k<3;k++)d[i+k]=Math.max(0,Math.min(255,z))}}x.putImageData(im,0,0)}renderLayers();saveState()});
+let frames=[],frameIndex=-1,timer=null;
+function frameCanvas(){const t=document.createElement("canvas");t.width=c.width;t.height=c.height;const x=t.getContext("2d");layers.forEach(l=>{if(l.visible)x.drawImage(l.surface,0,0)});return t}
+function frameList(){const box=$("pFrames");box.innerHTML="";frames.forEach((f,i)=>{const b=document.createElement("button");b.className="frameThumb"+(i===frameIndex?" active":"");const t=document.createElement("canvas");t.width=f.width;t.height=f.height;t.getContext("2d").drawImage(f,0,0);b.appendChild(t);b.onclick=()=>{frameIndex=i;framesLoad(f);frameList()};box.appendChild(b)});$("pFrameInfo").textContent="Кадров: "+frames.length+" · 400 мс"}
+function framesLoad(f){if(f.width!==c.width||f.height!==c.height){c.width=f.width;c.height=f.height;layers.forEach(l=>{l.surface.width=f.width;l.surface.height=f.height;l.context=l.surface.getContext("2d")})}layers.forEach(l=>l.context.clearRect(0,0,c.width,c.height));activeLayer().context.drawImage(f,0,0);renderLayers();saveState()}
+$("pAddFrame").onclick=()=>{frames.push(frameCanvas());frameIndex=frames.length-1;frameList()};
+$("pDeleteFrame").onclick=()=>{if(frameIndex<0)return;frames.splice(frameIndex,1);frameIndex=Math.min(frameIndex,frames.length-1);frameList()};
+$("pPlay").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("pPlay").textContent="▶ Просмотр";return}if(!frames.length){alert("Добавь кадры.");return}let i=0;$("pPlay").textContent="■ Стоп";timer=setInterval(()=>{framesLoad(frames[i]);i=(i+1)%frames.length},400)};
+$("pGif").onclick=()=>{if(frames.length<2){alert("Для GIF нужно минимум два кадра.");return}function exportGif(){if(!window.GIF){alert("GIF-кодек не загрузился.");return}const gif=new GIF({workers:2,quality:10,width:frames[0].width,height:frames[0].height,workerScript:"https://cdn.jsdelivr.net/npm/gif.js.optimized@1.0.1/dist/gif.worker.js"});frames.forEach(f=>gif.addFrame(f,{delay:400,copy:true}));$("pGif").disabled=true;gif.on("finished",blob=>{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="pixel-animation.gif";a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);$("pGif").disabled=false});gif.on("abort",()=>{$("pGif").disabled=false;alert("Не удалось собрать GIF.")});gif.render()}if(window.GIF)exportGif();else{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/gif.js.optimized@1.0.1/dist/gif.js";s.onload=exportGif;s.onerror=()=>alert("Не удалось загрузить GIF-кодек. Проверь интернет.");document.head.appendChild(s)}};
+sync();renderLayers();navUpdate();
 })();
 </script>
 
