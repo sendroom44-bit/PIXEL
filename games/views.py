@@ -18,6 +18,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 from django.db import transaction
+from django.db.models import Case, When, IntegerField
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
@@ -40,7 +41,10 @@ def home(request):
             'is_new': True,
         },
     )
-    games = Game.objects.filter(is_visible=True, is_enabled=True).order_by('sort_order', 'name')
+    home_order = ['football', 'basketball', 'tictactoe', 'simpsons', 'chess', 'breakout', 'prison-pacman-2', 'paint', 'mahjong']
+    games = Game.objects.filter(
+        is_visible=True, is_enabled=True, slug__in=home_order
+    ).order_by(Case(*[When(slug=slug, then=pos) for pos, slug in enumerate(home_order)], output_field=IntegerField()))
     return render(request, 'games/home.html', {'games': games})
 
 
