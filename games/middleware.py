@@ -25,7 +25,7 @@ def issue_admin_code(request):
     code = ''.join(str(secrets.randbelow(10)) for _ in range(6))
     send_mail(
         'Код входа в PIXEL CONTROL',
-        'Код подтверждения: %s\\nОн действует 5 минут. Никому не сообщайте этот код.' % code,
+        'Код подтверждения: %s\nОн действует 5 минут. Никому не сообщайте этот код.' % code,
         settings.DEFAULT_FROM_EMAIL,
         [settings.PIXEL_ADMIN_EMAIL],
         fail_silently=False,
