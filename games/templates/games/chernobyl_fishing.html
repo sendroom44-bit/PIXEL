@@ -696,6 +696,10 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
                         ⛏ Старый карьер
                         <small>Глубокая вода и необычные виды.</small>
                     </button>
+                    <button class="location" onclick="changeLocation(6)">
+                        🌊 Пруд-охладитель ЧАЭС
+                        <small>Большая водная гладь у станции. Крупная рыба и повышенный игровой риск.</small>
+                    </button>
                 </div>
             </div>
 
@@ -854,6 +858,12 @@ const locations = [
         description: "Глубокая вода среди бетонных уступов.",
         emoji: "⛏",
         fish: ["Щука","Сом","Окунь","Рыба-призрак"]
+    },
+    {
+        name: "Пруд-охладитель ЧАЭС",
+        description: "Большая водная гладь рядом с силуэтом станции. Крупный игровой улов и повышенный игровой показатель радиации.",
+        emoji: "🌊",
+        fish: ["Карп","Щука","Сом","Окунь","Толстолобик","Белый амур"]
     }
 ];
 
@@ -866,7 +876,9 @@ const fishData = {
     "Сом": {price:180, xp:55, weight:[2,12], emoji:"🐡"},
     "Карп": {price:100, xp:30, weight:[1,5], emoji:"🐠"},
     "Мутант-окунь": {price:250, xp:70, weight:[0.5,4], emoji:"☢"},
-    "Рыба-призрак": {price:400, xp:100, weight:[1,5], emoji:"👻"}
+    "Рыба-призрак": {price:400, xp:100, weight:[1,5], emoji:"👻"},
+    "Толстолобик": {price:145, xp:42, weight:[2,9], emoji:"🐟"},
+    "Белый амур": {price:165, xp:48, weight:[2,10], emoji:"🐠"}
 };
 
 const shopItems = [
@@ -1539,7 +1551,7 @@ function survivalTick() {
         state.health = Math.max(0,state.health - 0.5);
     }
 
-    const radiationRates = [0.002,0.004,0.006,0.12,0.07,0.09];
+    const radiationRates = [0.002,0.004,0.006,0.12,0.07,0.09,0.14];
     state.radiation = Math.min(100, state.radiation + radiationRates[state.location] * (state.suit ? 0.45 : 1));
 
     if (state.radiation >= 80) {
@@ -1566,7 +1578,8 @@ function drawPixelScene() {
         ["#1d3548","#355c61","#1b5261","#102f40"],
         ["#34364c","#62586a","#294b5d","#142d40"],
         ["#394153","#6b6670","#31505d","#182e40"],
-        ["#414052","#77717c","#345766","#172e43"]
+        ["#414052","#77717c","#345766","#172e43"],
+        ["#343d50","#65717a","#246477","#12384a"]
     ][loc];
     c.fillStyle = "#17233d"; c.fillRect(0,0,w,h);
     c.fillStyle = loc===2?"#a2b9a0":"#e5b979"; c.fillRect(252,18,20,20);
@@ -1590,10 +1603,18 @@ function drawPixelScene() {
         c.fillRect(x,y,8+(i%4)*2,2);
     }
     // old buildings / trees
-    if(loc===1||loc===3){
+    if(loc===1||loc===3||loc===6){
         c.fillStyle="#4c5360";c.fillRect(205,47,65,38);c.fillStyle="#202b42";c.fillRect(214,57,12,18);c.fillRect(242,57,12,18);c.fillStyle="#6c7480";c.fillRect(199,43,76,6);
     } else {
         for(let i=0;i<5;i++){const x=10+i*43;c.fillStyle="#152f35";c.fillRect(x+9,43,5,45);c.fillStyle=loc===2?"#24534a":"#315446";c.fillRect(x,35,24,12);c.fillRect(x+4,26,16,12);c.fillRect(x+8,18,8,12);}
+    }
+    if(loc===6){
+        // Дальний силуэт промышленной площадки и градирен — условная игровая декорация.
+        c.fillStyle="#303b4d";c.fillRect(18,56,70,29);c.fillRect(27,43,15,13);c.fillRect(61,35,9,21);
+        c.fillStyle="#596575";c.fillRect(104,43,22,42);c.fillRect(108,35,14,8);c.fillRect(137,49,20,36);
+        c.fillStyle="#84919a";c.fillRect(108,29,5,6);c.fillRect(116,25,7,7);c.fillRect(143,40,7,9);
+        c.fillStyle="#27364a";c.fillRect(175,62,12,23);c.fillRect(190,54,10,31);
+        c.fillStyle="#9ba6a9";c.fillRect(105,20,7,4);c.fillRect(112,16,8,4);c.fillRect(121,12,7,4);
     }
     // pier
     c.fillStyle="#70583f";c.fillRect(20,111,116,7);c.fillStyle="#4b3b34";c.fillRect(29,118,7,31);c.fillRect(116,118,7,31);c.fillStyle="#a17b51";for(let x=25;x<135;x+=16)c.fillRect(x,112,2,5);

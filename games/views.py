@@ -344,7 +344,7 @@ def chernobyl_fishing_save(request):
             except (TypeError, ValueError):
                 state[key] = 0
     try:
-        state['location'] = max(0, min(5, int(state.get('location', 0) or 0)))
+        state['location'] = max(0, min(6, int(state.get('location', 0) or 0)))
     except (TypeError, ValueError):
         state['location'] = 0
     state['fish'] = state.get('fish', []) if isinstance(state.get('fish', []), list) else []
