@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#090510">
 <title>PIXEL — Мир игр без границ</title>
 <link rel="stylesheet" href="{% static 'games/pixel2.css' %}">
+<style>.site-online{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:0 12px;border:1px solid #315d48;border-radius:999px;background:#10251c;color:#8ce6aa;font-size:12px;font-weight:800;white-space:nowrap}.site-online:first-letter{color:#62e18b}@media(max-width:760px){.site-online{margin:8px 0;order:3}}</style>
 </head>
 <body id="top">
 <header class="site-header">
@@ -16,6 +17,7 @@
     <a href="{% url 'articles' %}"><span class="nav-icon">▣</span>Статьи</a>
     <a href="#games"><span class="nav-icon">🎮</span>Игры</a>
   </nav>
+  <div class="site-online" id="siteOnline" aria-live="polite">● <span id="onlineCount">—</span> онлайн</div>
   <label class="header-search"><input id="gameSearch" type="search" placeholder="Поиск игр и статей..." aria-label="Поиск игр"><span class="search-symbol">⌕</span></label>
 </header>
 <main>
@@ -91,6 +93,12 @@
 </main>
 <script>
 (function(){
+  var online=document.getElementById('onlineCount');
+  function heartbeat(){
+    fetch('/api/presence/',{method:'POST',headers:{'X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''}})
+      .then(function(r){return r.json()}).then(function(data){if(online)online.textContent=data.online;}).catch(function(){});
+  }
+  heartbeat();setInterval(heartbeat,30000);
   var search=document.getElementById('gameSearch');
   var cards=document.querySelectorAll('#gameCards .game-card');
   search.addEventListener('input',function(){
