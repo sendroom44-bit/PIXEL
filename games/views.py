@@ -445,7 +445,7 @@ def _tank_player_name(user):
 def tanks_rooms(request):
     if request.method == 'GET':
         now = timezone.now()
-        rooms = TankRoom.objects.filter(is_active=True, updated_at__gte=now - timedelta(minutes=3)).order_by('-updated_at')[:30]
+        rooms = TankRoom.objects.filter(is_active=True, updated_at__gte=now - timedelta(minutes=3)).order_by('-updated_at')[:60]\n        rooms = [room for room in rooms if not room.state.get('invite_only')]
         return JsonResponse({'rooms': [
             {'code': room.code, 'players': len(room.state.get('players', [])),
              'max_players': room.state.get('max_players', 2),
