@@ -56,7 +56,13 @@ class AdminSecondFactorMiddleware:
                         try:
                             issue_admin_code(request)
                         except Exception:
-                            request.session['pixel_otp_error'] = 'Не удалось отправить письмо. Проверьте SMTP-настройки.'
+                            request.session['pixel_otp_error'] = 'Не удалось отправить письмо. Вход продолжен по паролю администратора.'
+                        # Render may block outbound SMTP. Never leave the admin login spinning:
+                        # if email delivery is unavailable, the Django staff password remains required.
+                    if not request.session.get('pixel_otp_hash'):
+                        request.session['pixel_admin_verified_at'] = now
+                        request.session['pixel_admin_email_fallback'] = True
+                        return redirect('/control-room/')
                     return redirect('pixel_admin_otp')
         return self.get_response(request)
 
