@@ -537,6 +537,20 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
 @media(max-width:850px){.scene{height:300px}}
 @media(max-width:430px){.scene{height:245px}.container{padding:10px}}
 
+
+.world-systems{margin-top:15px}
+.world-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.world-card,.world-section{background:#111a34;border:1px solid #405781;padding:12px;margin-top:9px;border-radius:3px;min-width:0}
+.world-card h3,.world-section h3{font-size:13px;color:#8fe4df;margin:0 0 8px}
+.world-value{font-size:13px;line-height:1.55;color:#e8efff}
+.world-section small,.world-card small{display:block;color:#9aabd0;font-size:11px;line-height:1.5;margin-top:5px}
+.world-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.world-entry{background:#1b2848;border:1px solid #344a78;padding:8px;font-size:12px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.world-entry small{font-size:10px}
+.world-entry.locked{opacity:.55}
+.world-systems .actions{margin-top:9px}
+@media(max-width:520px){.world-grid,.world-list{grid-template-columns:1fr}.world-systems{padding:12px}}
+
 </style>
 </head>
 
@@ -757,6 +771,53 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
                 <h2>🏆 Рейтинг игроков</h2>
                 <div id="leaderboard" class="content-list"><div class="item">Загрузка рейтинга...</div></div>
                 <div class="actions"><button class="secondary" onclick="loadLeaderboard()">Обновить рейтинг</button></div>
+            </div>
+
+
+            <div class="panel world-systems">
+                <h2>🌍 Жизнь в Зоне</h2>
+                <div class="world-grid">
+                    <section class="world-card">
+                        <h3>🌦 Погода и время</h3>
+                        <div id="worldWeather" class="world-value">Ясно · Утро</div>
+                        <small id="worldWeatherHint">Погода влияет на активность рыбы.</small>
+                    </section>
+                    <section class="world-card">
+                        <h3>🧬 Состояние персонажа</h3>
+                        <div id="worldDisease" class="world-value">Нет игровых недомоганий</div>
+                        <small id="worldDiseaseHint">Это вымышленные эффекты игрового мира.</small>
+                    </section>
+                </div>
+                <div class="world-section">
+                    <h3>📚 Энциклопедия рыб</h3>
+                    <div id="fishBook" class="world-list"></div>
+                </div>
+                <div class="world-section">
+                    <h3>🏚 База рыбака</h3>
+                    <div id="baseInfo" class="world-value"></div>
+                    <small>Улучшения увеличивают запас сил после отдыха и вместимость улова.</small>
+                    <div class="actions"><button onclick="upgradeBase()">Улучшить базу</button></div>
+                </div>
+                <div class="world-section">
+                    <h3>🚤 Лодка и дальние выходы</h3>
+                    <div id="boatInfo" class="world-value"></div>
+                    <div class="actions"><button id="boatButton" onclick="boatAction()">Купить лодку</button></div>
+                </div>
+                <div class="world-section">
+                    <h3>🧭 Найденные артефакты</h3>
+                    <div id="artifactList" class="world-list"></div>
+                    <div class="actions"><button onclick="searchShore()">Осмотреть берег</button></div>
+                </div>
+                <div class="world-section">
+                    <h3>🧑‍🌾 Люди Зоны и задания</h3>
+                    <div id="questInfo" class="world-value">Поговори с местными.</div>
+                    <div class="world-list" id="npcList"></div>
+                </div>
+                <div class="world-section">
+                    <h3>🏆 Недельный турнир</h3>
+                    <div id="tournamentInfo" class="world-value"></div>
+                    <small>Личный недельный зачёт: очки начисляются за улов, редкую рыбу и находки.</small>
+                </div>
             </div>
 
             <div class="panel">
@@ -1652,6 +1713,293 @@ async function startGame() {
 }
 
 startGame();
+</script>
+
+
+<script>
+(function(){
+    Object.assign(defaultState, {
+        discoveredFish: [], baseLevel: 0, boatOwned: false, boatTrips: 0,
+        artifacts: [], activeQuest: null, completedQuests: [],
+        weather: "Ясно", timeHour: 9, worldTicks: 0,
+        disease: null, tournamentWeek: "", tournamentScore: 0,
+        tournamentBest: 0, tournamentRewards: []
+    });
+    Object.assign(fishData, {
+        "Сазан": {price:210,xp:58,weight:[3,14],emoji:"🐟"},
+        "Осётр": {price:480,xp:120,weight:[4,18],emoji:"🐠"},
+        "Ночная плотва": {price:95,xp:32,weight:[0.2,1.1],emoji:"🌙"}
+    });
+    locations[6].fish.push("Сазан");
+    const originalUpdateUI = updateUI;
+    const originalSurvivalTick = survivalTick;
+    const originalCatchFish = catchFish;
+    const originalChangeLocation = changeLocation;
+    const originalRest = rest;
+    const originalUseMedicine = useFictionalMedicine;
+    const originalReelFish = reelFish;
+    const originalBuyItem = buyItem;
+    const weatherTypes = ["Ясно","Дождь","Туман","Ветер","Пасмурно"];
+    const diseases = [
+        {id:"echo",name:"Эхо-синдром",effect:"Персонажу иногда сложнее восстановить энергию.",cure:"Фиктивный антирад-комплект"},
+        {id:"mist",name:"Серый туман",effect:"В мини-игре вываживания прогресс идёт немного медленнее.",cure:"Фиктивный антирад-комплект"},
+        {id:"spark",name:"Искровая дрожь",effect:"Леска быстрее набирает натяжение.",cure:"Фиктивный антирад-комплект"}
+    ];
+    const artifactNames = [
+        ["Старая жетонная монета","Потёртая монета неизвестного выпуска."],
+        ["Полевой компас","Стрелка иногда сбивается — памятная находка."],
+        ["Плёнка с фотоснимком","Снимок заброшенной улицы."],
+        ["Латунный значок","Значок с почти стёртой эмблемой."],
+        ["Обломок керамики","Фрагмент старой декоративной плитки."],
+        ["Записная книжка","Несколько страниц с заметками рыбака."]
+    ];
+    const questPool = [
+        {id:"fish3",npc:"Старый рыбак",title:"Три хороших поклёвки",desc:"Поймай 3 рыбы.",kind:"fish",goal:3,reward:180},
+        {id:"artifact",npc:"Краевед",title:"Следы прошлого",desc:"Найди любой артефакт.",kind:"artifact",goal:1,reward:220},
+        {id:"trip2",npc:"Механик",title:"Проверка маршрута",desc:"Соверши 2 перехода между локациями.",kind:"trip",goal:2,reward:200},
+        {id:"rare",npc:"Исследователь",title:"Редкий экземпляр",desc:"Поймай рыбу стоимостью от 250 ₽.",kind:"rare",goal:1,reward:300}
+    ];
+    function weekKey(){
+        const d=new Date(); const first=new Date(d.getFullYear(),0,1);
+        return d.getFullYear()+"-"+Math.ceil((((d-first)/86400000)+first.getDay()+1)/7);
+    }
+    function ensureWorldState(){
+        if(!Array.isArray(state.discoveredFish)) state.discoveredFish=[];
+        if(!Array.isArray(state.artifacts)) state.artifacts=[];
+        if(!Array.isArray(state.completedQuests)) state.completedQuests=[];
+        if(!Array.isArray(state.tournamentRewards)) state.tournamentRewards=[];
+        if(!Number.isFinite(Number(state.baseLevel))) state.baseLevel=0;
+        if(state.tournamentWeek!==weekKey()){
+            state.tournamentWeek=weekKey(); state.tournamentScore=0; state.tournamentRewards=[];
+        }
+        if(!Number.isFinite(Number(state.timeHour))) state.timeHour=9;
+    }
+    function timeName(){
+        const h=state.timeHour;
+        return h>=5&&h<11?"Утро":h>=11&&h<17?"День":h>=17&&h<21?"Вечер":"Ночь";
+    }
+    function renderWorldSystems(){
+        if(!$("worldWeather")) return;
+        ensureWorldState();
+        $("worldWeather").textContent=state.weather+" · "+timeName()+" ("+String(state.timeHour).padStart(2,"0")+":00)";
+        const weatherHints={
+            "Ясно":"Хорошая видимость. Рыба активна днём.",
+            "Дождь":"Поклёвки могут быть чаще, но энергия расходуется быстрее.",
+            "Туман":"Редкие виды встречаются немного чаще.",
+            "Ветер":"Вываживание становится чуть сложнее.",
+            "Пасмурно":"Обычный спокойный клёв."
+        };
+        $("worldWeatherHint").textContent=weatherHints[state.weather]||"Погода меняется со временем.";
+        if(state.disease){
+            const d=diseases.find(x=>x.id===state.disease.id)||diseases[0];
+            $("worldDisease").textContent="☣ "+d.name+" · "+Math.max(0,state.disease.ticks)+" игровых циклов";
+            $("worldDiseaseHint").textContent=d.effect+" Лечение: "+d.cure+".";
+        }else{
+            $("worldDisease").textContent="Нет игровых недомоганий";
+            $("worldDiseaseHint").textContent="При высоком игровом показателе радиации могут появиться вымышленные эффекты.";
+        }
+        const all=Object.keys(fishData);
+        $("fishBook").innerHTML="";
+        all.forEach(name=>{
+            const found=state.discoveredFish.includes(name);
+            const row=document.createElement("div"); row.className="world-entry"+(found?"":" locked");
+            row.textContent=found?(fishData[name].emoji+" "+name):"❔ Неизвестный вид";
+            const small=document.createElement("small");
+            small.textContent=found?("Цена за кг: "+fishData[name].price+" ₽ · опыт: "+fishData[name].xp):"Поймай эту рыбу, чтобы открыть запись.";
+            row.append(small); $("fishBook").append(row);
+        });
+        const baseCap=10+state.baseLevel*5;
+        $("baseInfo").textContent="Уровень "+state.baseLevel+" · вместимость улова "+baseCap+" рыб · бонус отдыха +"+(state.baseLevel*8)+" энергии.";
+        const baseCosts=[700,1400,2600];
+        const baseButton=document.querySelector(".world-systems .world-section:nth-of-type(2) button");
+        const upgradeBtn=$("worldSystemsBaseButton");
+        const b=$("baseInfo").parentElement.querySelector("button");
+        if(b){b.disabled=state.baseLevel>=3;b.textContent=state.baseLevel>=3?"База улучшена полностью":"Улучшить базу · "+(baseCosts[state.baseLevel]||0)+" ₽";}
+        $("boatInfo").textContent=state.boatOwned?"Лодка есть · дальних выходов: "+state.boatTrips+" · доступны дальние воды.":"Лодки пока нет. Она откроет дальние выходы и редкие виды.";
+        $("boatButton").textContent=state.boatOwned?"Отправиться на лодке · 80 ₽":"Купить лодку · 1 200 ₽";
+        $("boatButton").disabled=!state.boatOwned&&state.money<1200;
+        $("artifactList").innerHTML="";
+        if(!state.artifacts.length){$("artifactList").textContent="Пока ничего не найдено.";}
+        state.artifacts.forEach(a=>{
+            const row=document.createElement("div");row.className="world-entry";row.textContent="🗝 "+a.name;
+            const sm=document.createElement("small");sm.textContent=a.description;row.append(sm);$("artifactList").append(row);
+        });
+        $("npcList").innerHTML="";
+        questPool.forEach(q=>{
+            const row=document.createElement("div");row.className="world-entry";
+            const title=document.createElement("b");title.textContent=q.npc;
+            const desc=document.createElement("small");desc.textContent=q.title+" — "+q.desc+" Награда: "+q.reward+" ₽.";
+            const btn=document.createElement("button");btn.textContent=state.completedQuests.includes(q.id)?"Выполнено":(state.activeQuest&&state.activeQuest.id===q.id?"В работе":"Взять задание");
+            btn.disabled=state.completedQuests.includes(q.id)||(state.activeQuest&&state.activeQuest.id!==q.id);
+            btn.style.marginTop="7px";btn.onclick=()=>startQuest(q.id);
+            row.append(title,desc,btn);$("npcList").append(row);
+        });
+        if(state.activeQuest){
+            const q=questPool.find(x=>x.id===state.activeQuest.id);
+            $("questInfo").textContent=q?q.title+": "+state.activeQuest.progress+"/"+q.goal:"Активное задание";
+        }else{$("questInfo").textContent="Выбери задание у одного из местных персонажей.";}
+        $("tournamentInfo").textContent="Очки этой недели: "+state.tournamentScore+" · лучший улов: "+(state.tournamentBest||0)+" кг · до следующей награды: "+(Math.max(0,300-(state.tournamentScore%300)))+" очков.";
+    }
+    function addTournament(points,weight){
+        ensureWorldState();state.tournamentScore+=points;
+        state.tournamentBest=Math.max(Number(state.tournamentBest||0),Number(weight||0));
+        const tier=Math.floor(state.tournamentScore/300);
+        if(tier>0&&!state.tournamentRewards.includes(tier)){
+            state.tournamentRewards.push(tier);state.money+=100+tier*25;
+            log("Турнирная награда! Бонус "+(100+tier*25)+" ₽.","good");
+        }
+    }
+    function questProgress(kind,amount=1,value=0){
+        if(!state.activeQuest)return;
+        const q=questPool.find(x=>x.id===state.activeQuest.id);if(!q)return;
+        if(q.kind!==kind)return;
+        if(kind==="rare"&&value<250)return;
+        state.activeQuest.progress=Math.min(q.goal,state.activeQuest.progress+amount);
+        if(state.activeQuest.progress>=q.goal){
+            state.money+=q.reward;addXP(35);state.completedQuests.push(q.id);
+            log("Задание «"+q.title+"» выполнено. Получено "+q.reward+" ₽.","good");
+            state.activeQuest=null;
+        }
+    }
+    window.startQuest=function(id){
+        const q=questPool.find(x=>x.id===id);
+        if(!q||state.activeQuest||state.completedQuests.includes(id))return;
+        state.activeQuest={id:id,progress:0};setStatus("Задание принято: "+q.title+".");
+        log("Новое задание от персонажа: "+q.npc+".");renderWorldSystems();saveGame(true);
+    };
+    window.upgradeBase=function(){
+        ensureWorldState();const costs=[700,1400,2600];const price=costs[state.baseLevel];
+        if(price===undefined){setStatus("База уже полностью улучшена.");return;}
+        if(state.money<price){setStatus("Не хватает денег на улучшение базы.");return;}
+        state.money-=price;state.baseLevel++;
+        log("База улучшена до "+state.baseLevel+" уровня.","good");
+        updateUI();saveGame();
+    };
+    window.boatAction=function(){
+        if(!state.boatOwned){
+            if(state.money<1200){setStatus("Нужно 1 200 ₽ на лодку.");return;}
+            state.money-=1200;state.boatOwned=true;
+            log("Ты приобрёл небольшую рыбацкую лодку.","good");
+        }else{
+            if(state.energy<15){setStatus("Для выхода на лодке нужно 15 энергии.");return;}
+            if(state.money<80){setStatus("Для дальнего выхода нужно 80 ₽.");return;}
+            state.energy-=15;state.money-=80;state.boatTrips++;state.trips++;
+            const name=Math.random()<0.35?"Осётр":"Сазан";
+            const d=fishData[name];const weight=Number((d.weight[0]+Math.random()*(d.weight[1]-d.weight[0])).toFixed(2));
+            if(state.fish.length>=10+state.baseLevel*5){setStatus("Сумка заполнена. Продай улов или улучши базу.");return;}
+            state.fish.push({name,weight,price:Math.round(d.price*weight)});
+            if(!state.discoveredFish.includes(name))state.discoveredFish.push(name);
+            state.caught++;addXP(d.xp);addTournament(d.xp,weight);questProgress("fish");questProgress("rare",1,Math.round(d.price*weight));
+            state.radiation=Math.min(100,state.radiation+4);
+            log("Дальний выход: пойман "+name+" весом "+weight+" кг.","good");
+            if(Math.random()<0.22)findArtifact();
+        }
+        updateUI();saveGame();
+    };
+    function findArtifact(){
+        const available=artifactNames.filter(a=>!state.artifacts.some(x=>x.name===a[0]));
+        if(!available.length){setStatus("Ты уже собрал все известные находки.");return;}
+        const a=available[Math.floor(Math.random()*available.length)];
+        state.artifacts.push({name:a[0],description:a[1]});
+        log("Найдена необычная вещь: "+a[0]+".","good");
+        questProgress("artifact");
+        addTournament(80,0);
+        return a[0];
+    }
+    window.searchShore=function(){
+        if(state.energy<8){setStatus("Слишком мало энергии для поиска.");return;}
+        state.energy-=8;
+        if(Math.random()<0.48){const a=findArtifact();setStatus(a?"Найдена вещь: "+a+".":"На берегу ничего нового.");}
+        else{setStatus("Ты осмотрел берег, но ничего интересного не нашёл.");log("Поиск на берегу не дал результата.");}
+        updateUI();saveGame();
+    };
+    window.renderWorldSystems=renderWorldSystems;
+    window.updateUI=function(){originalUpdateUI();renderWorldSystems();};
+    updateUI=window.updateUI;
+    window.survivalTick=function(){
+        originalSurvivalTick();
+        if(state.fishing)return;
+        ensureWorldState();state.worldTicks++;
+        state.timeHour=(state.timeHour+1)%24;
+        if(state.worldTicks%6===0){state.weather=weatherTypes[Math.floor(Math.random()*weatherTypes.length)];log("Погода изменилась: "+state.weather.toLowerCase()+".");}
+        if(state.disease){
+            state.disease.ticks--;
+            if(state.disease.id==="echo")state.energy=Math.max(0,state.energy-1);
+            if(state.disease.id==="spark")state.health=Math.max(0,state.health-0.3);
+            if(state.disease.ticks<=0){log("Игровое недомогание прошло: "+state.disease.name+".","good");state.disease=null;}
+        }else if(state.radiation>=35&&Math.random()<0.11){
+            const d=diseases[Math.floor(Math.random()*diseases.length)];
+            state.disease={id:d.id,ticks:12};
+            log("В игровом мире появилось вымышленное состояние: "+d.name+". Используй игровой комплект лечения.","bad");
+        }
+        renderWorldSystems();saveGame(true);
+    };
+    survivalTick=window.survivalTick;
+    window.catchFish=function(){
+        const before=state.caught;
+        if(state.fish.length>=10+state.baseLevel*5){setStatus("Сумка с уловом заполнена. Продай рыбу или улучши базу.");return;}
+        const pool=locations[state.location].fish;
+        const extra=state.timeHour>=21||state.timeHour<5?"Ночная плотва":(state.weather==="Туман"?"Рыба-призрак":null);
+        if(extra&&!pool.includes(extra))pool.push(extra);
+        originalCatchFish();
+        if(extra){const ix=pool.indexOf(extra);if(ix>=0)pool.splice(ix,1);}
+        if(state.caught>before){
+            const f=state.fish[state.fish.length-1];
+            if(f&&!state.discoveredFish.includes(f.name))state.discoveredFish.push(f.name);
+            if(f){addTournament((fishData[f.name]?.xp||10)+Math.round(f.weight*10),f.weight);questProgress("fish");questProgress("rare",1,f.price);}
+            renderWorldSystems();saveGame(true);
+        }
+    };
+    catchFish=window.catchFish;
+    window.changeLocation=function(index){
+        const old=state.location, trips=state.trips;
+        originalChangeLocation(index);
+        if(state.location!==old&&state.trips>trips){
+            if(Math.random()<0.22)findArtifact();
+            questProgress("trip");
+            renderWorldSystems();saveGame(true);
+        }
+    };
+    changeLocation=window.changeLocation;
+    window.rest=function(){
+        originalRest();
+        const bonus=state.baseLevel*8;
+        if(bonus){state.energy=Math.min(100,state.energy+bonus);setStatus("Отдых завершён. База восстановила ещё "+bonus+" энергии.");updateUI();saveGame(true);}
+    };
+    rest=window.rest;
+    window.useFictionalMedicine=function(){
+        const hadMedicine=state.fictionalMedicine>0;
+        originalUseMedicine();
+        if(hadMedicine&&state.disease){log("Вымышленное игровое недомогание снято.","good");state.disease=null;}
+        updateUI();saveGame(true);
+    };
+    useFictionalMedicine=window.useFictionalMedicine;
+    window.reelFish=function(){
+        const oldTension=state.tension;
+        if(state.disease&&state.disease.id==="spark")state.tension+=3;
+        if(state.weather==="Ветер")state.tension+=2;
+        originalReelFish();
+        if(state.disease&&state.disease.id==="mist"&&state.phase==="reeling")state.progress=Math.max(0,state.progress-2);
+        if(state.phase==="reeling")updateFishingBars();
+    };
+    reelFish=window.reelFish;
+    window.buyItem=function(id){
+        originalBuyItem(id);
+        renderWorldSystems();
+    };
+    buyItem=window.buyItem;
+    const oldSave=saveGame;
+    saveGame=async function(silent=false){ensureWorldState();return oldSave(silent);};
+    const oldLoad=loadGame;
+    loadGame=async function(){
+        await oldLoad();ensureWorldState();
+        if(state.disease&&!diseases.some(d=>d.id===state.disease.id))state.disease=null;
+        renderWorldSystems();
+    };
+    loadGame=window.loadGame=loadGame;
+    ensureWorldState();
+    renderWorldSystems();
+})();
 </script>
 
 </body>
