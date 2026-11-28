@@ -486,6 +486,10 @@ def tanks_rooms(request):
         Q(blocked=request.user, blocker_id__in=invited_ids)
     ).values_list('blocker_id', flat=True))
     invited_ids = [uid for uid in invited_ids if uid in accepted_ids and uid not in blocked_ids]
+    if data.get('invited_ids') and not invited_ids:
+        return JsonResponse({'error': 'Приглашать можно только друзей без блокировки'}, status=400)
+    if len(invited_ids) + 1 > max_players:
+        return JsonResponse({'error': 'Увеличь вместимость комнаты для всех приглашённых'}, status=400)
     code = get_random_string(6, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
     player = {'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
               'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80, 'angle': 0, 'hp': 3}
@@ -552,8 +556,17 @@ def tanks_join(request, code):
             return JsonResponse({'error': 'Комната не найдена'}, status=404)
         players = room.state.get('players', [])
         existing = next((p for p in players if p.get('id') == request.user.pk), None)
-        if room.state.get('invite_only') and not existing and request.user.pk not in room.state.get('invited_ids', []):
-            return JsonResponse({'error': 'Эта комната доступна только приглашённым друзьям'}, status=403)
+        if room.state.get('invite_only') and not existing:
+            if request.user.pk not in room.state.get('invited_ids', []):
+                return JsonResponse({'error': 'Эта комната доступна только приглашённым друзьям'}, status=403)
+            relation_exists = FriendRequest.objects.filter(status='accepted').filter(
+                Q(sender=request.user, recipient=room.host) | Q(recipient=request.user, sender=room.host)
+            ).exists()
+            blocked = UserBlock.objects.filter(
+                Q(blocker=request.user, blocked=room.host) | Q(blocker=room.host, blocked=request.user)
+            ).exists()
+            if not relation_exists or blocked:
+                return JsonResponse({'error': 'Приглашение больше недоступно'}, status=403)
         max_players = int(room.state.get('max_players', 2))
         if not existing and len(players) >= max_players:
             return JsonResponse({'error': 'Комната уже заполнена'}, status=409)
