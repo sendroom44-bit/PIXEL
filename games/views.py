@@ -18,11 +18,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 from django.db import transaction
-from django.db.models import Case, When, IntegerField
+from django.db.models import Case, When, IntegerField, Q
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave
+from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave, FriendRequest, UserBlock
 
 logger = logging.getLogger(__name__)
 
@@ -466,11 +466,74 @@ def tanks_rooms(request):
         max_players = 2
     if max_players not in (2, 3, 4, 5, 6, 7, 8):
         return JsonResponse({'error': 'Выбери вместимость от 2 до 8 игроков'}, status=400)
+    invited_ids = data.get('invited_ids', [])
+    if not isinstance(invited_ids, list):
+        invited_ids = []
+    invited_ids = list({int(x) for x in invited_ids if str(x).isdigit() and int(x) != request.user.pk})[:7]
+    accepted_ids = set()
+    relations = FriendRequest.objects.filter(status='accepted').filter(
+        Q(sender=request.user, recipient_id__in=invited_ids) |
+        Q(recipient=request.user, sender_id__in=invited_ids)
+    )
+    for relation in relations:
+        accepted_ids.add(relation.recipient_id if relation.sender_id == request.user.pk else relation.sender_id)
+    blocked_ids = set(UserBlock.objects.filter(
+        Q(blocker=request.user, blocked_id__in=invited_ids) |
+        Q(blocked=request.user, blocker_id__in=invited_ids)
+    ).values_list('blocked_id', flat=True))
+    blocked_ids.update(UserBlock.objects.filter(
+        Q(blocker=request.user, blocked_id__in=invited_ids) |
+        Q(blocked=request.user, blocker_id__in=invited_ids)
+    ).values_list('blocker_id', flat=True))
+    invited_ids = [uid for uid in invited_ids if uid in accepted_ids and uid not in blocked_ids]
     code = get_random_string(6, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
     player = {'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
               'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80, 'angle': 0, 'hp': 3}
-    room = TankRoom.objects.create(code=code, host=request.user, state={'players': [player], 'bullets': [], 'map': 1, 'max_players': max_players})
+    room = TankRoom.objects.create(code=code, host=request.user, state={'players': [player], 'bullets': [], 'map': 1, 'max_players': max_players, 'invited_ids': invited_ids, 'invite_only': bool(invited_ids)})
     return JsonResponse({'ok': True, 'code': room.code, 'state': room.state})
+
+
+@login_required(login_url='login')
+@require_http_methods(['GET'])
+def tanks_friends(request):
+    accepted = FriendRequest.objects.filter(status='accepted').filter(
+        Q(sender=request.user) | Q(recipient=request.user)
+    ).select_related('sender', 'recipient')
+    blocked = set(UserBlock.objects.filter(
+        Q(blocker=request.user) | Q(blocked=request.user)
+    ).values_list('blocker_id', flat=True))
+    blocked.update(UserBlock.objects.filter(
+        Q(blocker=request.user) | Q(blocked=request.user)
+    ).values_list('blocked_id', flat=True))
+    friends = []
+    for relation in accepted:
+        friend = relation.recipient if relation.sender_id == request.user.id else relation.sender
+        if friend.id == request.user.id or friend.id in blocked:
+            continue
+        friends.append({'id': friend.id, 'name': _tank_player_name(friend)[:32]})
+    friends.sort(key=lambda item: item['name'].lower())
+    return JsonResponse({'friends': friends})
+
+
+@login_required(login_url='login')
+@require_http_methods(['GET'])
+def tanks_invites(request):
+    now = timezone.now()
+    rooms = TankRoom.objects.filter(
+        is_active=True, updated_at__gte=now - timedelta(minutes=10)
+    ).exclude(host=request.user)
+    result = []
+    for room in rooms:
+        invited = room.state.get('invited_ids', [])
+        players = room.state.get('players', [])
+        if request.user.pk in invited and not any(p.get('id') == request.user.pk for p in players):
+            result.append({
+                'code': room.code,
+                'host': next((p.get('name', 'Игрок') for p in players if p.get('id') == room.host_id), 'Игрок'),
+                'players': len(players),
+                'max_players': room.state.get('max_players', 2),
+            })
+    return JsonResponse({'invites': result})
 
 
 @login_required(login_url='login')
@@ -489,6 +552,8 @@ def tanks_join(request, code):
             return JsonResponse({'error': 'Комната не найдена'}, status=404)
         players = room.state.get('players', [])
         existing = next((p for p in players if p.get('id') == request.user.pk), None)
+        if room.state.get('invite_only') and not existing and request.user.pk not in room.state.get('invited_ids', []):
+            return JsonResponse({'error': 'Эта комната доступна только приглашённым друзьям'}, status=403)
         max_players = int(room.state.get('max_players', 2))
         if not existing and len(players) >= max_players:
             return JsonResponse({'error': 'Комната уже заполнена'}, status=409)
@@ -498,6 +563,7 @@ def tanks_join(request, code):
             players.append({'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
                             'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': 3})
         room.state['players'] = players
+        room.state['invited_ids'] = [uid for uid in room.state.get('invited_ids', []) if uid != request.user.pk]
         room.save(update_fields=['state', 'updated_at'])
     return JsonResponse({'ok': True, 'code': room.code, 'state': room.state})
 
