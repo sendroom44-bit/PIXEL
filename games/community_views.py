@@ -1,11 +1,9 @@
-import json
 from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import Q
-from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -95,6 +93,7 @@ def community(request):
         'friends': friend_users,
         'conversations': conversations,
         'rooms': ChatRoom.objects.filter(is_active=True),
+        'blocked_users': UserBlock.objects.filter(blocker=request.user).select_related('blocked'),
     })
 
 
@@ -115,10 +114,12 @@ def community_action(request, action, user_id):
                 reverse.save(update_fields=['status', 'updated_at'])
                 messages.success(request, 'Вы теперь друзья!')
             else:
-                FriendRequest.objects.get_or_create(
-                    sender=request.user, recipient=other,
-                    defaults={'status': 'pending'},
-                )
+                existing = FriendRequest.objects.filter(sender=request.user, recipient=other).first()
+                if existing and existing.status == 'declined':
+                    existing.status = 'pending'
+                    existing.save(update_fields=['status', 'updated_at'])
+                elif not existing:
+                    FriendRequest.objects.create(sender=request.user, recipient=other, status='pending')
                 messages.success(request, 'Заявка отправлена.')
     elif action in ('accept', 'decline'):
         req = get_object_or_404(FriendRequest, sender=other, recipient=request.user, status='pending')
@@ -209,5 +210,4 @@ def group_chat(request, slug):
     return render(request, 'games/group_chat.html', {
         'room': room,
         'chat_messages': chat_messages,
-        'nicknames': {m.sender_id: _nickname(m.sender) for m in chat_messages},
     })
