@@ -103,3 +103,20 @@ class SitePresence(models.Model):
         verbose_name = "Посетитель онлайн"
         verbose_name_plural = "Посетители онлайн"
 
+
+
+class ChernobylFishingSave(models.Model):
+    user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='chernobyl_fishing_save')
+    state = models.JSONField(default=dict, verbose_name="Игровое сохранение")
+    score = models.PositiveIntegerField(default=0, db_index=True, verbose_name="Рейтинг")
+    fish_count = models.PositiveIntegerField(default=0, verbose_name="Поймано рыб")
+    best_weight = models.FloatField(default=0, verbose_name="Лучший вес улова")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Последнее сохранение")
+
+    class Meta:
+        ordering = ['-score', '-fish_count', '-best_weight', 'updated_at']
+        verbose_name = "Сохранение Чернобыльской рыбалки"
+        verbose_name_plural = "Сохранения Чернобыльской рыбалки"
+
+    def __str__(self):
+        return "Чернобыльская рыбалка — " + self.user.username

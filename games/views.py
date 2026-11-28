@@ -22,7 +22,7 @@ from django.db.models import Case, When, IntegerField
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, SitePresence
+from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave
 
 logger = logging.getLogger(__name__)
 
@@ -304,6 +304,93 @@ def match3(request):
 
 def chernobyl_fishing(request):
     return render(request, 'games/chernobyl_fishing.html')
+
+
+def chernobyl_fishing_load(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'authenticated': False, 'save': None})
+    saved = ChernobylFishingSave.objects.filter(user=request.user).first()
+    return JsonResponse({
+        'authenticated': True,
+        'save': saved.state if saved else None,
+        'updated_at': saved.updated_at.isoformat() if saved else None,
+    })
+
+
+@login_required(login_url='login')
+@require_POST
+def chernobyl_fishing_save(request):
+    if len(request.body) > 100000:
+        return JsonResponse({'error': 'Слишком большой файл сохранения.'}, status=413)
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        state = payload.get('state')
+        if not isinstance(state, dict):
+            raise ValueError('Некорректное сохранение')
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        return JsonResponse({'error': 'Не удалось прочитать сохранение.'}, status=400)
+
+    # Keep the stored game state bounded and JSON-safe.
+    numeric_limits = {
+        'health': 100, 'radiation': 100, 'hunger': 100, 'energy': 100,
+        'level': 1000, 'xp': 1000000, 'caught': 10000000, 'trips': 1000000,
+        'money': 100000000, 'rod': 3, 'suit': 1, 'mask': 1, 'bait': 100000,
+        'food': 100000, 'medkits': 100000, 'fictionalMedicine': 100000,
+    }
+    for key, maximum in numeric_limits.items():
+        if key in state:
+            try:
+                state[key] = max(0, min(maximum, int(state[key])))
+            except (TypeError, ValueError):
+                state[key] = 0
+    try:
+        state['location'] = max(0, min(5, int(state.get('location', 0) or 0)))
+    except (TypeError, ValueError):
+        state['location'] = 0
+    state['fish'] = state.get('fish', []) if isinstance(state.get('fish', []), list) else []
+    state['fish'] = state['fish'][:500]
+    state['fishing'] = False
+    state['phase'] = 'idle'
+
+    best_weight = 0.0
+    for fish in state['fish']:
+        if isinstance(fish, dict):
+            try:
+                best_weight = max(best_weight, min(1000.0, max(0.0, float(fish.get('weight', 0)))))
+            except (TypeError, ValueError):
+                pass
+    try:
+        best_weight = max(best_weight, min(1000.0, max(0.0, float(state.get('bestWeight', 0)))))
+    except (TypeError, ValueError):
+        pass
+
+    fish_count = state.get('caught', 0)
+    level = state.get('level', 1)
+    score = min(2000000000, level * 100 + fish_count * 10 + int(best_weight * 5))
+    saved, _ = ChernobylFishingSave.objects.update_or_create(
+        user=request.user,
+        defaults={'state': state, 'score': score, 'fish_count': fish_count, 'best_weight': best_weight},
+    )
+    return JsonResponse({'ok': True, 'score': saved.score, 'updated_at': saved.updated_at.isoformat()})
+
+
+def chernobyl_fishing_leaderboard(request):
+    rows = ChernobylFishingSave.objects.select_related('user').order_by(
+        '-score', '-fish_count', '-best_weight', 'updated_at'
+    )[:50]
+    result = []
+    for position, row in enumerate(rows, 1):
+        profile = getattr(row.user, 'player_profile', None)
+        nickname = profile.nickname if profile else (row.user.first_name or row.user.username)
+        result.append({
+            'position': position,
+            'nickname': nickname,
+            'score': row.score,
+            'fish_count': row.fish_count,
+            'best_weight': round(row.best_weight, 2),
+            'level': row.state.get('level', 1),
+        })
+    return JsonResponse({'results': result})
 
 
 def christmas_circuit(request):
