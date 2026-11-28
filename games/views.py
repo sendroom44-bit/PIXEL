@@ -22,9 +22,22 @@ from django.db.models import Case, When, IntegerField
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom
+from .models import Game, Article, PlayerProfile, TankRoom, SitePresence
 
 logger = logging.getLogger(__name__)
+
+
+def site_presence(request):
+    if not request.session.session_key:
+        request.session.create()
+    if request.method == 'POST':
+        SitePresence.objects.update_or_create(
+            session_key=request.session.session_key,
+            defaults={'user': request.user if request.user.is_authenticated else None, 'last_seen': timezone.now()},
+        )
+    cutoff = timezone.now() - timedelta(minutes=2)
+    SitePresence.objects.filter(last_seen__lt=cutoff).delete()
+    return JsonResponse({'online': SitePresence.objects.filter(last_seen__gte=cutoff).count()})
 
 
 def home(request):
@@ -340,6 +353,7 @@ def tanks_rooms(request):
         rooms = TankRoom.objects.filter(is_active=True, updated_at__gte=now - timedelta(minutes=3)).order_by('-updated_at')[:30]
         return JsonResponse({'rooms': [
             {'code': room.code, 'players': len(room.state.get('players', [])),
+             'max_players': room.state.get('max_players', 2),
              'host': room.state.get('players', [{}])[0].get('name', 'Игрок'),
              'teams': [p.get('team') for p in room.state.get('players', [])]}
             for room in rooms
@@ -351,10 +365,16 @@ def tanks_rooms(request):
     team = data.get('team')
     if team not in ('ussr', 'germany'):
         return JsonResponse({'error': 'Выбери команду'}, status=400)
+    try:
+        max_players = int(data.get('max_players', 2))
+    except (TypeError, ValueError):
+        max_players = 2
+    if max_players not in (2, 3, 4, 5, 6, 7, 8):
+        return JsonResponse({'error': 'Выбери вместимость от 2 до 8 игроков'}, status=400)
     code = get_random_string(6, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
     player = {'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
               'team': team, 'x': 80 if team == 'ussr' else 560, 'y': 80, 'angle': 0, 'hp': 3}
-    room = TankRoom.objects.create(code=code, host=request.user, state={'players': [player], 'bullets': [], 'map': 1})
+    room = TankRoom.objects.create(code=code, host=request.user, state={'players': [player], 'bullets': [], 'map': 1, 'max_players': max_players})
     return JsonResponse({'ok': True, 'code': room.code, 'state': room.state})
 
 
@@ -374,7 +394,8 @@ def tanks_join(request, code):
             return JsonResponse({'error': 'Комната не найдена'}, status=404)
         players = room.state.get('players', [])
         existing = next((p for p in players if p.get('id') == request.user.pk), None)
-        if not existing and len(players) >= 2:
+        max_players = int(room.state.get('max_players', 2))
+        if not existing and len(players) >= max_players:
             return JsonResponse({'error': 'Комната уже заполнена'}, status=409)
         if existing:
             existing['team'] = team
