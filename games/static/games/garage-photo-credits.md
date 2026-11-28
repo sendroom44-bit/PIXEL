@@ -1,11 +1,20 @@
-# PIXEL Garage — photo credits
+# PIXEL Garage — photo credits and licenses
 
-The workshop uses third-party photographs in its parts palette. The images remain hosted by their original providers; this project does not claim ownership.
+All photographs below are served from PxHere. PxHere states that its photographs are released under Creative Commons CC0 / public domain, allowing reuse and modification, including commercial use, without attribution. Source policy: https://pxhere.com/en/terms and https://pxhere.com/en/faq.
 
-- **Automobile Engine.jpg** — author: eiko_eiko; source: https://commons.wikimedia.org/wiki/File:Automobile_Engine.jpg; license: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Used as an engine/chassis reference thumbnail.
-- **Car wheel.jpg** — author: ProjectManhattan; source: https://commons.wikimedia.org/wiki/File:Car_wheel.jpg; license: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Used as a suspension reference thumbnail.
-- **Wheel of car.jpg** — author: Iorisrandombses5001; source: https://commons.wikimedia.org/wiki/File:Wheel_of_car.jpg; license: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- **Headlight.. (15231656888).jpg** — author: Bernard Spragg. NZ; source: https://commons.wikimedia.org/wiki/File:Headlight.._(15231656888).jpg; license: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- **Automobile engine / mechanical-parts photograph** — source: https://pxhere.com/en/photo/856263; license: CC0 Public Domain as stated on the source page.
+The project links to the original PxHere image files rather than claiming ownership of them.
 
-Images are displayed as photographs with contain-cropping and a consistent dark thumbnail frame. Some generic part categories currently reuse a related reference photo; they are not vehicle-specific factory part photographs.
+| Workshop category | Photograph | Source page | License |
+|---|---|---|---|
+| Chassis / transmission | Transmission and mechanical parts | https://pxhere.com/en/photo/887646 | CC0 |
+| Engine | Car engine detail | https://pxhere.com/en/photo/460347 | CC0 |
+| Suspension | Engine / exhaust / suspension detail | https://pxhere.com/en/photo/1627808 | CC0 |
+| Wheels | Wheel and brake caliper close-up | https://pxhere.com/en/photo/1716164 | CC0 |
+| Body | Automotive body / exterior reference | https://pxhere.com/en/photo/1729892 | CC0 |
+| Glass | Front glass and lighting detail | https://pxhere.com/en/photo/1159937 | CC0 |
+| Lights | Headlight close-up | https://pxhere.com/en/photo/40423 | CC0 |
+| Doors | Automotive exterior / door reference | https://pxhere.com/en/photo/1735070 | CC0 |
+| Bumpers | Automotive front / bumper reference | https://pxhere.com/en/photo/1735070 | CC0 |
+| Mirrors | Vehicle side / wheel detail reference | https://pxhere.com/en/photo/1059976 | CC0 |
+
+**Important:** these are generic photographic references, not manufacturer-specific replacement parts for every listed car. Some categories use a broader exterior photograph where a standalone close-up could not be verified. The thumbnails are JPEG source photographs; they are not converted to PNG and are loaded from PxHere.
