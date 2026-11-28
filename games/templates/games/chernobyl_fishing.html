@@ -541,6 +541,8 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
 </head>
 
 <body>
+<form id="csrfForm" hidden>{% csrf_token %}</form>
+<script>window.PIXEL_AUTHENTICATED = {{ request.user.is_authenticated|yesno:"true,false" }};</script>
 
 <header>
     <div class="logo">PIXEL <span>CHERNOBYL</span></div>
@@ -740,13 +742,19 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
             </div>
 
             <div class="panel">
+                <h2>🏆 Рейтинг игроков</h2>
+                <div id="leaderboard" class="content-list"><div class="item">Загрузка рейтинга...</div></div>
+                <div class="actions"><button class="secondary" onclick="loadLeaderboard()">Обновить рейтинг</button></div>
+            </div>
+
+            <div class="panel">
                 <h2>💾 Сохранение</h2>
                 <div class="actions">
                     <button class="primary" onclick="saveGame()">Сохранить</button>
                     <button class="danger" onclick="resetGame()">Сбросить игру</button>
                 </div>
                 <div style="font-size:12px;color:#899789;margin-top:10px">
-                    Прогресс сохраняется в браузере на этом устройстве.
+                    Для аккаунта PIXEL прогресс синхронизируется с сервером. Без входа используется сохранение браузера.
                 </div>
             </div>
         </div>
@@ -771,6 +779,7 @@ const defaultState = {
     caught: 0,
     trips: 0,
     best: "Нет",
+    bestWeight: 0,
 
     location: 0,
 
@@ -1098,6 +1107,7 @@ function catchFish() {
     state.caught++;
     state.money += 0;
     state.best = fish.weight + " кг — " + fish.name;
+    state.bestWeight = Math.max(Number(state.bestWeight || 0), fish.weight);
 
     addXP(data.xp);
 
@@ -1394,28 +1404,92 @@ function showTab(tab,button) {
     if (tab === "equipment") renderEquipment();
 }
 
-function saveGame() {
-    const saved = {...state};
-    saved.fishing = false;
-    saved.phase = "idle";
-
-    localStorage.setItem("pixel_chernobyl_save",JSON.stringify(saved));
-
-    log("Прогресс сохранён.","good");
+function csrfToken() {
+    const input = document.querySelector('#csrfForm input[name="csrfmiddlewaretoken"]');
+    return input ? input.value : "";
 }
 
-function loadGame() {
-    try {
-        const saved = localStorage.getItem("pixel_chernobyl_save");
+async function saveGame(silent=false) {
+    const saved = {...state, fishing:false, phase:"idle"};
+    localStorage.setItem("pixel_chernobyl_save",JSON.stringify(saved));
+    if (window.PIXEL_AUTHENTICATED) {
+        try {
+            const response = await fetch("/chernobyl-fishing/api/save/", {
+                method:"POST",
+                headers:{"Content-Type":"application/json","X-CSRFToken":csrfToken()},
+                body:JSON.stringify({state:saved}),
+                credentials:"same-origin"
+            });
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            if (!silent) log("Прогресс сохранён в аккаунте PIXEL.","good");
+        } catch(error) {
+            if (!silent) {
+                log("Не удалось синхронизировать сохранение с сервером. Локальная копия оставлена.","bad");
+                setStatus("Ошибка серверного сохранения. Проверь вход в аккаунт и попробуй ещё раз.");
+            }
+            console.error("PIXEL save error",error);
+        }
+    } else if (!silent) {
+        log("Прогресс сохранён в этом браузере. Войди в аккаунт PIXEL для синхронизации.","good");
+    }
+}
 
+async function loadGame() {
+    try {
+        if (window.PIXEL_AUTHENTICATED) {
+            const response = await fetch("/chernobyl-fishing/api/load/", {credentials:"same-origin"});
+            if (response.ok) {
+                const data = await response.json();
+                if (data.save) {
+                    state = {...defaultState,...data.save};
+                    state.fishing = false;
+                    state.phase = "idle";
+                    localStorage.setItem("pixel_chernobyl_save",JSON.stringify(state));
+                    return;
+                }
+            }
+        }
+        const saved = localStorage.getItem("pixel_chernobyl_save");
         if (saved) {
-            const parsed = JSON.parse(saved);
-            state = {...defaultState,...parsed};
+            state = {...defaultState,...JSON.parse(saved)};
             state.fishing = false;
             state.phase = "idle";
         }
     } catch(error) {
         console.log("Ошибка загрузки сохранения",error);
+    }
+}
+
+async function loadLeaderboard() {
+    const box = $("leaderboard");
+    if (!box) return;
+    box.innerHTML = '<div class="item">Загрузка рейтинга...</div>';
+    try {
+        const response = await fetch("/chernobyl-fishing/api/leaderboard/", {credentials:"same-origin"});
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        box.innerHTML = "";
+        if (!data.results.length) {
+            box.innerHTML = '<div class="item">Пока нет игроков в рейтинге. Сохрани прогресс в аккаунт PIXEL!</div>';
+            return;
+        }
+        data.results.forEach(row => {
+            const item = document.createElement("div");
+            item.className = "item";
+            const info = document.createElement("span");
+            info.textContent = row.position + ". " + row.nickname;
+            const score = document.createElement("b");
+            score.textContent = row.score.toLocaleString("ru-RU") + " очков";
+            const details = document.createElement("small");
+            details.textContent = "Уровень " + row.level + " · Рыб: " + row.fish_count + " · Рекорд: " + row.best_weight + " кг";
+            const left = document.createElement("div");
+            left.append(info,details);
+            item.append(left,score);
+            box.append(item);
+        });
+    } catch(error) {
+        box.innerHTML = '<div class="item">Не удалось загрузить рейтинг. Попробуй обновить страницу.</div>';
+        console.error("PIXEL leaderboard error",error);
     }
 }
 
@@ -1513,8 +1587,8 @@ function drawPixelScene() {
     sceneFrame++;
 }
 
-function startGame() {
-    loadGame();
+async function startGame() {
+    await loadGame();
 
     renderShop();
     updateUI();
@@ -1522,10 +1596,11 @@ function startGame() {
     if (sceneTimer) clearInterval(sceneTimer);
     sceneTimer = setInterval(drawPixelScene, 180);
 
+    loadLeaderboard();
     log("Ты прибыл в Зону. Пора искать место для рыбалки.");
     log("У тебя есть 500 рублей и немного снаряжения.");
 
-    setInterval(survivalTick,10000);
+    setInterval(() => { survivalTick(); saveGame(true); },10000);
 
     if (state.suit || state.mask) {
         log("Твоё игровое снаряжение активно.");
