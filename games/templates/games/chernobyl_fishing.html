@@ -686,7 +686,15 @@ header{background:#111832;border-bottom:3px solid #53699b;box-shadow:0 5px 0 #08
 
                     <button class="location" onclick="changeLocation(3)">
                         🏭 Ржавый канал
-                        <small>Необычные игровые находки.</small>
+                        <small>Повышенная игровая радиация. Редкий улов.</small>
+                    </button>
+                    <button class="location" onclick="changeLocation(4)">
+                        🏚 Затопленный посёлок
+                        <small>Старые дома у воды. Можно найти крупную рыбу.</small>
+                    </button>
+                    <button class="location" onclick="changeLocation(5)">
+                        ⛏ Старый карьер
+                        <small>Глубокая вода и необычные виды.</small>
                     </button>
                 </div>
             </div>
@@ -834,6 +842,18 @@ const locations = [
         description: "Необычное место с редкими игровыми находками.",
         emoji: "🏭",
         fish: ["Окунь","Щука","Мутант-окунь","Рыба-призрак"]
+    },
+    {
+        name: "Затопленный посёлок",
+        description: "Заросшие улицы и старые дома у самой воды.",
+        emoji: "🏚",
+        fish: ["Карп","Сом","Линь","Мутант-окунь"]
+    },
+    {
+        name: "Старый карьер",
+        description: "Глубокая вода среди бетонных уступов.",
+        emoji: "⛏",
+        fish: ["Щука","Сом","Окунь","Рыба-призрак"]
     }
 ];
 
@@ -932,7 +952,7 @@ function changeLocation(index) {
         return;
     }
 
-    state.location = index;
+    state.location = Math.max(0,Math.min(locations.length - 1,index));
     state.energy = Math.max(0,state.energy - 10);
     state.trips++;
 
@@ -1115,7 +1135,7 @@ function catchFish() {
     $("reelBtn").disabled = true;
     $("relaxBtn").disabled = true;
 
-    if (state.location === 3) state.radiation = Math.min(100, state.radiation + (state.suit ? 2 : 7));
+    if (state.location >= 3) state.radiation = Math.min(100, state.radiation + (state.suit ? 2 : 7));
     setStatus("Поймано: " + fish.name + " (" + fish.weight + " кг)!");
     log("Улов: " + fish.name + ", " + fish.weight + " кг. Цена: " + fish.price + " ₽.","good");
 
@@ -1519,7 +1539,8 @@ function survivalTick() {
         state.health = Math.max(0,state.health - 0.5);
     }
 
-    if (state.location === 3) state.radiation = Math.min(100, state.radiation + (state.suit ? 0.03 : 0.12));
+    const radiationRates = [0.002,0.004,0.006,0.12,0.07,0.09];
+    state.radiation = Math.min(100, state.radiation + radiationRates[state.location] * (state.suit ? 0.45 : 1));
 
     if (state.radiation >= 80) {
         state.health = Math.max(0,state.health - 0.3);
@@ -1543,7 +1564,9 @@ function drawPixelScene() {
         ["#263b58","#496b70","#1d5261","#173345"],
         ["#3c4057","#6b6470","#315765","#1b3547"],
         ["#1d3548","#355c61","#1b5261","#102f40"],
-        ["#34364c","#62586a","#294b5d","#142d40"]
+        ["#34364c","#62586a","#294b5d","#142d40"],
+        ["#394153","#6b6670","#31505d","#182e40"],
+        ["#414052","#77717c","#345766","#172e43"]
     ][loc];
     c.fillStyle = "#17233d"; c.fillRect(0,0,w,h);
     c.fillStyle = loc===2?"#a2b9a0":"#e5b979"; c.fillRect(252,18,20,20);
