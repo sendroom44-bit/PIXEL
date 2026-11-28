@@ -169,7 +169,7 @@ h1 {
     z-index: 999 !important;
 }
 
-.tile .symbol {
+.tile-picture { width: 52px; height: 52px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }\n\n.tile .symbol {
     font-size: 28px;
     font-weight: bold;
     text-shadow: 0 2px 5px #0006;
@@ -241,7 +241,7 @@ button:hover {
     h1 { font-size: 29px; }
     .stat { min-width: 100px; padding: 10px; }
 }
-</style>
+img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }\n#gameArea, .tile { -webkit-user-select:none; user-select:none; }\n</style>
 </head>
 
 <body>
@@ -311,23 +311,39 @@ button:hover {
 <script>
 
 const symbols = [
-    {name:"MAX",symbol:"✦",color:"#704c91"},
-    {name:"Telegram",symbol:"➤",color:"#168ac0"},
-    {name:"YouTube",symbol:"▶",color:"#bd303c"},
-    {name:"ChatGPT",symbol:"✳",color:"#16836a"},
-    {name:"WhatsApp",symbol:"◉",color:"#218c51"},
-    {name:"Viber",symbol:"〰",color:"#7351a8"},
-    {name:"Roblox",symbol:"◇",color:"#414955"},
-    {name:"Standoff 2",symbol:"⬟",color:"#b47b32"},
-    {name:"Python",symbol:"⌘",color:"#3677ad"},
-    {name:"Microsoft",symbol:"▦",color:"#347cba"},
-    {name:"Minecraft",symbol:"▧",color:"#477c3d"},
-    {name:"JavaScript",symbol:"JS",color:"#a58a32"},
-    {name:"Discord",symbol:"◈",color:"#5865a5"},
-    {name:"Steam",symbol:"⚙",color:"#344c69"},
-    {name:"Chrome",symbol:"◉",color:"#397c62"},
-    {name:"Windows",symbol:"⊞",color:"#287cba"}
+    {name:"Бамбук",symbol:"竹",color:"#23845b",kind:"bamboo"},
+    {name:"Красный дракон",symbol:"中",color:"#c83b4c",kind:"dragon"},
+    {name:"Зелёный дракон",symbol:"發",color:"#23845b",kind:"dragon"},
+    {name:"Белый дракон",symbol:"白",color:"#d9e5ef",kind:"dragon"},
+    {name:"Весна",symbol:"春",color:"#65a95c",kind:"flower"},
+    {name:"Лето",symbol:"夏",color:"#e5a33a",kind:"flower"},
+    {name:"Осень",symbol:"秋",color:"#d97937",kind:"flower"},
+    {name:"Зима",symbol:"冬",color:"#78b7df",kind:"flower"},
+    {name:"Единица кругов",symbol:"●",color:"#d84b58",kind:"circle"},
+    {name:"Двойка кругов",symbol:"●●",color:"#397dc4",kind:"circle"},
+    {name:"Тройка кругов",symbol:"●●●",color:"#319a73",kind:"circle"},
+    {name:"Четвёрка кругов",symbol:"●●●●",color:"#bd8b36",kind:"circle"},
+    {name:"Единица бамбука",symbol:"Ⅰ",color:"#319a73",kind:"bamboo"},
+    {name:"Двойка бамбука",symbol:"Ⅱ",color:"#319a73",kind:"bamboo"},
+    {name:"Тройка бамбука",symbol:"Ⅲ",color:"#319a73",kind:"bamboo"},
+    {name:"Четвёрка бамбука",symbol:"Ⅳ",color:"#319a73",kind:"bamboo"}
 ];
+
+function mahjongImage(item) {
+    const safe = (item.symbol || "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    let art = "";
+    if (item.kind === "bamboo") {
+        art = '<path d="M42 18v64M58 18v64M74 18v64" stroke="#23845b" stroke-width="7" stroke-linecap="round"/><path d="M35 34l14-9M51 58l14-9M67 32l14-9M35 70l14-9M67 70l14-9" stroke="#8dcf83" stroke-width="5" stroke-linecap="round"/>';
+    } else if (item.kind === "circle") {
+        art = '<circle cx="58" cy="50" r="29" fill="none" stroke="#bd394b" stroke-width="7"/><circle cx="58" cy="50" r="17" fill="#397dc4" opacity=".85"/><circle cx="58" cy="50" r="7" fill="#f7d77a"/><path d="M58 15v8M58 77v8M23 50h8M85 50h8" stroke="#bd394b" stroke-width="4"/>';
+    } else if (item.kind === "flower") {
+        art = '<g fill="#d95b83" stroke="#a83b65" stroke-width="2"><ellipse cx="58" cy="28" rx="12" ry="20"/><ellipse cx="58" cy="72" rx="12" ry="20"/><ellipse cx="36" cy="50" rx="20" ry="12"/><ellipse cx="80" cy="50" rx="20" ry="12"/></g><circle cx="58" cy="50" r="12" fill="#f4cf62"/><path d="M58 62q-3 17-16 24m16-15q12 7 19 14" fill="none" stroke="#34834e" stroke-width="5" stroke-linecap="round"/>';
+    } else {
+        art = '<text x="58" y="69" text-anchor="middle" font-size="58" font-family="serif" font-weight="bold" fill="' + item.color + '">' + safe + '</text><path d="M28 23h60M28 85h60" stroke="#d4b16a" stroke-width="3" stroke-linecap="round"/>';
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 108"><rect x="3" y="3" width="110" height="102" rx="13" fill="#fffaf0" stroke="#d6c7a5" stroke-width="5"/><rect x="10" y="10" width="96" height="88" rx="9" fill="#fffdf7" stroke="#eadfca" stroke-width="2"/>' + art + '</svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
 
 let tiles = [];
 let selected = null;
@@ -529,10 +545,16 @@ function render() {
         element.style.setProperty("--light",item.color);
         element.style.setProperty("--dark","#171020");
 
-        element.innerHTML=`
-            <div class="symbol">${item.symbol}</div>
-            <div class="name">${item.name}</div>
-        `;
+        const picture = document.createElement("img");
+        picture.className = "tile-picture";
+        picture.src = mahjongImage(item);
+        picture.alt = item.name;
+        picture.draggable = false;
+        const caption = document.createElement("div");
+        caption.className = "name";
+        caption.textContent = item.name;
+        element.appendChild(picture);
+        element.appendChild(caption);
 
         element.onclick=()=>selectTile(tile.id);
 
@@ -720,5 +742,10 @@ restartGame();
 
 </script>
 
+<script>
+document.addEventListener("contextmenu", function(e){ if(e.target.closest(".tile-picture")) e.preventDefault(); });
+document.addEventListener("dragstart", function(e){ if(e.target.closest(".tile-picture")) e.preventDefault(); });
+document.addEventListener("keydown", function(e){ if((e.ctrlKey||e.metaKey) && ["s","S"].includes(e.key)) e.preventDefault(); });
+</script>
 </body>
 </html>
