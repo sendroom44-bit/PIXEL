@@ -92,3 +92,14 @@ class TankRoom(models.Model):
 
     def __str__(self):
         return 'Танки — ' + self.code
+
+
+class SitePresence(models.Model):
+    session_key = models.CharField(max_length=40, unique=True, db_index=True)
+    user = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL)
+    last_seen = models.DateTimeField(db_index=True)
+
+    class Meta:
+        verbose_name = "Посетитель онлайн"
+        verbose_name_plural = "Посетители онлайн"
+
