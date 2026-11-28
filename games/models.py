@@ -68,6 +68,7 @@ class PlayerProfile(models.Model):
     nickname = models.CharField(max_length=32, unique=True, verbose_name="Никнейм")
     avatar_url = models.URLField(max_length=500, blank=True, verbose_name="Аватар Google")
     nickname_changed_at = models.DateTimeField(null=True, blank=True, verbose_name="Последняя смена никнейма")
+    bio = models.CharField(max_length=240, blank=True, verbose_name="О себе")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата регистрации")
 
     class Meta:
@@ -120,3 +121,83 @@ class ChernobylFishingSave(models.Model):
 
     def __str__(self):
         return "Чернобыльская рыбалка — " + self.user.username
+
+
+class FriendRequest(models.Model):
+    STATUS_CHOICES = [('pending', 'Ожидает'), ('accepted', 'Принята'), ('declined', 'Отклонена')]
+    sender = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='sent_friend_requests')
+    recipient = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='received_friend_requests')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='pending', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['sender', 'recipient'], name='unique_friend_request_direction')]
+
+    def __str__(self):
+        return '%s → %s (%s)' % (self.sender_id, self.recipient_id, self.status)
+
+
+class UserBlock(models.Model):
+    blocker = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='blocks_made')
+    blocked = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='blocks_received')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['blocker', 'blocked'], name='unique_user_block')]
+
+
+class DirectMessage(models.Model):
+    sender = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_messages_sent')
+    recipient = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_messages_received')
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return 'Личное сообщение #%s' % self.pk
+
+
+class ChatRoom(models.Model):
+    slug = models.SlugField(max_length=50, unique=True)
+    title = models.CharField(max_length=100)
+    description = models.CharField(max_length=240, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['title']
+
+    def __str__(self):
+        return self.title
+
+
+class ChatRoomMessage(models.Model):
+    room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_room_messages')
+    body = models.TextField(max_length=1500)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return '%s — сообщение #%s' % (self.room.title, self.pk)
+
+
+class CommunityReport(models.Model):
+    reporter = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_reports_sent')
+    reported_user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_reports_received')
+    reason = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_reviewed = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return 'Жалоба #%s' % self.pk

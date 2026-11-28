@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><a class="brand" href="{% url 'home' %}">PIXEL</a><a class="back" href="{% url 'home' %}">← На главную</a></header>
+  <header class="top"><a class="brand" href="{% url 'home' %}">PIXEL</a><a class="back" href="{% url 'community' %}">Друзья и общение</a> <a class="back" href="{% url 'home' %}">← На главную</a></header>
   <main class="panel">
     {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
     <section class="profile">
@@ -22,6 +22,15 @@
     <section class="stats">
       <div class="stat"><small>Дата регистрации</small><strong>{{ profile.created_at|date:"d.m.Y" }}</strong></div>
       <div class="stat"><small>Способ входа</small><strong>Google</strong></div>
+    </section>
+    <section class="form">
+      <form method="post">
+        {% csrf_token %}
+        <label for="bio">О себе (видно другим игрокам)</label>
+        <input id="bio" name="bio" maxlength="240" value="{{ profile.bio }}" placeholder="Например: люблю шахматы и автомастерскую">
+        <p class="hint">Не указывай адрес, телефон, почту или другие личные данные.</p>
+        <button class="save" type="submit">Сохранить описание</button>
+      </form>
     </section>
     <section class="form">
       <form method="post">

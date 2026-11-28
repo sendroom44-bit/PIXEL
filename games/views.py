@@ -222,6 +222,12 @@ def account(request):
         },
     )
     if request.method == 'POST':
+        if 'bio' in request.POST:
+            bio = request.POST.get('bio', '').strip()[:240]
+            profile.bio = bio
+            profile.save(update_fields=['bio'])
+            messages.success(request, 'Описание профиля сохранено.')
+            return redirect('account')
         requested_nickname = request.POST.get('nickname', '').strip()
         if profile.nickname_changed_at and timezone.now() < profile.nickname_changed_at + timedelta(hours=48):
             available_at = profile.nickname_changed_at + timedelta(hours=48)
