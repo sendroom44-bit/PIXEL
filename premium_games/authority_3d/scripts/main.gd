@@ -15,6 +15,8 @@ var clue_position := Vector3(0.0, 0.96, -2.05)
 var clue_found := false
 var story_stage := 0
 var mission_label: Label
+var owner_position := Vector3(2.0, 0.0, -1.15)
+var owner_visual: Node3D
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_build_cabinet()
 	_build_window_details()
 	_build_office_props()
+	_build_owner()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -80,10 +83,21 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 	_animate_player(moving)
-	var target := clue_position if story_stage == 0 else Vector3(-1.02, 1.10, -3.0)
+	var target := clue_position
+	if story_stage == 1:
+		target = Vector3(-1.02, 1.10, -3.0)
+	elif story_stage >= 2 and story_stage < 4:
+		target = owner_position + Vector3(0, 1.0, 0)
 	var target_distance := player.global_position.distance_to(target)
-	if story_stage < 2 and target_distance < 2.15:
-		hint_label.text = "E  •  " + ("ОСМОТРЕТЬ ПАПКУ" if story_stage == 0 else "ВЗЯТЬ ТРУБКУ")
+	if story_stage < 4 and target_distance < 2.35:
+		var action_text := "ОСМОТРЕТЬ ПАПКУ"
+		if story_stage == 1:
+			action_text = "ОТВЕТИТЬ НА ЗВОНОК"
+		elif story_stage == 2:
+			action_text = "ПОГОВОРИТЬ С ХОЗЯИНОМ"
+		elif story_stage == 3:
+			action_text = "ПРОДОЛЖИТЬ РАЗГОВОР"
+		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
 
@@ -303,6 +317,36 @@ func _build_office_props() -> void:
 	for i in range(5):
 		_mesh_box("MapRoad", Vector3(-5.64, 2.15 + i * 0.18, -0.45 + i * 0.17), Vector3(0.018, 0.018, 1.35), _solid_material(Color(0.48, 0.43, 0.34), 1.0, 0.0, 0.0), self)
 
+func _build_owner() -> void:
+	# Кабинетный хозяин: отдельный силуэт, одежда и черты лица.
+	owner_visual = Node3D.new()
+	owner_visual.name = "OfficeOwner"
+	owner_visual.position = owner_position
+	add_child(owner_visual)
+	var skin := _solid_material(Color(0.61, 0.43, 0.32), 0.94, 0.0, 0.0)
+	var shirt := _solid_material(Color(0.68, 0.65, 0.57), 0.88, 0.0, 0.0)
+	var tie := _solid_material(Color(0.24, 0.055, 0.045), 0.62, 0.0, 0.0)
+	var jacket := _textured_material(Color(0.12, 0.105, 0.095), 0.9, 0.025, 45.0)
+	var hair := _solid_material(Color(0.12, 0.09, 0.07), 0.95, 0.0, 0.0)
+	_mesh_capsule("OwnerTorso", Vector3(0, 1.12, 0), 0.34, 0.78, jacket, owner_visual)
+	_mesh_sphere("OwnerHead", Vector3(0, 1.78, 0), Vector3(0.22, 0.27, 0.22), skin, owner_visual)
+	_mesh_sphere("OwnerHair", Vector3(0, 1.96, -0.02), Vector3(0.225, 0.12, 0.23), hair, owner_visual)
+	_mesh_box("OwnerShirt", Vector3(0, 1.45, 0.285), Vector3(0.20, 0.45, 0.035), shirt, owner_visual)
+	_mesh_box("OwnerTie", Vector3(0, 1.42, 0.31), Vector3(0.055, 0.34, 0.025), tie, owner_visual)
+	_mesh_sphere("OwnerNose", Vector3(0, 1.77, 0.215), Vector3(0.045, 0.07, 0.055), skin, owner_visual)
+	for side in [-1.0, 1.0]:
+		_mesh_capsule("OwnerArm", Vector3(side * 0.39, 1.12, 0), 0.105, 0.66, jacket, owner_visual, Vector3(0, 0, side * -0.10))
+		_mesh_sphere("OwnerHand", Vector3(side * 0.40, 0.76, 0.02), Vector3(0.09, 0.11, 0.085), skin, owner_visual)
+		_mesh_capsule("OwnerLeg", Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, mat_suit, owner_visual)
+		_mesh_box("OwnerShoe", Vector3(side * 0.16, 0.12, 0.09), Vector3(0.23, 0.16, 0.38), mat_dark_wood, owner_visual)
+	# A small desk-side lamp gives the NPC a readable silhouette.
+	var owner_light := OmniLight3D.new()
+	owner_light.position = Vector3(-0.55, 2.25, 0.15)
+	owner_light.light_color = Color(1.0, 0.76, 0.56)
+	owner_light.light_energy = 0.22
+	owner_light.omni_range = 2.2
+	owner_visual.add_child(owner_light)
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -420,12 +464,22 @@ func _interact() -> void:
 		var phone_position := Vector3(-1.02, 1.10, -3.0)
 		if player.global_position.distance_to(phone_position) <= 2.15:
 			story_stage = 2
-			mission_label.text = "ЗАДАНИЕ  •  Покиньте кабинет"
-			_show_message("Голос на другом конце провода: «Не задавайте вопросов по телефону. Приезжайте на старый склад».")
+			mission_label.text = "ЗАДАНИЕ  •  Поговорите с хозяином кабинета"
+			_show_message("Голос в трубке: «Не задавайте вопросов по телефону. Поговорите с хозяином кабинета — он объяснит, что произошло».")
 		else:
 			_show_message("Телефон звонит на письменном столе. Нужно подойти ближе.")
-	else:
-		_show_message("Пока это конец первого фрагмента. Продолжение расследования будет добавлено в следующей сборке.")
+	elif story_stage == 2:
+		if player.global_position.distance_to(owner_position) <= 2.35:
+			story_stage = 3
+			_show_message("ХОЗЯИН: «Вы пришли из-за записки? Тогда слушайте внимательно. Вчера мне передали документы, которых здесь быть не должно».")
+		else:
+			_show_message("Хозяин кабинета ждёт у окна. Подойдите к нему.")
+	elif story_stage == 3:
+		story_stage = 4
+		mission_label.text = "ЗАДАНИЕ  •  Первая встреча завершена"
+		_show_message("ХОЗЯИН: «На документах указан старый склад. Больше пока ничего не скажу. Там вы поймёте, почему я волнуюсь».")
+	elif story_stage >= 4:
+		_show_message("Первая глава демоверсии завершена. Продолжение — следующая часть расследования.")
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
