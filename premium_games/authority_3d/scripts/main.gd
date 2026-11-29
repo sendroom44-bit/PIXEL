@@ -13,6 +13,8 @@ var pitch := -0.12
 var first_person := false
 var clue_position := Vector3(0.0, 0.96, -2.05)
 var clue_found := false
+var story_stage := 0
+var mission_label: Label
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
 
@@ -78,10 +80,12 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 	_animate_player(moving)
-	if not clue_found and player.global_position.distance_to(clue_position) < 2.25:
-		hint_label.text = "E  •  ОСМОТРЕТЬ ПАПКУ НА СТОЛЕ"
+	var target := clue_position if story_stage == 0 else Vector3(-1.02, 1.10, -3.0)
+	var target_distance := player.global_position.distance_to(target)
+	if story_stage < 2 and target_distance < 2.15:
+		hint_label.text = "E  •  " + ("ОСМОТРЕТЬ ПАПКУ" if story_stage == 0 else "ВЗЯТЬ ТРУБКУ")
 	else:
-		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  осмотр"
+		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
 
 func _create_materials() -> void:
 	mat_wall = _textured_material(Color(0.43, 0.40, 0.34), 0.94, 0.075, 18.0)
@@ -348,7 +352,7 @@ func _build_interface() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22, 20)
-	panel.custom_minimum_size = Vector2(470, 82)
+	panel.custom_minimum_size = Vector2(560, 112)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.04, 0.045, 0.88)
 	style.border_color = Color(0.47, 0.34, 0.18, 0.8)
@@ -372,6 +376,11 @@ func _build_interface() -> void:
 	hint_label.add_theme_color_override("font_color", Color(0.78, 0.78, 0.76))
 	hint_label.add_theme_font_size_override("font_size", 12)
 	labels.add_child(hint_label)
+	mission_label = Label.new()
+	mission_label.text = "ЗАДАНИЕ  •  Осмотрите папку на письменном столе"
+	mission_label.add_theme_color_override("font_color", Color(0.82, 0.72, 0.53))
+	mission_label.add_theme_font_size_override("font_size", 13)
+	labels.add_child(mission_label)
 	message_label = Label.new()
 	message_label.position = Vector2(0, 610)
 	message_label.size = Vector2(1280, 50)
@@ -399,14 +408,24 @@ func _apply_camera_mode() -> void:
 		mode_label.text = "КАМЕРА: ТРЕТЬЕ ЛИЦО  |  V — СМЕНИТЬ"
 
 func _interact() -> void:
-	if clue_found:
-		_show_message("Папка уже осмотрена. Внутри — первое зацепка расследования.")
-		return
-	if player.global_position.distance_to(clue_position) <= 2.25:
-		clue_found = true
-		_show_message("Вы осмотрели папку. Новая цель: поговорить с хозяином кабинета.")
+	if story_stage == 0:
+		if player.global_position.distance_to(clue_position) <= 2.15:
+			clue_found = true
+			story_stage = 1
+			mission_label.text = "ЗАДАНИЕ  •  Ответьте на звонок старого телефона"
+			_show_message("В папке — короткая записка о сорванной встрече. Телефон неожиданно звонит.")
+		else:
+			_show_message("Сначала подойдите к папке на письменном столе.")
+	elif story_stage == 1:
+		var phone_position := Vector3(-1.02, 1.10, -3.0)
+		if player.global_position.distance_to(phone_position) <= 2.15:
+			story_stage = 2
+			mission_label.text = "ЗАДАНИЕ  •  Покиньте кабинет"
+			_show_message("Голос на другом конце провода: «Не задавайте вопросов по телефону. Приезжайте на старый склад».")
+		else:
+			_show_message("Телефон звонит на письменном столе. Нужно подойти ближе.")
 	else:
-		_show_message("Подойдите к письменному столу.")
+		_show_message("Пока это конец первого фрагмента. Продолжение расследования будет добавлено в следующей сборке.")
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
