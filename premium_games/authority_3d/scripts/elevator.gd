@@ -69,10 +69,10 @@ func _build_ground_and_shell() -> void:
 func _build_silos_and_conveyor() -> void:
 	for i in range(4):
 		var x := -8.5 + i*5.7
-		_cyl("GrainSilo",Vector3(x,5.6,-8.0),2.25,11.2,steel)
-		_cyl("SiloRoof",Vector3(x,11.25,-8.0),2.28,0.65,rust)
+		_cyl("GrainSilo",Vector3(x,4.0,-8.0),2.25,8.0,steel)
+		_cyl("SiloRoof",Vector3(x,8.05,-8.0),2.28,0.55,rust)
 		_cyl("SiloFoot",Vector3(x,0.3,-8.0),2.28,0.6,dark_steel)
-		for y in [2.0,4.0,6.0,8.0]:
+		for y in [1.8,3.6,5.4,7.2]:
 			_ring("SiloRib",Vector3(x,y,-8.0),2.28,0.08,rust)
 		_box("SiloInspectionDoor",Vector3(x,1.2,-5.72),Vector3(0.62,1.25,0.10),dark_steel)
 		_box("SiloWarningPlate",Vector3(x,3.0,-5.70),Vector3(0.75,0.38,0.06),faded_green)
