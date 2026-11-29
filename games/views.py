@@ -22,7 +22,7 @@ from django.db.models import Case, When, IntegerField, Q
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave, FriendRequest, UserBlock
+from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
 
 logger = logging.getLogger(__name__)
 
@@ -247,7 +247,8 @@ def account(request):
                 profile.save(update_fields=['nickname', 'nickname_changed_at'])
                 messages.success(request, 'Никнейм обновлён: ' + new_nickname)
         return redirect('account')
-    return render(request, 'games/account.html', {'profile': profile})
+    game_saves = PlayerGameSave.objects.filter(user=request.user).order_by('-updated_at')
+    return render(request, 'games/account.html', {'profile': profile, 'game_saves': game_saves})
 
 
 @require_POST
@@ -382,6 +383,44 @@ def chernobyl_fishing_save(request):
         defaults={'state': state, 'score': score, 'fish_count': fish_count, 'best_weight': best_weight},
     )
     return JsonResponse({'ok': True, 'score': saved.score, 'updated_at': saved.updated_at.isoformat()})
+
+
+
+@require_http_methods(['GET', 'POST'])
+def game_save_api(request, game_slug):
+    """Browser-local saves work for guests; signed-in saves sync to the account."""
+    if len(game_slug) > 80 or not all(ch.isalnum() or ch in '-_' for ch in game_slug) or not game_slug:
+        return JsonResponse({'error': 'Некорректный код игры.'}, status=400)
+
+    if not request.user.is_authenticated:
+        if request.method == 'GET':
+            return JsonResponse({'authenticated': False, 'save': None})
+        return JsonResponse({'error': 'Войди в PIXEL, чтобы сохранить прогресс в аккаунте.'}, status=401)
+
+    if request.method == 'GET':
+        saved = PlayerGameSave.objects.filter(user=request.user, game_slug=game_slug).first()
+        return JsonResponse({
+            'authenticated': True,
+            'save': saved.state if saved else None,
+            'updated_at': saved.updated_at.isoformat() if saved else None,
+        })
+
+    if len(request.body) > 150000:
+        return JsonResponse({'error': 'Сохранение слишком большое (максимум 150 КБ).'}, status=413)
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        state = payload.get('state')
+        if not isinstance(state, dict):
+            raise ValueError('Состояние должно быть объектом JSON.')
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        return JsonResponse({'error': 'Не удалось прочитать сохранение.'}, status=400)
+
+    saved, _ = PlayerGameSave.objects.update_or_create(
+        user=request.user,
+        game_slug=game_slug,
+        defaults={'state': state},
+    )
+    return JsonResponse({'ok': True, 'updated_at': saved.updated_at.isoformat()})
 
 
 def chernobyl_fishing_leaderboard(request):
