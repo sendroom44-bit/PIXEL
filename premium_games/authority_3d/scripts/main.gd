@@ -153,7 +153,10 @@ func _build_environment() -> void:
 
 func _build_room() -> void:
 	_static_box("FloorBase", Vector3(0, -0.16, 0), Vector3(12, 0.32, 12), mat_floor)
-	_static_box("BackWall", Vector3(0, 2.0, -5.92), Vector3(12, 4.0, 0.22), mat_wall)
+	_static_box("BackWallLeft", Vector3(-4.10, 2.0, -5.92), Vector3(3.80, 4.0, 0.22), mat_wall)
+	_static_box("BackWallRight", Vector3(4.10, 2.0, -5.92), Vector3(3.80, 4.0, 0.22), mat_wall)
+	_static_box("BackWallBelowWindow", Vector3(0, 0.81, -5.92), Vector3(4.40, 1.62, 0.22), mat_wall)
+	_static_box("BackWallAboveWindow", Vector3(0, 3.74, -5.92), Vector3(4.40, 0.52, 0.22), mat_wall)
 	_static_box("LeftWall", Vector3(-5.92, 2.0, 0), Vector3(0.22, 4.0, 12), mat_wall)
 	_static_box("RightWall", Vector3(5.92, 2.0, 0), Vector3(0.22, 4.0, 12), mat_wall)
 	_static_box("Ceiling", Vector3(0, 4.12, 0), Vector3(12, 0.18, 12), _solid_material(Color(0.20, 0.19, 0.17), 0.98, 0.0, 0.0))
