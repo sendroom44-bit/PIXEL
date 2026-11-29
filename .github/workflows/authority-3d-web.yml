@@ -25,8 +25,20 @@ jobs:
         run: |
           godot --version
           mkdir -p "$GITHUB_WORKSPACE/games/static/games/authority_3d"
+      - name: Install matching Web export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz" -o /tmp/godot_export_templates.tpz
+          mkdir -p /tmp/godot_export_templates
+          unzip -q /tmp/godot_export_templates.tpz -d /tmp/godot_export_templates
+          cp -R /tmp/godot_export_templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
       - name: Import project resources
         run: godot --headless --editor --path "$GITHUB_WORKSPACE/premium_games/authority_3d" --quit
+      - name: Validate GDScript files
+        run: |
+          for script in "$GITHUB_WORKSPACE"/premium_games/authority_3d/scripts/*.gd; do
+            godot --headless --path "$GITHUB_WORKSPACE/premium_games/authority_3d" --check-only --script "res://scripts/$(basename "$script")"
+          done
       - name: Export browser build
         run: |
           godot --headless --path "$GITHUB_WORKSPACE/premium_games/authority_3d" --export-release "Web" "$GITHUB_WORKSPACE/games/static/games/authority_3d/index.html"
