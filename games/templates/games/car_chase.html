@@ -55,7 +55,7 @@ function makeToken(z){var m=new THREE.Mesh(new THREE.TorusGeometry(.55,.13,5,10)
 for(var q=0;q<18;q++)makeToken(-q*22-20);
 function rand(a,b){return a+Math.random()*(b-a)}
 var playerX=0,steer=0,keys={},touch={};
-function reset(){elapsed=0;score=0;health=100;heat=1;speed=0;playerX=0;playerCar.position.set(0,0,3);playerCar.rotation.set(0,0,0);police.forEach(function(p,i){p.position.set((i-1)*3,0,14+i*5)});tokens.forEach(function(t,i){t.visible=true;t.position.z=-i*22-20;t.position.x=(Math.floor(Math.random()*3)-1)*3});updateHud()}
+function reset(){elapsed=0;score=0;health=100;heat=1;speed=0;playerX=0;playerCar.position.set(0,0,3);playerCar.rotation.set(0,0,0);police.forEach(function(p,i){p.position.set((i-1)*3,0,19+i*5)});tokens.forEach(function(t,i){t.visible=true;t.position.z=-i*22-20;t.position.x=(Math.floor(Math.random()*3)-1)*3});updateHud()}
 function updateHud(){document.getElementById('score').textContent=String(score).padStart(5,'0');var s=Math.floor(elapsed);document.getElementById('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');document.getElementById('condition').textContent=Math.ceil(health)+'%';document.getElementById('health').style.width=health+'%';document.getElementById('heat').textContent='★'.repeat(heat)+'☆'.repeat(3-heat)}
 function finish(){running=false;var best=Math.max(Number(localStorage.getItem('pixel_chase_best')||0),score);localStorage.setItem('pixel_chase_best',String(best));document.getElementById('endText').textContent='Счёт: '+score+' · Рекорд: '+best;endOverlay.classList.remove('hidden')}
 function start(){reset();running=true;paused=false;overlay.classList.add('hidden');endOverlay.classList.add('hidden');document.getElementById('pause').textContent='Пауза'}
@@ -69,7 +69,7 @@ function update(dt){
  trees.forEach(function(g){g.position.z+=speed*dt*.92;if(g.position.z>24)g.position.z-=385});
  lamps.forEach(function(g){g.position.z+=speed*dt;if(g.position.z>28)g.position.z-=396});
  tokens.forEach(function(t){t.position.z+=speed*dt;t.rotation.y+=dt*2;if(t.position.z>6){t.position.z-=396;t.position.x=(Math.floor(Math.random()*3)-1)*3;t.visible=true}if(t.visible&&Math.abs(t.position.z-3)<2.3&&Math.abs(t.position.x-playerX)<1.3){t.visible=false;score+=100;health=Math.min(100,health+3)}});
- police.forEach(function(p,i){p.position.z+=speed*dt*(.83+i*.035);p.position.x+=(playerX-p.position.x)*dt*(.28+i*.08);p.rotation.y=(playerX-p.position.x)*.04;if(p.position.z>9){health-=dt*(2+i);p.position.z=10+i*5}});
+ police.forEach(function(p,i){p.position.z+=speed*dt*(1.13+i*.025);p.position.x+=(playerX-p.position.x)*dt*(.28+i*.08);p.rotation.y=(playerX-p.position.x)*.04;if(p.position.z<6){health-=dt*(2+i);p.position.z=19+i*5}});
  if(Math.abs(playerX)>4.1)health-=dt*5;
  if(elapsed>25)heat=2;if(elapsed>55)heat=3;
  score+=Math.floor(dt*4);if(health<=0){health=0;finish()}updateHud();
