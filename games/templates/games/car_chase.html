@@ -111,7 +111,7 @@ function spawnPolice(){if(police.length<Math.min(5,1+Math.floor(elapsed/22)))pol
 function update(dt){
  if(!running||paused)return;elapsed+=dt;frame++;
  var car=cars[player.car],acc=(keys.ArrowUp||keys.KeyW||touch.up)?1:0,brake=(keys.ArrowDown||keys.KeyS||touch.down)?1:0,left=(keys.ArrowLeft||keys.KeyA||touch.left)?1:0,right=(keys.ArrowRight||keys.KeyD||touch.right)?1:0,boost=keys.ShiftLeft||keys.ShiftRight;
- if(!player.inside){player.y+=70*dt;if(keys.KeyE||touch.enter){var nearest=null,dist=999;parked.forEach(function(p){var d=Math.hypot(p.x-player.x,p.y-player.y);if(d<dist){dist=d;nearest=p}});if(nearest&&dist<115){player.car=nearest.kind;player.x=nearest.x;player.y=nearest.y;nearest.used=true;player.inside=true;keys.KeyE=false;touch.enter=false}}}
+ if(!player.inside){player.x+=(right-left)*115*dt;player.y+=(brake-acc)*115*dt;player.x=Math.max(235,Math.min(725,player.x));if(keys.KeyE||touch.enter){var nearest=null,dist=999;parked.forEach(function(p){var d=Math.hypot(p.x-player.x,p.y-player.y);if(d<dist){dist=d;nearest=p}});if(nearest&&dist<115){player.car=nearest.kind;player.x=nearest.x;player.y=nearest.y;nearest.used=true;player.inside=true;keys.KeyE=false;touch.enter=false}}}
  else{
   var max=car.max*(boost?1.35:1);player.speed+=((acc?max:brake?-100:0)-player.speed)*Math.min(1,dt*(acc||brake?1.8:1.1));
   player.speed=Math.max(-75,Math.min(max,player.speed));
