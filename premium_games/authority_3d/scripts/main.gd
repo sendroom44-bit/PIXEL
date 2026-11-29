@@ -18,7 +18,7 @@ var mission_label: Label
 var owner_position := Vector3(2.0, 0.0, -1.15)
 var owner_visual: Node3D
 var warehouse_root: Node3D
-var warehouse_clue_position := Vector3(0.0, 0.95, -4.2)
+var warehouse_clue_position := Vector3(0.0, 0.95, -2.0)
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
 
@@ -373,7 +373,7 @@ func _enter_warehouse() -> void:
 			child.visible = false
 	warehouse_root.visible = true
 	player.global_position = Vector3(0.0, 0.08, 6.4)
-	player.rotation.y = PI
+	player.rotation.y = 0.0
 	camera_pivot.rotation.x = -0.08
 	story_stage = 5
 	mission_label.text = "ЗАДАНИЕ  •  Осмотрите ящики у дальней стены"
