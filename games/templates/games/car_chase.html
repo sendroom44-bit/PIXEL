@@ -1,0 +1,162 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b0e">
+<title>ПОГОНЯ — PIXEL</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#151a20;--line:#39434b;--gold:#e3bd72;--muted:#aab4bc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#273039,#090b0e 65%);color:#edf2f5;font:15px/1.45 Arial,sans-serif;min-height:100vh}
+.top{max-width:1400px;margin:auto;padding:16px 22px;display:flex;justify-content:space-between;border-bottom:1px solid #333d45}.brand{font-weight:1000;letter-spacing:4px;color:#d9b46d;text-decoration:none;font-size:22px}.back{color:#c4cdd3;text-decoration:none}
+.wrap{max-width:1400px;margin:auto;padding:22px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:3px;font-weight:bold}.intro h1{font-size:clamp(30px,5vw,48px);margin:5px 0;letter-spacing:1px}.intro p{margin:0;color:var(--muted);max-width:680px}.tag{border:1px solid #655536;border-radius:20px;padding:7px 12px;color:#e6ce9e;font-size:12px}
+.game-shell{margin-top:20px;border:1px solid #39434b;border-radius:14px;overflow:hidden;background:#10151a;box-shadow:0 20px 60px #0009}.hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;background:#171e24;border-bottom:1px solid #36414a}.stat{min-width:105px;padding:6px 10px;border:1px solid #34414a;border-radius:8px;background:#0e1419}.stat small{display:block;color:#8e9ba4;font-size:10px;letter-spacing:1px}.stat b{font-size:17px;color:#f1d18f}.bar{width:110px;height:6px;border-radius:8px;background:#303b42;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#d8b56e;width:100%}.hud button,.action{border:1px solid #927544;background:linear-gradient(#6f5933,#493a23);color:#fff1cf;border-radius:8px;padding:9px 14px;font-weight:bold;cursor:pointer}.hud button:hover,.action:hover{filter:brightness(1.18)}.canvas-wrap{position:relative;background:#20282c;line-height:0}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:76vh;object-fit:contain;touch-action:none}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#070b0dcc;padding:20px}.modal{max-width:460px;width:100%;padding:25px;border:1px solid #66563b;border-radius:14px;background:linear-gradient(145deg,#20272d,#11171c);text-align:center;box-shadow:0 18px 60px #000b}.modal h2{font-size:27px;margin:0 0 8px;color:#f0d49a}.modal p{color:#b9c3ca}.modal .action{font-size:15px;padding:12px 25px;margin-top:8px}.hidden{display:none}.bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:14px}.panel{border:1px solid #303b43;border-radius:12px;background:linear-gradient(145deg,#171e24,#101519);padding:16px}.panel h2{font-size:15px;margin:0 0 9px;color:#e4c887}.panel p,.panel li{font-size:13px;color:#aeb9c0}.panel ul{margin:0;padding-left:18px}.keys{display:flex;gap:7px;flex-wrap:wrap}.key{padding:6px 9px;border:1px solid #48535b;border-radius:6px;background:#20282e;color:#e3e9ed;font-size:12px}.note{font-size:12px;color:#84919a;margin:14px 2px}
+@media(max-width:700px){.wrap{padding:14px 10px}.top{padding:13px}.bottom{grid-template-columns:1fr}.stat{min-width:82px}.hud{gap:7px}.stat b{font-size:14px}.bar{width:75px}canvas{aspect-ratio:4/3;max-height:62vh}.intro p{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="{% url 'home' %}">PIXEL</a><a class="back" href="{% url 'home' %}">← В каталог</a></header>
+<main class="wrap">
+<div class="intro"><div><div class="eyebrow">PIXEL ARCADE · БЕСПЛАТНО</div><h1>ПОГОНЯ: НОЧНОЙ ГОРОД</h1><p>Садись в одну из машин на стоянке, собирай жетоны и продержись в динамичной аркадной погоне. Город живёт своей жизнью — дождь, мокрый асфальт, дворы и старые автомобили.</p></div><div class="tag">2D · LOW-END FRIENDLY</div></div>
+<section class="game-shell">
+<div class="hud">
+<div class="stat"><small>СЧЁТ</small><b id="score">00000</b></div>
+<div class="stat"><small>ВРЕМЯ</small><b id="time">00:00</b></div>
+<div class="stat"><small>СОСТОЯНИЕ</small><b id="condition">100%</b><div class="bar"><i id="health"></i></div></div>
+<div class="stat"><small>ПОГОНИ</small><b id="heat">★☆☆</b></div>
+<button id="pause" type="button">Пауза</button>
+<button id="restart" type="button">Заново</button>
+</div>
+<div class="canvas-wrap">
+<canvas id="game" width="960" height="540" aria-label="Игровое поле ночного города"></canvas>
+<div class="overlay" id="startOverlay"><div class="modal"><div class="eyebrow">НОЧНАЯ СМЕНА · 1998</div><h2>Город не спит</h2><p>Начни на старой стоянке. Подойди к машине и нажми E, чтобы сесть. Собирай золотые жетоны, не сталкивайся с препятствиями и продержись как можно дольше.</p><button class="action" id="start" type="button">Начать игру</button></div></div>
+<div class="overlay hidden" id="endOverlay"><div class="modal"><div class="eyebrow">ЗАЕЗД ОКОНЧЕН</div><h2 id="endTitle">Погоня завершена</h2><p id="endText">Твой результат: 0</p><button class="action" id="again" type="button">Ещё заезд</button></div></div>
+</div>
+</section>
+<section class="bottom">
+<article class="panel"><h2>Управление</h2><div class="keys"><span class="key">W A S D</span><span class="key">↑ ↓ ← →</span><span class="key">SHIFT — ускорение</span><span class="key">E — сесть / выйти</span><span class="key">P — пауза</span></div><p>На телефоне: нажимай на экранные стрелки в нижней части игрового поля.</p></article>
+<article class="panel"><h2>Что внутри</h2><ul><li>Пять разных машин с собственной окраской и характеристиками</li><li>Детализированные дворы, парковки, дома, деревья и фонари</li><li>Полиция усиливает аркадную погоню со временем</li><li>Счёт, состояние автомобиля и личный рекорд в браузере</li></ul></article>
+</section>
+<p class="note">Это вымышленная аркадная игра. Прогресс и рекорд сохраняются локально в браузере; вход в аккаунт не требуется. Графика нарисована кодом и не загружает тяжёлые 3D-модели.</p>
+</main>
+<script>
+(function(){
+'use strict';
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
+var W=960,H=540,keys={},running=false,paused=false,last=0,elapsed=0,score=0,health=100,heat=1,frame=0;
+var player={x:480,y:385,a:-Math.PI/2,speed:0,car:0,inside:false};
+var cars=[
+ {name:'Седан',color:'#8c302b',max:250,turn:2.5},
+ {name:'Купе',color:'#d0b36d',max:290,turn:2.8},
+ {name:'Универсал',color:'#526c73',max:225,turn:2.25},
+ {name:'Такси',color:'#d2a52e',max:240,turn:2.45},
+ {name:'Хэтчбек',color:'#496b49',max:265,turn:2.65}
+];
+var parked=[],police=[],tokens=[],particles=[],buildings=[],trees=[],lamps=[],touch={};
+var high=Number(localStorage.getItem('pixel_chase_best')||0);
+function rand(a,b){return a+Math.random()*(b-a)}
+function resetWorld(){
+ parked=[];police=[];tokens=[];particles=[];buildings=[];trees=[];lamps=[];
+ for(var i=0;i<16;i++){var side=i%2===0?-1:1;buildings.push({x:side<0?rand(15,175):rand(785,930),y:Math.floor(i/2)*145-80,w:rand(90,145),h:rand(70,112),tone:Math.floor(rand(0,4))})}
+ for(var j=0;j<35;j++){trees.push({x:rand(25,935),y:rand(-500,1050),r:rand(8,15),tone:Math.floor(rand(0,3))})}
+ for(var k=0;k<12;k++)lamps.push({x:k%2?770:190,y:k*90-80});
+ for(var c=0;c<5;c++)parked.push({x:270+(c%3)*185,y:330+Math.floor(c/3)*95,a:0,kind:c,used:false});
+ for(var t=0;t<12;t++)tokens.push({x:rand(220,740),y:rand(-900,600),got:false,phase:rand(0,6)});
+ player={x:480,y:420,a:-Math.PI/2,speed:0,car:0,inside:false};
+}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBuilding(b,sy){
+ var y=((b.y+sy*0.12+900)%1080)-260;
+ rounded(b.x+5,y+7,b.w,b.h,5,'#111619');
+ var tones=['#596067','#665d54','#505b60','#625f58'];rounded(b.x,y,b.w,b.h,4,tones[b.tone]);
+ ctx.fillStyle='#353b3d';ctx.fillRect(b.x+5,y+5,b.w-10,9);
+ for(var wx=b.x+12;wx<b.x+b.w-8;wx+=23)for(var wy=y+22;wy<y+b.h-12;wy+=25){ctx.fillStyle=((Math.floor(wx+wy)%3)===0)?'#d0ad6a':'#263941';ctx.fillRect(wx,wy,11,13);ctx.fillStyle='#8b8d83';ctx.fillRect(wx-1,wy+13,13,2)}
+ ctx.fillStyle='#343b3c';ctx.fillRect(b.x+b.w*.42,y+b.h-24,b.w*.18,24);
+}
+function drawCar(x,y,a,color,kind,policeCar){
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ ctx.fillStyle='#080b0d';ctx.fillRect(-20,-13,40,26);
+ ctx.fillStyle='#171d21';ctx.fillRect(-17,-16,9,5);ctx.fillRect(8,-16,9,5);ctx.fillRect(-17,11,9,5);ctx.fillRect(8,11,9,5);
+ rounded(-23,-11,46,22,5,color);
+ ctx.fillStyle='#1b2a31';ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(9,-8);ctx.lineTo(15,-4);ctx.lineTo(15,4);ctx.lineTo(8,8);ctx.lineTo(-10,8);ctx.lineTo(-15,3);ctx.lineTo(-15,-3);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#9eb5b7';ctx.fillRect(-8,-7,15,14);ctx.fillStyle='#34474d';ctx.fillRect(-6,-6,11,12);
+ ctx.fillStyle='#f3d7a0';ctx.fillRect(19,-7,3,5);ctx.fillRect(19,3,3,5);ctx.fillStyle='#b9483d';ctx.fillRect(-22,-7,3,5);ctx.fillRect(-22,3,3,5);
+ ctx.fillStyle='#ffffff33';ctx.fillRect(-9,-10,19,2);
+ if(policeCar){ctx.fillStyle='#d9e4ed';ctx.fillRect(-3,-13,8,3);ctx.fillStyle=(Math.floor(frame/10)%2)?'#d34c47':'#477bd4';ctx.fillRect(-4,-15,4,3);ctx.fillStyle=(Math.floor(frame/10)%2)?'#477bd4':'#d34c47';ctx.fillRect(1,-15,4,3)}
+ ctx.restore();
+}
+function drawWorld(){
+ ctx.fillStyle='#343b39';ctx.fillRect(0,0,W,H);
+ // asphalt blocks and road surface
+ ctx.fillStyle='#343a3b';ctx.fillRect(205,0,550,H);
+ ctx.fillStyle='#4b5050';ctx.fillRect(213,0,534,H);
+ ctx.fillStyle='#292f31';ctx.fillRect(224,0,512,H);
+ // pavement
+ ctx.fillStyle='#77766d';ctx.fillRect(185,0,30,H);ctx.fillRect(745,0,30,H);
+ ctx.fillStyle='#9a9687';for(var yy=-30;yy<H+30;yy+=30){ctx.fillRect(187,yy,26,2);ctx.fillRect(747,yy,26,2)}
+ // lane markings
+ ctx.strokeStyle='#c9b98b';ctx.lineWidth=3;ctx.setLineDash([28,24]);ctx.beginPath();ctx.moveTo(480,-20);ctx.lineTo(480,H+20);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#727978';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(235,0);ctx.lineTo(235,H);ctx.moveTo(725,0);ctx.lineTo(725,H);ctx.stroke();
+ // parking bays
+ for(var p=0;p<5;p++){ctx.strokeStyle='#a4a08b';ctx.lineWidth=2;ctx.strokeRect(260+p%3*185,295+Math.floor(p/3)*95,62,43)}
+ buildings.forEach(function(b){drawBuilding(b,player.y)});
+ trees.forEach(function(t){var y=((t.y+player.y*.38+1100)%1100)-250;ctx.fillStyle='#202a25';ctx.beginPath();ctx.arc(t.x+3,y+4,t.r+3,0,Math.PI*2);ctx.fill();ctx.fillStyle=['#405b48','#4d6248','#344e42'][t.tone];ctx.beginPath();ctx.arc(t.x,y,t.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#738064';ctx.beginPath();ctx.arc(t.x-3,y-4,t.r*.45,0,Math.PI*2);ctx.fill()});
+ lamps.forEach(function(l){var y=((l.y+player.y*.6+800)%900)-180;ctx.fillStyle='#d4b56e22';ctx.beginPath();ctx.arc(l.x,y,34,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d6c28d';ctx.fillRect(l.x-2,y-13,4,17);ctx.fillStyle='#ffe5a0';ctx.fillRect(l.x-5,y-17,10,5)});
+ // road wear and puddles
+ for(var z=0;z<20;z++){var yy=((z*83+player.y*.72)%650)-60;ctx.fillStyle='#20282b';ctx.beginPath();ctx.ellipse(270+(z*97)%410,yy,rand(7,17),3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b9c4c122';ctx.fillRect(290+(z*61)%370,yy+3,rand(8,24),1)}
+ parked.forEach(function(c){var sy=c.y-player.y+420;if(sy>-50&&sy<H+50)drawCar(c.x,sy,0,cars[c.kind].color,c.kind,false)});
+ tokens.forEach(function(t){if(!t.got){var sy=t.y-player.y+420;if(sy>-30&&sy<H+30){ctx.save();ctx.translate(t.x,sy);ctx.rotate(frame*.02+t.phase);ctx.fillStyle='#f2ca6d';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0b7';ctx.lineWidth=2;ctx.stroke();ctx.restore()}}});
+}
+function spawnPolice(){if(police.length<Math.min(5,1+Math.floor(elapsed/22)))police.push({x:rand(330,630),y:player.y+rand(170,300),a:-Math.PI/2,speed:0,stun:0})}
+function update(dt){
+ if(!running||paused)return;elapsed+=dt;frame++;
+ var car=cars[player.car],acc=(keys.ArrowUp||keys.KeyW||touch.up)?1:0,brake=(keys.ArrowDown||keys.KeyS||touch.down)?1:0,left=(keys.ArrowLeft||keys.KeyA||touch.left)?1:0,right=(keys.ArrowRight||keys.KeyD||touch.right)?1:0,boost=keys.ShiftLeft||keys.ShiftRight;
+ if(!player.inside){player.y+=70*dt;if(keys.KeyE||touch.enter){var nearest=null,dist=999;parked.forEach(function(p){var d=Math.hypot(p.x-player.x,p.y-player.y);if(d<dist){dist=d;nearest=p}});if(nearest&&dist<115){player.car=nearest.kind;player.x=nearest.x;player.y=nearest.y;nearest.used=true;player.inside=true;keys.KeyE=false;touch.enter=false}}}
+ else{
+  var max=car.max*(boost?1.35:1);player.speed+=((acc?max:brake?-100:0)-player.speed)*Math.min(1,dt*(acc||brake?1.8:1.1));
+  player.speed=Math.max(-75,Math.min(max,player.speed));
+  player.a+=(right-left)*car.turn*dt*(.35+Math.abs(player.speed)/car.max);
+  player.x+=Math.sin(player.a)*player.speed*dt;
+  player.y-=Math.cos(player.a)*player.speed*dt;
+  player.x=Math.max(245,Math.min(715,player.x));
+  if(player.y< -400)player.y=800;
+  if(player.y>1000)player.y=-200;
+  if((keys.KeyE||touch.enter)){player.inside=false;player.speed=0;keys.KeyE=false;touch.enter=false}
+  // collision with static props, simplified arcade boundaries
+  if(player.x<260||player.x>700){health-=12*dt;player.speed*=.97}
+  tokens.forEach(function(t){if(!t.got&&Math.hypot(t.x-player.x,t.y-player.y)<31){t.got=true;score+=100;health=Math.min(100,health+2)}});
+  if(elapsed>8&&frame%230===0)spawnPolice();
+  police.forEach(function(p){var dx=player.x-p.x,dy=(player.y-100)-p.y,d=Math.hypot(dx,dy)||1;p.a=Math.atan2(dx,-dy);p.speed+=(Math.min(220,110+elapsed*1.2)-p.speed)*dt*.5;p.x+=dx/d*p.speed*dt*.72;p.y+=dy/d*p.speed*dt*.72;if(d<38){health-=11*dt;player.speed*=.985}});
+ }
+ if(health<=0){health=0;finish()}
+ if(elapsed>30)heat=2;if(elapsed>65)heat=3;if(elapsed>110)heat=4;
+ if(tokens.filter(function(t){return t.got}).length>8){tokens=tokens.filter(function(t){return !t.got});for(var i=0;i<12;i++)tokens.push({x:rand(250,700),y:player.y+rand(-550,550),got:false,phase:rand(0,6)})}
+ score+=Math.max(0,Math.floor(dt*3));updateHud();
+}
+function updateHud(){document.getElementById('score').textContent=String(score).padStart(5,'0');var sec=Math.floor(elapsed);document.getElementById('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');document.getElementById('condition').textContent=Math.ceil(health)+'%';document.getElementById('health').style.width=health+'%';document.getElementById('heat').textContent='★'.repeat(heat)+'☆'.repeat(4-heat)}
+function render(){
+ drawWorld();
+ police.forEach(function(p){var sy=p.y-player.y+420;if(sy>-50&&sy<H+50)drawCar(p.x,sy,p.a,'#d9dce0',0,true)});
+ if(player.inside)drawCar(player.x,420,player.a,cars[player.car].color,player.car,false);
+ else{ctx.fillStyle='#e5c78a';ctx.beginPath();ctx.arc(player.x,420,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#202b30';ctx.fillRect(player.x-4,425,8,10)}
+ // vignette and rain streaks (fixed count)
+ var grd=ctx.createRadialGradient(480,260,100,480,260,550);grd.addColorStop(0,'#00000000');grd.addColorStop(1,'#060a0d66');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#c9d9e022';ctx.lineWidth=1;for(var r=0;r<28;r++){var rx=(r*83+frame*1.8)%W,ry=(r*59+frame*3)%H;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-4,ry+10);ctx.stroke()}
+ if(!player.inside&&running&&!paused){ctx.fillStyle='#fff0c8';ctx.font='bold 15px Arial';ctx.fillText('Подойди к машине и нажми E',330,35)}
+ // touch controls
+ if('ontouchstart' in window){var buttons=[['◀',22,430,'left'],['▶',105,430,'right'],['▲',64,382,'up'],['▼',64,478,'down'],['E',835,448,'enter']];buttons.forEach(function(b){ctx.fillStyle=touch[b[3]]?'#b58a45cc':'#121a20aa';ctx.strokeStyle='#d4bc84';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b[1],b[2],25,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.fillText(b[0],b[1],b[2]+6);ctx.textAlign='left'})}
+}
+function loop(ts){var dt=Math.min(.04,(ts-last)/1000||0);last=ts;update(dt);render();requestAnimationFrame(loop)}
+function begin(){resetWorld();elapsed=0;score=0;health=100;heat=1;running=true;paused=false;document.getElementById('startOverlay').classList.add('hidden');document.getElementById('endOverlay').classList.add('hidden');document.getElementById('pause').textContent='Пауза';updateHud()}
+function finish(){running=false;var best=Math.max(high,score);if(best>high){high=best;localStorage.setItem('pixel_chase_best',String(best))}document.getElementById('endTitle').textContent='Заезд завершён';document.getElementById('endText').textContent='Счёт: '+score+' · Рекорд: '+high;document.getElementById('endOverlay').classList.remove('hidden')}
+function togglePause(){if(!running)return;paused=!paused;document.getElementById('pause').textContent=paused?'Продолжить':'Пауза'}
+window.addEventListener('keydown',function(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();keys[e.code]=true;if(e.code==='KeyP')togglePause()});
+window.addEventListener('keyup',function(e){keys[e.code]=false});
+document.getElementById('start').onclick=begin;document.getElementById('again').onclick=begin;document.getElementById('restart').onclick=begin;document.getElementById('pause').onclick=togglePause;
+var touchBtns=[['left',22,430],['right',105,430],['up',64,382],['down',64,478],['enter',835,448]];
+canvas.addEventListener('pointerdown',function(e){var rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;touchBtns.forEach(function(b){if(Math.hypot(x-b[1],y-b[2])<35)touch[b[0]]=true})});
+window.addEventListener('pointerup',function(){touch={}});
+resetWorld();updateHud();requestAnimationFrame(function(ts){last=ts;loop(ts)});
+})();
+</script>
+</body></html>
