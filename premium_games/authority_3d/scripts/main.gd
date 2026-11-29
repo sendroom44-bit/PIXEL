@@ -17,6 +17,8 @@ var story_stage := 0
 var mission_label: Label
 var owner_position := Vector3(2.0, 0.0, -1.15)
 var owner_visual: Node3D
+var warehouse_root: Node3D
+var warehouse_clue_position := Vector3(0.0, 0.95, -4.2)
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
 
@@ -43,6 +45,7 @@ func _ready() -> void:
 	_build_window_details()
 	_build_office_props()
 	_build_owner()
+	_build_warehouse()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -84,12 +87,16 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	_animate_player(moving)
 	var target := clue_position
+	if story_stage == 4:
+		target = Vector3(0.0, 0.0, 5.15)
+	elif story_stage == 5:
+		target = warehouse_clue_position
 	if story_stage == 1:
 		target = Vector3(-1.02, 1.10, -3.0)
 	elif story_stage >= 2 and story_stage < 4:
 		target = owner_position + Vector3(0, 1.0, 0)
 	var target_distance := player.global_position.distance_to(target)
-	if story_stage < 4 and target_distance < 2.35:
+	if story_stage < 6 and target_distance < 2.35:
 		var action_text := "ОСМОТРЕТЬ ПАПКУ"
 		if story_stage == 1:
 			action_text = "ОТВЕТИТЬ НА ЗВОНОК"
@@ -97,6 +104,10 @@ func _physics_process(delta: float) -> void:
 			action_text = "ПОГОВОРИТЬ С ХОЗЯИНОМ"
 		elif story_stage == 3:
 			action_text = "ПРОДОЛЖИТЬ РАЗГОВОР"
+		elif story_stage == 4:
+			action_text = "ВОЙТИ НА СТАРЫЙ СКЛАД"
+		elif story_stage == 5:
+			action_text = "ОСМОТРЕТЬ ДОКУМЕНТЫ"
 		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
@@ -347,6 +358,27 @@ func _build_owner() -> void:
 	owner_light.omni_range = 2.2
 	owner_visual.add_child(owner_light)
 
+
+func _build_warehouse() -> void:
+	warehouse_root = load("res://scenes/warehouse.tscn").instantiate()
+	warehouse_root.name = "OldWarehouse"
+	warehouse_root.visible = false
+	add_child(warehouse_root)
+
+func _enter_warehouse() -> void:
+	for child in get_children():
+		if child == player or child == warehouse_root or child is WorldEnvironment or child is DirectionalLight3D or child is CanvasLayer:
+			continue
+		if child is Node3D:
+			child.visible = false
+	warehouse_root.visible = true
+	player.global_position = Vector3(0.0, 0.08, 6.4)
+	player.rotation.y = PI
+	camera_pivot.rotation.x = -0.08
+	story_stage = 5
+	mission_label.text = "ЗАДАНИЕ  •  Осмотрите ящики у дальней стены"
+	_show_message("СТАРЫЙ СКЛАД  •  Сырость, машинное масло и гул старых ламп. Среди груза оставили документы.")
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -476,10 +508,22 @@ func _interact() -> void:
 			_show_message("Хозяин кабинета ждёт у окна. Подойдите к нему.")
 	elif story_stage == 3:
 		story_stage = 4
-		mission_label.text = "ЗАДАНИЕ  •  Первая встреча завершена"
-		_show_message("ХОЗЯИН: «На документах указан старый склад. Больше пока ничего не скажу. Там вы поймёте, почему я волнуюсь».")
-	elif story_stage >= 4:
-		_show_message("Первая глава демоверсии завершена. Продолжение — следующая часть расследования.")
+		mission_label.text = "ЗАДАНИЕ  •  Доберитесь до старого склада"
+		_show_message("ХОЗЯИН: «На документах указан старый склад. Там вы поймёте, почему я волнуюсь». Придётся проверить адрес самому.")
+	elif story_stage == 4:
+		if player.global_position.distance_to(Vector3(0.0, 0.0, 5.15)) <= 2.5:
+			_enter_warehouse()
+		else:
+			_show_message("Выход из кабинета находится за спиной. Нужно покинуть здание.")
+	elif story_stage == 5:
+		if player.global_position.distance_to(warehouse_clue_position) <= 2.5:
+			story_stage = 6
+			mission_label.text = "ЗАДАНИЕ  •  Найдена новая зацепка"
+			_show_message("В ящике лежит накладная с пометкой от руки. На обороте — дата и номер машины. Это только начало.")
+		else:
+			_show_message("Документы должны быть среди ящиков у дальней стены.")
+	elif story_stage >= 6:
+		_show_message("Конец текущего фрагмента. Найденная накладная открывает следующую часть расследования.")
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
