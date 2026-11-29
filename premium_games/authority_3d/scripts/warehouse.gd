@@ -19,6 +19,7 @@ func _ready() -> void:
 	_build_windows()
 	_build_pipework()
 	_build_electrics()
+	_build_electrics()
 	_build_storage_racks()
 	_build_cargo_stacks()
 	_build_pallets()
