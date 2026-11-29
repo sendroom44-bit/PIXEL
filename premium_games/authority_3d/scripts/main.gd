@@ -150,6 +150,12 @@ func _physics_process(delta: float) -> void:
 			action_text = "ИЗУЧИТЬ ЖУРНАЛ ВЕСОВОЙ"
 		elif story_stage == 15:
 			action_text = "ОСМОТРЕТЬ СТОЛ ДИСПЕТЧЕРА"
+		elif story_stage == 13:
+			action_text = "ВОЙТИ В ЗДАНИЕ ЭЛЕВАТОРА"
+		elif story_stage == 14:
+			action_text = "ИЗУЧИТЬ ЖУРНАЛ ВЕСОВОЙ"
+		elif story_stage == 15:
+			action_text = "ОСМОТРЕТЬ СТОЛ ДИСПЕТЧЕРА"
 		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
