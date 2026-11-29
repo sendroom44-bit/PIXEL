@@ -49,11 +49,14 @@ jobs:
           test -s "$GITHUB_WORKSPACE/games/static/games/authority_3d/index.html"
           ls -lah "$GITHUB_WORKSPACE/games/static/games/authority_3d"
       - name: Commit generated browser build
+        working-directory: ${{ github.workspace }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase origin/main
           git add games/static/games/authority_3d
           if ! git diff --cached --quiet; then
             git commit -m "Build Authority 3D browser version"
-            git push
+            git push origin HEAD:main
           fi
