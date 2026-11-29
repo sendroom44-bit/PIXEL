@@ -20,6 +20,7 @@ var owner_visual: Node3D
 var warehouse_root: Node3D
 var yard_root: Node3D
 var garage_root: Node3D
+var elevator_root: Node3D
 var warehouse_clue_position := Vector3(0.0, 0.95, -2.0)
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
@@ -50,6 +51,7 @@ func _ready() -> void:
 	_build_warehouse()
 	_build_yard()
 	_build_garage()
+	_build_elevator()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -107,6 +109,12 @@ func _physics_process(delta: float) -> void:
 		target = Vector3(-4.6, 0.0, -7.8)
 	elif story_stage == 12:
 		target = Vector3(6.0, 1.13, -2.8)
+	elif story_stage == 13:
+		target = Vector3(0.0, 0.0, 7.4)
+	elif story_stage == 14:
+		target = Vector3(5.8, 0.95, -3.8)
+	elif story_stage == 15:
+		target = Vector3(-7.2, 1.0, -5.2)
 	if story_stage == 1:
 		target = Vector3(-1.02, 1.10, -3.0)
 	elif story_stage >= 2 and story_stage < 4:
@@ -136,6 +144,12 @@ func _physics_process(delta: float) -> void:
 			action_text = "ВОЙТИ В РЕМОНТНЫЙ БОКС № 6"
 		elif story_stage == 12:
 			action_text = "ИЗУЧИТЬ КОПИЮ ПУТЕВОГО ЛИСТА"
+		elif story_stage == 13:
+			action_text = "ВОЙТИ В ЗДАНИЕ ЭЛЕВАТОРА"
+		elif story_stage == 14:
+			action_text = "ИЗУЧИТЬ ЖУРНАЛ ВЕСОВОЙ"
+		elif story_stage == 15:
+			action_text = "ОСМОТРЕТЬ СТОЛ ДИСПЕТЧЕРА"
 		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
@@ -441,6 +455,23 @@ func _enter_garage() -> void:
 	mission_label.text = "ЗАДАНИЕ  •  Найдите копию путевого листа на верстаке"
 	_show_message("РЕМОНТНЫЙ БОКС № 6  •  Внутри пахнет машинным маслом, мокрой спецовкой и холодным железом. На верстаке оставили бумаги.")
 
+func _build_elevator() -> void:
+	elevator_root = Node3D.new()
+	elevator_root.name = "OldElevatorComplex"
+	elevator_root.set_script(load("res://scripts/elevator.gd"))
+	elevator_root.visible = false
+	add_child(elevator_root)
+
+func _enter_elevator() -> void:
+	garage_root.visible = false
+	elevator_root.visible = true
+	player.global_position = Vector3(0.0, 0.08, 7.2)
+	player.rotation.y = 0.0
+	camera_pivot.rotation.x = -0.08
+	story_stage = 14
+	mission_label.text = "ЗАДАНИЕ  •  Найдите запись о машине А 734 МК в журнале весовой"
+	_show_message("СТАРЫЙ ЭЛЕВАТОР  •  Ноябрь 1996 года. Скрипят транспортёры, за стеной гудит зерносушилка. В журнале должны остаться следы ночной разгрузки.")
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -652,8 +683,27 @@ func _interact() -> void:
 			_show_message("КОПИЯ ПУТЕВОГО ЛИСТА: «ГАЗ-53 А 734 МК — элеватор, корпус 2». В графе ответственного стоит подпись начальника смены: КАРПОВ. На обороте карандашом: «не проводить через общую проходную».")
 		else:
 			_show_message("Копия путевого листа лежит на верстаке у дальней правой стены.")
-	elif story_stage >= 13:
-		_show_message("Глава завершена. Следующая точка — старый элеватор, корпус 2. В документах фигурирует Карпов.");
+	elif story_stage == 13:
+		if player.global_position.distance_to(Vector3(0.0, 0.0, 7.4)) <= 2.8:
+			_enter_elevator()
+		else:
+			_show_message("Сначала нужно добраться до старого элеватора, корпуса 2.")
+	elif story_stage == 14:
+		if player.global_position.distance_to(Vector3(5.8, 0.95, -3.8)) <= 2.7:
+			story_stage = 15
+			mission_label.text = "ЗАДАНИЕ  •  Проверьте стол диспетчера у внутреннего окна"
+			_show_message("ЖУРНАЛ ВЕСОВОЙ: ночью прошли две машины. Запись по ГАЗ-53 А 734 МК исправлена поверх старой строки; вместо массы груза вписано «тара». Подпись — КАРПОВ. Рядом приписка: «акт оставить у диспетчера».")
+		else:
+			_show_message("Журнал весовой лежит на конторке справа от входа, рядом с весами.")
+	elif story_stage == 15:
+		if player.global_position.distance_to(Vector3(-7.2, 1.0, -5.2)) <= 2.7:
+			story_stage = 16
+			mission_label.text = "ГЛАВА 1  •  Следующая зацепка найдена"
+			_show_message("В ящике диспетчера — копия акта и короткая записка: «Ильин груз не принимал. До проверки бумаги держать отдельно». На обороте — адрес конторы перевозчика и дата: 18 ноября 1996 года. История оказывается куда запутаннее обычной недостачи.")
+		else:
+			_show_message("Стол диспетчера стоит у внутреннего окна в дальней левой части конторы.")
+	elif story_stage >= 16:
+		_show_message("ГЛАВА 1 ЗАВЕРШЕНА. Впереди — контора перевозчика и разговор, который объяснит, почему документы переписывали задним числом.");
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
