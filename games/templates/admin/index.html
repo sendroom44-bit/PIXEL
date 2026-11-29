@@ -1,16 +1,54 @@
 {% extends "admin/index.html" %}
-{% load i18n %}
+{% load i18n pixel_admin %}
 {% block content %}
+{% pixel_admin_overview as overview %}
+{% get_pixel_admin_games as pixel_games %}
 <section class="pixel-dashboard">
   <div class="pixel-dashboard-head">
-    <div><span class="pixel-eyebrow">PIXEL / CONTROL CENTER</span><h1>Панель управления</h1><p>Управляйте играми, публикациями и оформлением платформы.</p></div>
-    <a href="/" target="_blank" class="pixel-site-button">Открыть PIXEL ↗</a>
+    <div><span class="pixel-eyebrow">PIXEL / PRIVATE CONTROL SYSTEM</span><h1>Центр управления</h1><p>Все инструменты проекта — в одном месте. Управляйте играми, игроками и публикациями.</p></div>
+    <a href="/" target="_blank" rel="noopener" class="pixel-site-button">Открыть сайт ↗</a>
   </div>
   <div class="pixel-stat-grid">
-    <div class="pixel-stat"><span>Управление играми</span><strong>КАТАЛОГ</strong><small>Настройки доступны в разделе «Игры»</small></div>
-    <div class="pixel-stat"><span>Быстрый доступ</span><strong>ИГРЫ</strong><small>Видимость, доступ, категории, порядок, NEW</small></div>
-    <div class="pixel-stat"><span>Публикации</span><strong>PIXEL</strong><small>Статьи и новости проекта</small></div>
+    <div class="pixel-stat"><span>Всего игр</span><strong>{{ overview.games }}</strong><small>В каталоге и панели управления</small></div>
+    <div class="pixel-stat"><span>Активные игры</span><strong>{{ overview.enabled_games }}</strong><small>Доступны посетителям</small></div>
+    <div class="pixel-stat"><span>Игроки</span><strong>{{ overview.players }}</strong><small>Созданные профили</small></div>
+    <div class="pixel-stat"><span>Premium</span><strong>{{ overview.premium }}</strong><small>Активные статусы</small></div>
   </div>
 </section>
-{{ block.super }}
+
+<section class="pixel-section">
+  <div class="pixel-section-head"><div><h2>🎮 Управление каждой игрой</h2><p>Открой настройки конкретной игры: название, описание, категория, видимость, доступ и метка NEW.</p></div><a class="pixel-action" href="{% url 'admin:games_game_changelist' %}">Полный каталог ↗</a></div>
+  {% if pixel_games %}
+  <div class="pixel-game-grid">
+    {% for game in pixel_games %}
+    <article class="pixel-game-card">
+      <a class="pixel-game-title" href="{% url 'admin:games_game_change' game.pk %}">{{ game.name }}</a>
+      <span class="pixel-game-slug">/{{ game.slug }}/</span>
+      <div class="pixel-game-meta">
+        <span class="pixel-pill {% if game.is_visible %}on{% else %}off{% endif %}">{% if game.is_visible %}● В каталоге{% else %}○ Скрыта{% endif %}</span>
+        <span class="pixel-pill {% if game.is_enabled %}on{% else %}off{% endif %}">{% if game.is_enabled %}● Доступна{% else %}○ Отключена{% endif %}</span>
+        {% if game.is_new %}<span class="pixel-pill">✦ NEW</span>{% endif %}
+      </div>
+      <a class="pixel-game-edit" href="{% url 'admin:games_game_change' game.pk %}">Настроить игру →</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<div class="pixel-empty">Пока нет добавленных игр.</div>{% endif %}
+</section>
+
+<section class="pixel-section">
+  <div class="pixel-section-head"><div><h2>⌘ Разделы панели</h2><p>Быстрый переход ко всем зарегистрированным инструментам.</p></div></div>
+  <div class="pixel-admin-grid">
+    {% for app in app_list %}
+    <section class="pixel-admin-card">
+      <h3>{{ app.name }}</h3>
+      <div class="pixel-admin-links">
+        {% for model in app.models %}
+          {% if model.admin_url %}<a href="{{ model.admin_url }}"><span>{{ model.name }}</span><small>Открыть →</small></a>{% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}
