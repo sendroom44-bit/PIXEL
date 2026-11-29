@@ -38,8 +38,10 @@ var mat_metal: StandardMaterial3D
 var mat_paper: StandardMaterial3D
 var mat_suit: StandardMaterial3D
 var mat_leather: StandardMaterial3D
+var shared_surface_noise: NoiseTexture2D
 
 func _ready() -> void:
+	_setup_controls()
 	_create_materials()
 	_build_environment()
 	_build_room()
@@ -56,6 +58,27 @@ func _ready() -> void:
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_show_message("НОЯБРЬ 1996  •  Кабинет на окраине города")
+
+func _setup_controls() -> void:
+	_bind_key("move_forward", KEY_W)
+	_bind_key("move_forward", KEY_UP)
+	_bind_key("move_back", KEY_S)
+	_bind_key("move_back", KEY_DOWN)
+	_bind_key("move_left", KEY_A)
+	_bind_key("move_left", KEY_LEFT)
+	_bind_key("move_right", KEY_D)
+	_bind_key("move_right", KEY_RIGHT)
+	_bind_key("run", KEY_SHIFT)
+
+func _bind_key(action_name: StringName, key_code: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for existing in InputMap.action_get_events(action_name):
+		if existing is InputEventKey and existing.physical_keycode == key_code:
+			return
+	var key_event := InputEventKey.new()
+	key_event.physical_keycode = key_code
+	InputMap.action_add_event(action_name, key_event)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -158,9 +181,18 @@ func _physics_process(delta: float) -> void:
 			action_text = "ОСМОТРЕТЬ СТОЛ ДИСПЕТЧЕРА"
 		hint_label.text = "E  •  " + action_text
 	else:
-		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
+		hint_label.text = "WASD / СТРЕЛКИ  движение     SHIFT  бег     V  камера     E  действие"
 
 func _create_materials() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 24.0
+	noise.fractal_octaves = 2
+	shared_surface_noise = NoiseTexture2D.new()
+	shared_surface_noise.noise = noise
+	shared_surface_noise.width = 128
+	shared_surface_noise.height = 128
+	shared_surface_noise.seamless = true
 	mat_wall = _textured_material(Color(0.43, 0.40, 0.34), 0.94, 0.075, 18.0)
 	mat_wood = _textured_material(Color(0.34, 0.19, 0.105), 0.48, 0.12, 7.0)
 	mat_dark_wood = _textured_material(Color(0.16, 0.095, 0.055), 0.55, 0.09, 9.0)
@@ -175,18 +207,10 @@ func _textured_material(color: Color, roughness: float, strength: float, frequen
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
-	if strength > 0.0:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		noise.frequency = frequency
-		noise.fractal_octaves = 3
-		var texture := NoiseTexture2D.new()
-		texture.noise = noise
-		texture.width = 256
-		texture.height = 256
-		texture.seamless = true
-		material.albedo_texture = texture
-		material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	if strength > 0.0 and shared_surface_noise != null:
+		material.albedo_texture = shared_surface_noise
+		var detail_scale := clampf(frequency / 18.0, 0.55, 2.2)
+		material.uv1_scale = Vector3(detail_scale, detail_scale, 1.0)
 	return material
 
 func _solid_material(color: Color, roughness: float, metallic: float, emission: float) -> StandardMaterial3D:
@@ -225,7 +249,8 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-38, -28, 0)
 	sun.light_color = Color(0.72, 0.78, 0.91)
 	sun.light_energy = 0.34
-	sun.shadow_enabled = true
+	# Shadow maps are disabled for stable frame times on older integrated GPUs.
+	sun.shadow_enabled = false
 	sun.directional_shadow_max_distance = 28.0
 	add_child(sun)
 
@@ -577,7 +602,7 @@ func _build_interface() -> void:
 	mode_label.add_theme_font_size_override("font_size", 15)
 	labels.add_child(mode_label)
 	hint_label = Label.new()
-	hint_label.text = "WASD  движение     SHIFT  бег     V  камера"
+	hint_label.text = "WASD / СТРЕЛКИ  движение     SHIFT  бег     V  камера"
 	hint_label.add_theme_color_override("font_color", Color(0.78, 0.78, 0.76))
 	hint_label.add_theme_font_size_override("font_size", 12)
 	labels.add_child(hint_label)
