@@ -3,25 +3,44 @@ extends Node3D
 const WALK_SPEED := 4.2
 const RUN_SPEED := 6.8
 const MOUSE_SENSITIVITY := 0.0022
+const ROOM_HALF := 6.0
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
 var pitch := -0.12
 var first_person := false
-var clue_position := Vector3(0.0, 0.9, -2.1)
+var clue_position := Vector3(0.0, 0.96, -2.05)
 var clue_found := false
+var walk_clock := 0.0
+var player_parts: Array[Node3D] = []
 
 var hint_label: Label
 var mode_label: Label
 var message_label: Label
 
+var mat_wall: StandardMaterial3D
+var mat_wood: StandardMaterial3D
+var mat_floor: StandardMaterial3D
+var mat_dark_wood: StandardMaterial3D
+var mat_brass: StandardMaterial3D
+var mat_metal: StandardMaterial3D
+var mat_paper: StandardMaterial3D
+var mat_suit: StandardMaterial3D
+var mat_leather: StandardMaterial3D
+
 func _ready() -> void:
+	_create_materials()
 	_build_environment()
+	_build_room()
+	_build_desk()
+	_build_cabinet()
+	_build_window_details()
+	_build_office_props()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_show_message("Ноябрь 1996 года. Кабинет на окраине города.")
+	_show_message("НОЯБРЬ 1996  •  Кабинет на окраине города")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -43,10 +62,12 @@ func _physics_process(delta: float) -> void:
 		return
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (player.transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+	var moving := direction.length() > 0.05
 	var speed := RUN_SPEED if Input.is_action_pressed("run") else WALK_SPEED
-	if direction:
+	if moving:
 		player.velocity.x = direction.x * speed
 		player.velocity.z = direction.z * speed
+		walk_clock += delta * (10.0 if speed == RUN_SPEED else 7.0)
 	else:
 		player.velocity.x = move_toward(player.velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		player.velocity.z = move_toward(player.velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
@@ -55,10 +76,51 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = -0.1
 	player.move_and_slide()
-	if not clue_found and player.global_position.distance_to(clue_position) < 2.2:
-		hint_label.text = "E — осмотреть папку на столе"
+	_animate_player(moving)
+	if not clue_found and player.global_position.distance_to(clue_position) < 2.25:
+		hint_label.text = "E  •  ОСМОТРЕТЬ ПАПКУ НА СТОЛЕ"
 	else:
-		hint_label.text = "WASD — движение   Shift — бег   V — камера   Esc — курсор"
+		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  осмотр"
+
+func _create_materials() -> void:
+	mat_wall = _textured_material(Color(0.43, 0.40, 0.34), 0.94, 0.075, 18.0)
+	mat_wood = _textured_material(Color(0.34, 0.19, 0.105), 0.48, 0.12, 7.0)
+	mat_dark_wood = _textured_material(Color(0.16, 0.095, 0.055), 0.55, 0.09, 9.0)
+	mat_floor = _textured_material(Color(0.22, 0.16, 0.11), 0.68, 0.11, 12.0)
+	mat_brass = _solid_material(Color(0.48, 0.34, 0.15), 0.3, 0.0, 0.0)
+	mat_metal = _textured_material(Color(0.31, 0.32, 0.30), 0.34, 0.045, 24.0)
+	mat_paper = _textured_material(Color(0.72, 0.67, 0.55), 0.95, 0.035, 34.0)
+	mat_suit = _textured_material(Color(0.105, 0.12, 0.14), 0.9, 0.035, 48.0)
+	mat_leather = _textured_material(Color(0.12, 0.075, 0.045), 0.35, 0.025, 32.0)
+
+func _textured_material(color: Color, roughness: float, strength: float, frequency: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	if strength > 0.0:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		noise.frequency = frequency
+		noise.fractal_octaves = 3
+		var texture := NoiseTexture2D.new()
+		texture.noise = noise
+		texture.width = 256
+		texture.height = 256
+		texture.seamless = true
+		material.albedo_texture = texture
+		material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	return material
+
+func _solid_material(color: Color, roughness: float, metallic: float, emission: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	if emission > 0.0:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = emission
+	return material
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -66,81 +128,211 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.055, 0.075, 0.105)
-	sky_mat.sky_horizon_color = Color(0.24, 0.22, 0.19)
+	sky_mat.sky_top_color = Color(0.025, 0.04, 0.075)
+	sky_mat.sky_horizon_color = Color(0.20, 0.19, 0.17)
+	sky_mat.ground_bottom_color = Color(0.055, 0.06, 0.065)
+	sky_mat.ground_horizon_color = Color(0.16, 0.15, 0.14)
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.48, 0.48, 0.52)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.48, 0.49, 0.53)
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.92
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.light_energy = 0.45
+	sun.rotation_degrees = Vector3(-38, -28, 0)
+	sun.light_color = Color(0.72, 0.78, 0.91)
+	sun.light_energy = 0.34
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 28.0
 	add_child(sun)
 
-	_box("Floor", Vector3(0, -0.15, 0), Vector3(12, 0.3, 12), Color(0.19, 0.18, 0.16))
-	_box("BackWall", Vector3(0, 2, -5.9), Vector3(12, 4, 0.25), Color(0.31, 0.29, 0.25))
-	_box("LeftWall", Vector3(-5.9, 2, 0), Vector3(0.25, 4, 12), Color(0.27, 0.26, 0.23))
-	_box("RightWall", Vector3(5.9, 2, 0), Vector3(0.25, 4, 12), Color(0.27, 0.26, 0.23))
-	_box("Ceiling", Vector3(0, 4.1, 0), Vector3(12, 0.2, 12), Color(0.15, 0.15, 0.14))
+func _build_room() -> void:
+	_static_box("FloorBase", Vector3(0, -0.16, 0), Vector3(12, 0.32, 12), mat_floor)
+	_static_box("BackWall", Vector3(0, 2.0, -5.92), Vector3(12, 4.0, 0.22), mat_wall)
+	_static_box("LeftWall", Vector3(-5.92, 2.0, 0), Vector3(0.22, 4.0, 12), mat_wall)
+	_static_box("RightWall", Vector3(5.92, 2.0, 0), Vector3(0.22, 4.0, 12), mat_wall)
+	_static_box("Ceiling", Vector3(0, 4.12, 0), Vector3(12, 0.18, 12), _solid_material(Color(0.20, 0.19, 0.17), 0.98, 0.0, 0.0))
+	# Dark skirting boards and a worn parquet floor laid in individual boards.
+	for x in range(-5, 6):
+		for z in range(-5, 6):
+			var board_mat := mat_floor if (x + z) % 3 != 0 else mat_dark_wood
+			_mesh_box("ParquetBoard", Vector3(float(x) + 0.5, 0.012, float(z) + 0.5), Vector3(0.98, 0.035, 0.98), board_mat, self)
+	for x in [-5.78, 5.78]:
+		_static_box("Skirting", Vector3(x, 0.13, 0), Vector3(0.06, 0.24, 11.6), mat_dark_wood)
+	_static_box("BackSkirting", Vector3(0, 0.13, -5.78), Vector3(11.6, 0.24, 0.06), mat_dark_wood)
+	# Aged plaster moulding around the ceiling.
+	_static_box("CrownBack", Vector3(0, 3.88, -5.77), Vector3(11.6, 0.12, 0.08), mat_dark_wood)
+	_static_box("CrownLeft", Vector3(-5.77, 3.88, 0), Vector3(0.08, 0.12, 11.6), mat_dark_wood)
+	_static_box("CrownRight", Vector3(5.77, 3.88, 0), Vector3(0.08, 0.12, 11.6), mat_dark_wood)
 
-	# Desk and period-appropriate office props.
-	_box("DeskTop", Vector3(0, 0.85, -2.8), Vector3(2.7, 0.14, 1.15), Color(0.24, 0.13, 0.075))
-	for x in [-1.15, 1.15]:
-		for z in [-3.2, -2.4]:
-			_box("DeskLeg", Vector3(x, 0.4, z), Vector3(0.12, 0.8, 0.12), Color(0.12, 0.09, 0.07))
-	_box("Folder", clue_position, Vector3(0.55, 0.08, 0.38), Color(0.42, 0.12, 0.08))
-	_box("FolderPaper", Vector3(0, 0.96, -2.1), Vector3(0.42, 0.015, 0.28), Color(0.72, 0.67, 0.54))
-	_box("Cabinet", Vector3(-4.7, 1.0, -3.8), Vector3(1.0, 2.0, 0.7), Color(0.20, 0.18, 0.15))
-	_box("Window", Vector3(0, 2.45, -5.72), Vector3(2.8, 1.5, 0.04), Color(0.10, 0.16, 0.20))
-	_box("WindowFrameV", Vector3(0, 2.45, -5.66), Vector3(0.06, 1.55, 0.08), Color(0.12, 0.11, 0.10))
-	_box("WindowFrameH", Vector3(0, 2.45, -5.66), Vector3(2.85, 0.06, 0.08), Color(0.12, 0.11, 0.10))
-	_box("Radiator", Vector3(0, 0.45, -5.55), Vector3(2.3, 0.65, 0.25), Color(0.52, 0.50, 0.44))
-	_box("CeilingLamp", Vector3(0, 3.95, 0), Vector3(1.1, 0.08, 0.35), Color(0.72, 0.65, 0.43))
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0, 3.55, 0)
-	lamp.light_color = Color(1.0, 0.78, 0.52)
-	lamp.light_energy = 1.1
-	lamp.omni_range = 8.0
-	add_child(lamp)
+func _build_desk() -> void:
+	var desk := Node3D.new()
+	desk.name = "ExecutiveDesk"
+	desk.position = Vector3(0, 0, -2.75)
+	add_child(desk)
+	_mesh_box("DeskTop", Vector3(0, 0.91, 0), Vector3(2.85, 0.16, 1.25), mat_wood, desk)
+	_mesh_box("DeskEdge", Vector3(0, 0.82, 0), Vector3(2.9, 0.07, 1.29), mat_dark_wood, desk)
+	for x in [-1.23, 1.23]:
+		for z in [-0.48, 0.48]:
+			_mesh_box("DeskLeg", Vector3(x, 0.42, z), Vector3(0.14, 0.78, 0.14), mat_dark_wood, desk)
+	# Drawer pedestals, fronts, brass pulls and keyholes.
+	for x in [-0.92, 0.92]:
+		_mesh_box("DrawerBlock", Vector3(x, 0.53, 0), Vector3(0.48, 0.53, 0.88), mat_dark_wood, desk)
+		for y in [0.38, 0.62]:
+			_mesh_box("DrawerFront", Vector3(x, y, 0.455), Vector3(0.43, 0.19, 0.035), mat_wood, desk)
+			_mesh_box("DrawerPull", Vector3(x, y, 0.49), Vector3(0.12, 0.025, 0.035), mat_brass, desk)
+	# Leather writing pad.
+	_mesh_box("WritingPad", Vector3(-0.12, 1.005, 0.03), Vector3(1.18, 0.025, 0.72), mat_leather, desk)
+	# Folder and loose, slightly offset papers.
+	_mesh_box("CaseFolder", Vector3(0.30, 1.045, -0.24), Vector3(0.60, 0.07, 0.43), _solid_material(Color(0.34, 0.075, 0.055), 0.72, 0.0, 0.0), desk)
+	_mesh_box("FolderLabel", Vector3(0.30, 1.083, -0.24), Vector3(0.20, 0.008, 0.07), mat_paper, desk)
+	for i in range(3):
+		_mesh_box("LoosePaper", Vector3(-0.62 + i * 0.035, 1.035 + i * 0.006, -0.12 + i * 0.04), Vector3(0.42, 0.012, 0.29), mat_paper, desk)
+	# Heavy glass ashtray (decorative, no interaction).
+	_mesh_cylinder("GlassPaperweight", Vector3(0.98, 1.045, 0.34), 0.105, 0.045, _solid_material(Color(0.35, 0.42, 0.40, 0.82), 0.12, 0.05, 0.0), desk)
+	# Old office telephone.
+	_mesh_box("TelephoneBase", Vector3(-1.02, 1.10, -0.25), Vector3(0.38, 0.12, 0.30), _solid_material(Color(0.075, 0.075, 0.07), 0.42, 0.0, 0.0), desk)
+	_mesh_box("PhoneDial", Vector3(-1.02, 1.17, -0.25), Vector3(0.23, 0.018, 0.20), mat_metal, desk)
+	_mesh_cylinder("PhoneDialRing", Vector3(-1.02, 1.185, -0.25), 0.082, 0.012, mat_brass, desk)
+	_mesh_box("PhoneHandset", Vector3(-1.02, 1.23, -0.25), Vector3(0.38, 0.055, 0.07), _solid_material(Color(0.055, 0.055, 0.052), 0.4, 0.0, 0.0), desk)
+	# Desk lamp with articulated-looking stem and warm shade.
+	_mesh_cylinder("LampFoot", Vector3(1.08, 1.06, -0.35), 0.16, 0.035, mat_brass, desk)
+	_mesh_cylinder("LampStem", Vector3(1.08, 1.28, -0.35), 0.025, 0.42, mat_metal, desk)
+	_mesh_cylinder("LampShade", Vector3(1.08, 1.50, -0.35), 0.17, 0.13, _solid_material(Color(0.30, 0.27, 0.20), 0.5, 0.25, 0.0), desk)
+	var desk_light := OmniLight3D.new()
+	desk_light.position = Vector3(1.08, 1.45, -0.35)
+	desk_light.light_color = Color(1.0, 0.72, 0.42)
+	desk_light.light_energy = 0.75
+	desk_light.omni_range = 3.6
+	desk.add_child(desk_light)
+
+func _build_cabinet() -> void:
+	var cabinet := Node3D.new()
+	cabinet.name = "FilingCabinet"
+	cabinet.position = Vector3(-4.55, 0, -3.55)
+	add_child(cabinet)
+	_static_box_local("CabinetBody", Vector3(0, 1.05, 0), Vector3(1.25, 2.1, 0.72), mat_metal, cabinet)
+	for y in [0.34, 0.82, 1.30, 1.78]:
+		_mesh_box("CabinetDrawer", Vector3(0, y, 0.37), Vector3(1.17, 0.43, 0.045), _solid_material(Color(0.36, 0.37, 0.35), 0.46, 0.3, 0.0), cabinet)
+		_mesh_box("DrawerHandle", Vector3(0, y, 0.415), Vector3(0.22, 0.035, 0.045), mat_brass, cabinet)
+		_mesh_box("LabelHolder", Vector3(-0.34, y, 0.415), Vector3(0.22, 0.10, 0.018), mat_dark_wood, cabinet)
+	_mesh_box("CabinetTop", Vector3(0, 2.13, 0), Vector3(1.34, 0.08, 0.80), mat_metal, cabinet)
+	# Open shelving unit on the opposite side, with individual old folders.
+	var shelf := Node3D.new()
+	shelf.position = Vector3(4.75, 0, -3.8)
+	add_child(shelf)
+	_mesh_box("ShelfBack", Vector3(0, 1.45, 0), Vector3(1.45, 2.9, 0.12), mat_dark_wood, shelf)
+	for y in [0.08, 0.78, 1.48, 2.18, 2.88]:
+		_mesh_box("ShelfBoard", Vector3(0, y, 0.0), Vector3(1.5, 0.08, 0.62), mat_wood, shelf)
+	for row in range(4):
+		for i in range(5):
+			var h := 0.42 + float((i + row) % 3) * 0.08
+			var folder_mat := _solid_material([Color(0.28,0.16,0.10), Color(0.20,0.23,0.22), Color(0.36,0.22,0.13)][(i + row) % 3], 0.9, 0.0, 0.0)
+			_mesh_box("ArchiveFolder", Vector3(-0.53 + i * 0.25, 0.38 + row * 0.70 + h * 0.5, 0.12), Vector3(0.21, h, 0.36), folder_mat, shelf)
+
+func _build_window_details() -> void:
+	# Window recess, frame, panes and thick curtains.
+	_static_box("WindowGlass", Vector3(0, 2.55, -5.77), Vector3(3.25, 1.75, 0.035), _solid_material(Color(0.075, 0.12, 0.17), 0.16, 0.12, 0.12))
+	for x in [-1.68, 0.0, 1.68]:
+		_static_box("WindowVerticalFrame", Vector3(x, 2.55, -5.68), Vector3(0.075, 1.92, 0.12), mat_dark_wood)
+	for y in [1.62, 2.55, 3.48]:
+		_static_box("WindowHorizontalFrame", Vector3(0, y, -5.68), Vector3(3.42, 0.075, 0.12), mat_dark_wood)
+	_static_box("WindowSill", Vector3(0, 1.57, -5.52), Vector3(3.65, 0.12, 0.38), mat_wood)
+	_static_box("CurtainRod", Vector3(0, 3.65, -5.48), Vector3(4.1, 0.055, 0.055), mat_brass)
+	for x in [-1.88, 1.88]:
+		_static_box("Curtain", Vector3(x, 2.58, -5.45), Vector3(0.48, 2.05, 0.20), _textured_material(Color(0.22, 0.18, 0.16), 0.96, 0.06, 26.0))
+	# City silhouettes outside the glass, intentionally soft and distant.
+	for i in range(7):
+		var bx := -3.0 + i * 0.95
+		var bh := 0.55 + float((i * 7) % 5) * 0.19
+		_mesh_box("DistantBuilding", Vector3(bx, 1.0 + bh * 0.5, -6.8), Vector3(0.78, bh, 0.35), _solid_material(Color(0.09, 0.12, 0.15), 1.0, 0.0, 0.0), self)
+	# Old cast-iron radiator with separate ribs and exposed pipes.
+	_static_box("RadiatorHeader", Vector3(0, 0.62, -5.48), Vector3(2.25, 0.11, 0.32), mat_metal)
+	_static_box("RadiatorFooter", Vector3(0, 0.23, -5.48), Vector3(2.25, 0.11, 0.32), mat_metal)
+	for i in range(13):
+		var x := -1.02 + i * 0.17
+		_mesh_box("RadiatorRib", Vector3(x, 0.43, -5.48), Vector3(0.105, 0.39, 0.28), mat_metal, self)
+	_static_box("RadiatorPipe", Vector3(1.25, 0.34, -5.38), Vector3(0.07, 0.66, 0.07), mat_brass)
+	_static_box("RadiatorValve", Vector3(1.25, 0.70, -5.38), Vector3(0.22, 0.055, 0.055), mat_brass)
+
+func _build_office_props() -> void:
+	# Ceiling light fixture, warm pool of light.
+	_mesh_box("CeilingFixture", Vector3(0, 3.98, 0), Vector3(1.45, 0.10, 0.48), _solid_material(Color(0.52, 0.48, 0.38), 0.42, 0.1, 0.35), self)
+	var ceiling_light := OmniLight3D.new()
+	ceiling_light.position = Vector3(0, 3.60, 0)
+	ceiling_light.light_color = Color(1.0, 0.78, 0.57)
+	ceiling_light.light_energy = 0.82
+	ceiling_light.omni_range = 9.0
+	add_child(ceiling_light)
+	# Wall clock.
+	_mesh_cylinder("ClockBody", Vector3(4.95, 3.15, -5.72), 0.34, 0.10, mat_dark_wood, self, Vector3(PI / 2, 0, 0))
+	_mesh_cylinder("ClockFace", Vector3(4.95, 3.15, -5.65), 0.285, 0.025, mat_paper, self, Vector3(PI / 2, 0, 0))
+	_mesh_box("ClockHandVertical", Vector3(4.95, 3.25, -5.62), Vector3(0.018, 0.19, 0.012), mat_dark_wood, self)
+	_mesh_box("ClockHandHorizontal", Vector3(5.04, 3.15, -5.62), Vector3(0.18, 0.018, 0.012), mat_dark_wood, self)
+	# A battered radiator-side waste bin and a coat stand.
+	_mesh_cylinder("WasteBin", Vector3(-4.75, 0.30, 1.5), 0.25, 0.52, mat_metal, self)
+	_mesh_cylinder("CoatStandBase", Vector3(4.8, 0.08, 1.8), 0.25, 0.12, mat_dark_wood, self)
+	_mesh_cylinder("CoatStandPole", Vector3(4.8, 1.0, 1.8), 0.045, 1.8, mat_dark_wood, self)
+	for angle in [0.0, 2.1, 4.2]:
+		var arm := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.025
+		mesh.bottom_radius = 0.025
+		mesh.height = 0.48
+		arm.mesh = mesh
+		arm.position = Vector3(4.8, 1.78, 1.8) + Vector3(cos(angle), 0, sin(angle)) * 0.19
+		arm.rotation.z = -0.65
+		arm.material_override = mat_dark_wood
+		add_child(arm)
+	# Wall-mounted framed city map (abstract, no real map labels).
+	_static_box("MapFrame", Vector3(-5.72, 2.55, 0.0), Vector3(0.07, 1.45, 2.0), mat_dark_wood)
+	_static_box("MapPaper", Vector3(-5.665, 2.55, 0.0), Vector3(0.025, 1.28, 1.82), mat_paper)
+	for i in range(5):
+		_mesh_box("MapRoad", Vector3(-5.64, 2.15 + i * 0.18, -0.45 + i * 0.17), Vector3(0.018, 0.018, 1.35), _solid_material(Color(0.48, 0.43, 0.34), 1.0, 0.0, 0.0), self)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.position = Vector3(0, 0.05, 2.4)
 	add_child(player)
-
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.34
-	capsule.height = 1.75
+	capsule.radius = 0.31
+	capsule.height = 1.78
 	collision.shape = capsule
-	collision.position.y = 0.88
+	collision.position.y = 0.89
 	player.add_child(collision)
 
-	var body := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.34
-	body_mesh.height = 1.75
-	body.mesh = body_mesh
-	body.position.y = 0.88
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.12, 0.14, 0.17)
-	body_mat.roughness = 0.88
-	body.material_override = body_mat
-	player.add_child(body)
-
+	var visual := Node3D.new()
+	visual.name = "CharacterModel"
+	player.add_child(visual)
+	var skin := _solid_material(Color(0.66, 0.49, 0.37), 0.92, 0.0, 0.0)
+	var shirt := _solid_material(Color(0.66, 0.64, 0.58), 0.88, 0.0, 0.0)
+	var tie := _solid_material(Color(0.30, 0.055, 0.045), 0.62, 0.0, 0.0)
+	var trousers := _solid_material(Color(0.075, 0.085, 0.095), 0.92, 0.0, 0.0)
+	var shoes := _solid_material(Color(0.045, 0.038, 0.032), 0.28, 0.0, 0.0)
+	_mesh_capsule("SuitTorso", Vector3(0, 1.12, 0), 0.34, 0.78, mat_suit, visual)
+	_mesh_sphere("Head", Vector3(0, 1.78, 0), Vector3(0.22, 0.27, 0.22), skin, visual)
+	_mesh_sphere("Hair", Vector3(0, 1.96, -0.025), Vector3(0.225, 0.13, 0.23), _solid_material(Color(0.10,0.075,0.06), 0.95, 0.0, 0.0), visual)
+	_mesh_box("ShirtFront", Vector3(0, 1.45, 0.285), Vector3(0.20, 0.48, 0.035), shirt, visual)
+	_mesh_box("Tie", Vector3(0, 1.43, 0.31), Vector3(0.055, 0.36, 0.025), tie, visual)
+	for side in [-1.0, 1.0]:
+		_mesh_capsule("Arm", Vector3(side * 0.39, 1.13, 0), 0.105, 0.66, mat_suit, visual, Vector3(0, 0, side * -0.10))
+		_mesh_sphere("Hand", Vector3(side * 0.40, 0.76, 0.015), Vector3(0.095, 0.12, 0.09), skin, visual)
+		_mesh_capsule("Leg", Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, trousers, visual)
+		_mesh_box("Shoe", Vector3(side * 0.16, 0.12, 0.09), Vector3(0.23, 0.16, 0.38), shoes, visual)
+	# Camera rig: third person by default, with first-person toggle.
 	camera_pivot = Node3D.new()
-	camera_pivot.position.y = 1.55
+	camera_pivot.position.y = 1.62
 	player.add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 74.0
+	camera.fov = 72.0
 	camera_pivot.add_child(camera)
 	_apply_camera_mode()
 
@@ -149,21 +341,36 @@ func _build_interface() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22, 20)
-	panel.custom_minimum_size = Vector2(390, 76)
+	panel.custom_minimum_size = Vector2(470, 82)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.04, 0.045, 0.88)
+	style.border_color = Color(0.47, 0.34, 0.18, 0.8)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 9
+	style.content_margin_bottom = 9
+	panel.add_theme_stylebox_override("panel", style)
 	layer.add_child(panel)
 	var labels := VBoxContainer.new()
 	panel.add_child(labels)
 	mode_label = Label.new()
 	mode_label.text = "PIXEL  /  КРИМИНАЛЬНЫЙ АВТОРИТЕТ"
+	mode_label.add_theme_color_override("font_color", Color(0.88, 0.78, 0.59))
+	mode_label.add_theme_font_size_override("font_size", 15)
 	labels.add_child(mode_label)
 	hint_label = Label.new()
-	hint_label.text = "WASD — движение   Shift — бег   V — камера"
+	hint_label.text = "WASD  движение     SHIFT  бег     V  камера"
+	hint_label.add_theme_color_override("font_color", Color(0.78, 0.78, 0.76))
+	hint_label.add_theme_font_size_override("font_size", 12)
 	labels.add_child(hint_label)
 	message_label = Label.new()
 	message_label.position = Vector2(0, 610)
 	message_label.size = Vector2(1280, 50)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message_label.add_theme_font_size_override("font_size", 22)
+	message_label.add_theme_color_override("font_color", Color(0.93, 0.85, 0.68))
+	message_label.add_theme_font_size_override("font_size", 21)
 	layer.add_child(message_label)
 
 func _toggle_camera() -> void:
@@ -175,43 +382,131 @@ func _apply_camera_mode() -> void:
 		camera.position = Vector3(0, 0.02, 0.08)
 		camera.rotation = Vector3.ZERO
 		camera.fov = 82.0
-		mode_label.text = "КАМЕРА: ПЕРВОЕ ЛИЦО  |  V — сменить"
+		mode_label.text = "КАМЕРА: ПЕРВОЕ ЛИЦО  |  V — СМЕНИТЬ"
 	else:
-		camera.position = Vector3(0, 0.35, 4.0)
+		camera.position = Vector3(0, 0.32, 4.15)
 		camera.rotation = Vector3(-0.10, 0, 0)
 		camera.fov = 72.0
-		mode_label.text = "КАМЕРА: ТРЕТЬЕ ЛИЦО  |  V — сменить"
+		mode_label.text = "КАМЕРА: ТРЕТЬЕ ЛИЦО  |  V — СМЕНИТЬ"
 
 func _interact() -> void:
 	if clue_found:
 		_show_message("Папка уже осмотрена. Внутри — первое зацепка расследования.")
 		return
-	if player.global_position.distance_to(clue_position) <= 2.2:
+	if player.global_position.distance_to(clue_position) <= 2.25:
 		clue_found = true
 		_show_message("Вы осмотрели папку. Новая цель: поговорить с хозяином кабинета.")
 	else:
-		_show_message("Здесь пока нечего осматривать.")
+		_show_message("Подойдите к письменному столу.")
+
+func _animate_player(moving: bool) -> void:
+	if player_parts.is_empty():
+		return
+	var swing := sin(walk_clock) * (0.34 if moving else 0.0)
+	for i in range(player_parts.size()):
+		var part := player_parts[i]
+		if part.name == "LeftLeg":
+			part.rotation.x = swing
+		elif part.name == "RightLeg":
+			part.rotation.x = -swing
+		elif part.name == "LeftArm":
+			part.rotation.x = -swing * 0.65
+		elif part.name == "RightArm":
+			part.rotation.x = swing * 0.65
 
 func _show_message(text: String) -> void:
 	if message_label:
 		message_label.text = text
 
-func _box(object_name: String, pos: Vector3, dimensions: Vector3, color: Color) -> void:
+func _mesh_box(object_name: String, pos: Vector3, dimensions: Vector3, material: Material, parent: Node) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = object_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _static_box(object_name: String, pos: Vector3, dimensions: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = object_name
 	body.position = pos
 	add_child(body)
-	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.82
-	mesh_instance.material_override = material
-	body.add_child(mesh_instance)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh.mesh = box
+	mesh.material_override = material
+	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = dimensions
 	collision.shape = shape
 	body.add_child(collision)
+	return body
+
+func _static_box_local(object_name: String, pos: Vector3, dimensions: Vector3, material: Material, parent: Node3D) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = object_name
+	body.position = pos
+	parent.add_child(body)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh.mesh = box
+	mesh.material_override = material
+	body.add_child(mesh)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	return body
+
+func _mesh_cylinder(object_name: String, pos: Vector3, radius: float, height: float, material: Material, parent: Node, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = object_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 24
+	instance.mesh = mesh
+	instance.position = pos
+	instance.rotation = rotation
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _mesh_sphere(object_name: String, pos: Vector3, scale: Vector3, material: Material, parent: Node) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = object_name
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	instance.mesh = mesh
+	instance.position = pos
+	instance.scale = scale * 2.0
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _mesh_capsule(object_name: String, pos: Vector3, radius: float, height: float, material: Material, parent: Node, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = object_name
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 16
+	instance.mesh = mesh
+	instance.position = pos
+	instance.rotation = rotation
+	instance.material_override = material
+	parent.add_child(instance)
+	if object_name == "LeftLeg" or object_name == "RightLeg" or object_name == "LeftArm" or object_name == "RightArm":
+		player_parts.append(instance)
+	return instance
