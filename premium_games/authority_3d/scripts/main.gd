@@ -378,6 +378,7 @@ func _build_owner() -> void:
 		_mesh_sphere("OwnerHand", Vector3(side * 0.40, 0.76, 0.02), Vector3(0.09, 0.11, 0.085), skin, owner_visual)
 		_mesh_capsule("OwnerLeg", Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, mat_suit, owner_visual)
 		_mesh_box("OwnerShoe", Vector3(side * 0.16, 0.12, 0.09), Vector3(0.23, 0.16, 0.38), mat_dark_wood, owner_visual)
+	_add_character_finish(owner_visual, skin, shirt, jacket, tie, mat_suit, mat_dark_wood)
 	# A small desk-side lamp gives the NPC a readable silhouette.
 	var owner_light := OmniLight3D.new()
 	owner_light.position = Vector3(-0.55, 2.25, 0.15)
@@ -473,6 +474,7 @@ func _build_player() -> void:
 		var leg_name := "LeftLeg" if side < 0.0 else "RightLeg"
 		_mesh_capsule(leg_name, Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, trousers, visual)
 		_mesh_box("Shoe", Vector3(side * 0.16, 0.12, 0.09), Vector3(0.23, 0.16, 0.38), shoes, visual)
+	_add_character_finish(visual, skin, shirt, mat_suit, tie, trousers, shoes)
 	# Camera rig: third person by default, with first-person toggle.
 	camera_pivot = Node3D.new()
 	camera_pivot.position.y = 1.62
@@ -482,6 +484,35 @@ func _build_player() -> void:
 	camera.fov = 72.0
 	camera_pivot.add_child(camera)
 	_apply_camera_mode()
+
+
+func _add_character_finish(parent: Node3D, skin: Material, shirt: Material, jacket: Material, tie: Material, trousers: Material, shoes: Material) -> void:
+	# Лицо: глаза, брови, нос, уши и короткая линия рта.
+	var dark := _solid_material(Color(0.075, 0.055, 0.045), 0.92, 0.0, 0.0)
+	var eye_white := _solid_material(Color(0.70, 0.66, 0.57), 0.82, 0.0, 0.0)
+	for side in [-1.0, 1.0]:
+		_mesh_sphere("Ear", Vector3(side * 0.215, 1.78, 0.005), Vector3(0.045, 0.065, 0.055), skin, parent)
+		_mesh_sphere("EyeWhite", Vector3(side * 0.078, 1.82, 0.192), Vector3(0.035, 0.025, 0.018), eye_white, parent)
+		_mesh_sphere("Pupil", Vector3(side * 0.078, 1.82, 0.209), Vector3(0.012, 0.016, 0.009), dark, parent)
+		_mesh_box("Eyebrow", Vector3(side * 0.078, 1.875, 0.19), Vector3(0.085, 0.018, 0.022), dark, parent)
+		_mesh_box("JacketLapel", Vector3(side * 0.125, 1.49, 0.292), Vector3(0.13, 0.34, 0.045), jacket, parent)
+		_mesh_box("ShirtCollar", Vector3(side * 0.065, 1.66, 0.305), Vector3(0.11, 0.12, 0.045), shirt, parent)
+		_mesh_box("JacketCuff", Vector3(side * 0.395, 0.84, 0.005), Vector3(0.22, 0.10, 0.22), jacket, parent)
+		_mesh_box("TrouserCrease", Vector3(side * 0.16, 0.48, 0.135), Vector3(0.018, 0.48, 0.012), dark, parent)
+		_mesh_box("ShoeSole", Vector3(side * 0.16, 0.045, 0.11), Vector3(0.24, 0.045, 0.40), dark, parent)
+		for lace in range(3):
+			_mesh_box("ShoeLace", Vector3(side * 0.16, 0.15, 0.16 + lace * 0.045), Vector3(0.13, 0.012, 0.018), eye_white, parent)
+	_mesh_sphere("Nose", Vector3(0, 1.77, 0.225), Vector3(0.045, 0.065, 0.055), skin, parent)
+	_mesh_box("Mouth", Vector3(0, 1.68, 0.207), Vector3(0.085, 0.012, 0.012), dark, parent)
+	# Shirt buttons and jacket details are small, but catch the warm office light.
+	for y in [1.56, 1.43, 1.30]:
+		_mesh_sphere("ShirtButton", Vector3(0, y, 0.307), Vector3(0.018, 0.018, 0.012), mat_brass, parent)
+	for side in [-1.0, 1.0]:
+		_mesh_box("ChestPocket", Vector3(side * 0.22, 1.31, 0.315), Vector3(0.16, 0.17, 0.035), jacket, parent)
+		_mesh_box("PocketFlap", Vector3(side * 0.22, 1.40, 0.34), Vector3(0.17, 0.045, 0.025), tie, parent)
+	_mesh_box("JacketHem", Vector3(0, 0.80, 0.20), Vector3(0.58, 0.045, 0.035), jacket, parent)
+	_mesh_box("TrouserWaist", Vector3(0, 0.78, 0.015), Vector3(0.52, 0.08, 0.30), trousers, parent)
+	_mesh_box("BeltBuckle", Vector3(0, 0.79, 0.17), Vector3(0.10, 0.07, 0.035), mat_brass, parent)
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
