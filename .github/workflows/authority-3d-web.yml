@@ -1,0 +1,36 @@
+name: Build Authority 3D Web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'premium_games/authority_3d/**'
+      - '.github/workflows/authority-3d-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Import project resources
+        run: godot --headless --editor --path premium_games/authority_3d --quit
+      - name: Export browser build
+        run: godot --headless --path premium_games/authority_3d --export-release "Web" games/static/games/authority_3d/index.html
+      - name: Commit generated browser build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games/static/games/authority_3d
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Authority 3D browser version"
+            git push
+          fi
