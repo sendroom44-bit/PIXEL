@@ -179,19 +179,19 @@ func _build_guard_booth() -> void:
 	_box("BoothHeaterPipe", p + Vector3(-1.35, 0.6, -0.9), Vector3(0.08, 0.95, 0.08), rust)
 	for y in [0.35, 0.55, 0.75, 0.95]:
 		_box("BoothRadiatorRib", p + Vector3(-1.35, y, -0.78), Vector3(0.12, 0.12, 0.55), dark_metal)
-	_box("BoothNotice", p + Vector3(-1.35, 1.55, 1.52), Vector3(0.42, 0.36, 0.025), paper)
+	_box("BoothNotice", p + Vector3(-1.35, 1.55, 1.52), Vector3(0.42, 0.36, 0.025), paint_white)
 	_label("ГРАФИК", p + Vector3(-1.35, 1.57, 1.55), 13, Color(0.15, 0.13, 0.10))
 	# Old dispatch desk and objects visible through the guard booth glazing.
 	_box("GuardDesk", p + Vector3(0, 1.03, 0.52), Vector3(2.15, 0.12, 0.78), wood)
 	for x in [-0.9, 0.9]:
 		_box("GuardDeskLeg", p + Vector3(x, 0.54, 0.52), Vector3(0.08, 0.95, 0.08), dark_metal)
-	_box("GuardLedger", p + Vector3(-0.45, 1.12, 0.48), Vector3(0.52, 0.06, 0.42), paper)
+	_box("GuardLedger", p + Vector3(-0.45, 1.12, 0.48), Vector3(0.52, 0.06, 0.42), paint_white)
 	_box("GuardLogBook", p + Vector3(0.25, 1.12, 0.48), Vector3(0.42, 0.07, 0.32), faded_green)
 	_cyl("GuardMug", p + Vector3(0.78, 1.22, 0.48), 0.09, 0.18, paint_white)
 	_box("GuardRadio", p + Vector3(-0.82, 1.18, 0.50), Vector3(0.32, 0.22, 0.20), rubber)
 	for i in range(5):
 		_cyl("RadioDial", p + Vector3(-0.82 + i * 0.045, 1.22, 0.395), 0.018, 0.018, rust, Vector3(PI / 2, 0, 0))
-	_box("GuardWallCalendar", p + Vector3(1.50, 2.02, -1.42), Vector3(0.04, 0.62, 0.42), paper)
+	_box("GuardWallCalendar", p + Vector3(1.50, 2.02, -1.42), Vector3(0.04, 0.62, 0.42), paint_white)
 	_label("1996", p + Vector3(1.47, 2.02, -1.40), 20, Color(0.12, 0.10, 0.08), Vector3(0, PI / 2, 0))
 
 
