@@ -298,7 +298,7 @@ func _build_office_corner() -> void:
 	add_child(sign)
 
 func _build_evidence() -> void:
-	var p := Vector3(0.0, 0.95, -4.2)
+	var p := Vector3(0.0, 0.95, -2.0)
 	_crate(p + Vector3(0, -0.45, 0), Vector3(1.35, 0.90, 0.95), wood, steel)
 	_box("EvidenceEnvelope", p + Vector3(0, 0.48, 0), Vector3(0.52, 0.035, 0.36), paper, false, Vector3(0, 0.08, 0))
 	_box("DeliverySlip", p + Vector3(0.18, 0.505, -0.12), Vector3(0.35, 0.018, 0.25), paper, false, Vector3(0, -0.12, 0))
