@@ -201,3 +201,20 @@ class CommunityReport(models.Model):
 
     def __str__(self):
         return 'Жалоба #%s' % self.pk
+
+
+class PlayerGameSave(models.Model):
+    """A per-player save slot shared by PIXEL games and devices."""
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_game_saves')
+    game_slug = models.SlugField(max_length=80, verbose_name="Код игры")
+    state = models.JSONField(default=dict, verbose_name="Игровое состояние")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Последнее сохранение")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'game_slug'], name='unique_player_game_save')]
+        ordering = ['-updated_at']
+        verbose_name = "Сохранение игры"
+        verbose_name_plural = "Сохранения игр"
+
+    def __str__(self):
+        return '%s — %s' % (self.user.username, self.game_slug)
