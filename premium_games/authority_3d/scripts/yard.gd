@@ -12,6 +12,7 @@ var glass: StandardMaterial3D
 var rubber: StandardMaterial3D
 var paint_white: StandardMaterial3D
 var paint_yellow: StandardMaterial3D
+var shared_surface_noise: NoiseTexture2D
 var traffic_buses: Array[Node3D] = []
 var traffic_bus_speeds: Array[float] = []
 
@@ -47,19 +48,22 @@ func _mat(c: Color, rough: float, metal: float = 0.0, freq: float = 15.0) -> Sta
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = metal
-	var n := FastNoiseLite.new()
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	n.frequency = freq
-	n.fractal_octaves = 3
-	var t := NoiseTexture2D.new()
-	t.noise = n
-	t.width = 256
-	t.height = 256
-	t.seamless = true
-	m.albedo_texture = t
+	if shared_surface_noise != null:
+		m.albedo_texture = shared_surface_noise
+		var detail_scale := clampf(freq / 18.0, 0.55, 2.2)
+		m.uv1_scale = Vector3(detail_scale, detail_scale, 1.0)
 	return m
 
 func _build_materials() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 24.0
+	noise.fractal_octaves = 2
+	shared_surface_noise = NoiseTexture2D.new()
+	shared_surface_noise.noise = noise
+	shared_surface_noise.width = 128
+	shared_surface_noise.height = 128
+	shared_surface_noise.seamless = true
 	asphalt = _mat(Color(0.12, 0.13, 0.13), 0.97, 0.0, 24.0)
 	concrete = _mat(Color(0.31, 0.31, 0.28), 0.96, 0.0, 20.0)
 	brick = _mat(Color(0.29, 0.20, 0.16), 0.98, 0.0, 12.0)
@@ -75,6 +79,24 @@ func _build_materials() -> void:
 	glass.albedo_color = Color(0.10, 0.16, 0.18, 0.46)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.roughness = 0.25
+
+func _batch_boxes(object_name: String, positions: Array[Vector3], dimensions: Vector3, material: Material, parent: Node3D, rotation: Vector3 = Vector3.ZERO) -> void:
+	if positions.is_empty():
+		return
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = dimensions
+	box_mesh.material = material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = box_mesh
+	batch.instance_count = positions.size()
+	var basis := Basis.from_euler(rotation).scaled(dimensions)
+	for index in range(positions.size()):
+		batch.set_instance_transform(index, Transform3D(basis, positions[index]))
+	var instance := MultiMeshInstance3D.new()
+	instance.name = object_name + "Batch"
+	instance.multimesh = batch
+	parent.add_child(instance)
 
 func _box(n: String, p: Vector3, size: Vector3, mat: Material, solid: bool = false, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -146,8 +168,10 @@ func _build_fence_and_gate() -> void:
 		_box("FencePostCap", Vector3(float(x), 2.94, -15.7), Vector3(0.22, 0.12, 0.22), rust)
 	for y in [0.35, 1.0, 1.65, 2.3, 2.8]:
 		_box("FenceHorizontalRail", Vector3(0, y, -15.7), Vector3(40, 0.07, 0.07), dark_metal)
+	var fence_mesh_positions: Array[Vector3] = []
 	for x in range(-19, 20):
-		_box("FenceMeshVertical", Vector3(float(x), 1.58, -15.64), Vector3(0.018, 2.45, 0.018), rust)
+		fence_mesh_positions.append(Vector3(float(x), 1.58, -15.64))
+	_batch_boxes("FenceMeshVertical", fence_mesh_positions, Vector3(0.018, 2.45, 0.018), rust, self)
 	_box("GateLeftLeaf", Vector3(-3.2, 1.55, -15.55), Vector3(5.8, 2.65, 0.13), faded_green)
 	_box("GateRightLeaf", Vector3(3.2, 1.55, -15.55), Vector3(5.8, 2.65, 0.13), faded_green)
 	for x in [-6.0, -3.2, 0.0, 3.2, 6.0]:
@@ -159,9 +183,11 @@ func _build_fence_and_gate() -> void:
 		_cyl("GateHinge", Vector3(x, 1.5, -15.38), 0.10, 2.7, rust)
 	_box("GateLock", Vector3(0, 1.15, -15.28), Vector3(0.28, 0.42, 0.12), dark_metal)
 	_box("BarbedWireSupport", Vector3(0, 3.0, -15.7), Vector3(40, 0.10, 0.10), rust)
+	var fence_spike_positions: Array[Vector3] = []
 	for i in range(42):
 		var x := -19.5 + float(i) * 0.95
-		_box("FenceWireSpike", Vector3(x, 3.13, -15.7), Vector3(0.06, 0.20, 0.06), rust, false, Vector3(0, 0, 0.45))
+		fence_spike_positions.append(Vector3(x, 3.13, -15.7))
+	_batch_boxes("FenceWireSpike", fence_spike_positions, Vector3(0.06, 0.20, 0.06), rust, self, Vector3(0, 0, 0.45))
 
 func _build_garage_blocks() -> void:
 	for i in range(3):
@@ -169,8 +195,10 @@ func _build_garage_blocks() -> void:
 		_box("GarageConcreteShell", Vector3(x, 2.0, -11.5), Vector3(4.8, 4.0, 5.0), concrete, true)
 		_box("GarageRoof", Vector3(x, 4.08, -11.5), Vector3(5.0, 0.18, 5.2), dark_metal)
 		_box("GarageRollDoor", Vector3(x, 1.45, -8.94), Vector3(3.65, 2.85, 0.10), faded_green)
+		var door_rib_positions: Array[Vector3] = []
 		for y in range(13):
-			_box("GarageDoorRib", Vector3(x, 0.18 + y * 0.205, -8.86), Vector3(3.58, 0.035, 0.045), rust)
+			door_rib_positions.append(Vector3(x, 0.18 + y * 0.205, -8.86))
+		_batch_boxes("GarageDoorRib", door_rib_positions, Vector3(3.58, 0.035, 0.045), rust, self)
 		_box("GarageNumberPlate", Vector3(x, 3.25, -8.83), Vector3(0.65, 0.34, 0.05), paint_white)
 		_label("ГАРАЖ  " + str(i + 4), Vector3(x, 3.22, -8.79), 24, Color(0.12, 0.12, 0.10), Vector3(0, 0, 0))
 	for i in range(7):
@@ -506,8 +534,8 @@ func _build_lighting() -> void:
 		var light := OmniLight3D.new()
 		light.position = p + Vector3(0.82, -0.40, 0)
 		light.light_color = Color(1.0, 0.69, 0.39)
-		light.light_energy = 0.75
-		light.omni_range = 9.0
+		light.light_energy = 0.48
+		light.omni_range = 6.0
 		add_child(light)
 
 
@@ -525,13 +553,17 @@ func _build_road_network() -> void:
 	_box("SouthSidewalk", Vector3(0, 0.015, -26.95), Vector3(70, 0.12, 0.85), concrete)
 	for z in [-17.48, -26.52]:
 		_box("RaisedRoadCurb", Vector3(0, 0.13, z), Vector3(70, 0.22, 0.18), curb_mat)
+	var sidewalk_joint_positions: Array[Vector3] = []
 	for x in range(-34, 35, 2):
-		_box("SidewalkJoint", Vector3(float(x), 0.079, -17.05), Vector3(0.035, 0.012, 0.76), dark_metal)
-		_box("SidewalkJoint", Vector3(float(x), 0.079, -26.95), Vector3(0.035, 0.012, 0.76), dark_metal)
+		sidewalk_joint_positions.append(Vector3(float(x), 0.079, -17.05))
+		sidewalk_joint_positions.append(Vector3(float(x), 0.079, -26.95))
+	_batch_boxes("SidewalkJoint", sidewalk_joint_positions, Vector3(0.035, 0.012, 0.76), dark_metal, self)
 	# Прерывистая осевая разметка и остатки старой краски по краям.
+	var center_line_positions: Array[Vector3] = []
 	for i in range(25):
 		var x := -33.0 + float(i) * 2.75
-		_box("BrokenCenterLine", Vector3(x, 0.075, -22.0), Vector3(1.35, 0.018, 0.105), line_mat)
+		center_line_positions.append(Vector3(x, 0.075, -22.0))
+	_batch_boxes("BrokenCenterLine", center_line_positions, Vector3(1.35, 0.018, 0.105), line_mat, self)
 	for z in [-18.35, -25.65]:
 		_box("RoadEdgeLine", Vector3(0, 0.072, z), Vector3(68, 0.014, 0.055), line_mat)
 	# Лужи, выбоины, заплаты и грязный снег вдоль проезжей части.
