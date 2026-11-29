@@ -409,7 +409,8 @@ func _enter_warehouse() -> void:
 	_show_message("СТАРЫЙ СКЛАД  •  Сырость, машинное масло и гул старых ламп. Среди груза оставили документы.")
 
 func _build_yard() -> void:
-	yard_root = load("res://scenes/yard_area.tscn").instantiate()
+	yard_root = Node3D.new()
+	yard_root.set_script(load("res://scripts/yard.gd"))
 	yard_root.name = "MotorDepotYard"
 	yard_root.visible = false
 	add_child(yard_root)
