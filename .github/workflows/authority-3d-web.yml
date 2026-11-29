@@ -28,7 +28,11 @@ jobs:
       - name: Install matching Web export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz" -o /tmp/godot_export_templates.tpz
+          if command -v wget >/dev/null 2>&1; then
+            wget -q --tries=3 "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz" -O /tmp/godot_export_templates.tpz
+          else
+            python3 -c "import urllib.request; urllib.request.urlretrieve('https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz', '/tmp/godot_export_templates.tpz')"
+          fi
           mkdir -p /tmp/godot_export_templates
           unzip -q /tmp/godot_export_templates.tpz -d /tmp/godot_export_templates
           cp -R /tmp/godot_export_templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
