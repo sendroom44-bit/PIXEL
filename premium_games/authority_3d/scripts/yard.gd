@@ -12,10 +12,15 @@ var glass: StandardMaterial3D
 var rubber: StandardMaterial3D
 var paint_white: StandardMaterial3D
 var paint_yellow: StandardMaterial3D
+var traffic_buses: Array[Node3D] = []
+var traffic_bus_speeds: Array[float] = []
 
 func _ready() -> void:
 	_build_materials()
 	_build_ground()
+	_build_road_network()
+	_build_bus_stop()
+	_build_roadside_blocks()
 	_build_fence_and_gate()
 	_build_garage_blocks()
 	_build_guard_booth()
@@ -27,6 +32,15 @@ func _ready() -> void:
 	_build_snow_and_wet_marks()
 	_build_lighting()
 	_build_signage()
+
+func _process(delta: float) -> void:
+	for i in range(traffic_buses.size()):
+		var bus := traffic_buses[i]
+		bus.position.x += traffic_bus_speeds[i] * delta
+		if traffic_bus_speeds[i] > 0.0 and bus.position.x > 34.0:
+			bus.position.x = -34.0
+		elif traffic_bus_speeds[i] < 0.0 and bus.position.x < -34.0:
+			bus.position.x = 34.0
 
 func _mat(c: Color, rough: float, metal: float = 0.0, freq: float = 15.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -495,6 +509,196 @@ func _build_lighting() -> void:
 		light.light_energy = 0.75
 		light.omni_range = 9.0
 		add_child(light)
+
+
+func _build_road_network() -> void:
+	# Улица проходит за ограждением автобазы; две полосы, тротуары и зимняя обочина.
+	var road_mat := _mat(Color(0.105, 0.115, 0.12), 0.99, 0.0, 31.0)
+	var curb_mat := _mat(Color(0.34, 0.34, 0.31), 0.96, 0.0, 18.0)
+	var line_mat := _mat(Color(0.70, 0.68, 0.57), 0.94, 0.0, 8.0)
+	var wet_mat := StandardMaterial3D.new()
+	wet_mat.albedo_color = Color(0.075, 0.095, 0.105, 0.72)
+	wet_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet_mat.roughness = 0.16
+	_box("PublicRoadAsphalt", Vector3(0, -0.035, -22.0), Vector3(70, 0.20, 9.0), road_mat)
+	_box("NorthSidewalk", Vector3(0, 0.015, -17.05), Vector3(70, 0.12, 0.85), concrete)
+	_box("SouthSidewalk", Vector3(0, 0.015, -26.95), Vector3(70, 0.12, 0.85), concrete)
+	for z in [-17.48, -26.52]:
+		_box("RaisedRoadCurb", Vector3(0, 0.13, z), Vector3(70, 0.22, 0.18), curb_mat)
+	for x in range(-34, 35, 2):
+		_box("SidewalkJoint", Vector3(float(x), 0.079, -17.05), Vector3(0.035, 0.012, 0.76), dark_metal)
+		_box("SidewalkJoint", Vector3(float(x), 0.079, -26.95), Vector3(0.035, 0.012, 0.76), dark_metal)
+	# Прерывистая осевая разметка и остатки старой краски по краям.
+	for i in range(25):
+		var x := -33.0 + float(i) * 2.75
+		_box("BrokenCenterLine", Vector3(x, 0.075, -22.0), Vector3(1.35, 0.018, 0.105), line_mat)
+	for z in [-18.35, -25.65]:
+		_box("RoadEdgeLine", Vector3(0, 0.072, z), Vector3(68, 0.014, 0.055), line_mat)
+	# Лужи, выбоины, заплаты и грязный снег вдоль проезжей части.
+	for i in range(18):
+		var x := -31.0 + float((i * 13) % 62)
+		var z := -25.0 + float((i * 7) % 6)
+		var puddle := _cyl("RoadMeltwater", Vector3(x, 0.078, z), 0.38 + float(i % 4) * 0.17, 0.012, wet_mat)
+		puddle.scale.z = 0.28
+	for i in range(12):
+		var x := -30.0 + float((i * 17) % 60)
+		_box("OldAsphaltPatch", Vector3(x, 0.073, -19.0 - float(i % 5) * 1.45), Vector3(0.75 + float(i % 3) * 0.35, 0.018, 0.42), dark_metal, false, Vector3(0, float(i) * 0.17, 0))
+	for x in [-29.0, -17.0, -5.0, 7.0, 19.0, 31.0]:
+		for z in [-17.0, -27.0]:
+			_cyl("StreetLampPole", Vector3(x, 3.0, z), 0.075, 6.0, dark_metal)
+			_box("StreetLampArm", Vector3(x + 0.32, 5.85, z), Vector3(0.72, 0.075, 0.08), dark_metal)
+			_box("StreetLampShade", Vector3(x + 0.65, 5.72, z), Vector3(0.42, 0.16, 0.32), rust)
+			_box("StreetLampGlass", Vector3(x + 0.65, 5.61, z), Vector3(0.27, 0.045, 0.20), paint_yellow)
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(x + 0.65, 5.45, z)
+			lamp.light_color = Color(1.0, 0.70, 0.43)
+			lamp.light_energy = 0.48
+			lamp.omni_range = 8.0
+			add_child(lamp)
+	# Два автобуса идут в противоположных направлениях по своим полосам.
+	var bus_a := _build_ikarus_280(-34.0, -20.0, 1.0)
+	var bus_b := _build_ikarus_280(34.0, -24.0, -1.0)
+	traffic_buses.append(bus_a)
+	traffic_bus_speeds.append(5.2)
+	traffic_buses.append(bus_b)
+	traffic_bus_speeds.append(-4.5)
+
+func _build_bus_stop() -> void:
+	var p := Vector3(13.0, 0.0, -17.05)
+	var frame := _mat(Color(0.16, 0.19, 0.18), 0.72, 0.35, 16.0)
+	var roof := _mat(Color(0.22, 0.25, 0.23), 0.88, 0.18, 19.0)
+	var glass_panel := StandardMaterial3D.new()
+	glass_panel.albedo_color = Color(0.30, 0.40, 0.42, 0.28)
+	glass_panel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_panel.roughness = 0.2
+	_box("BusStopBase", p + Vector3(0, 0.08, 0.0), Vector3(4.8, 0.16, 1.25), concrete)
+	for x in [-2.1, 2.1]:
+		for z in [-0.48, 0.48]:
+			_box("BusStopPost", p + Vector3(x, 1.35, z), Vector3(0.09, 2.7, 0.09), frame)
+	_box("BusStopRoof", p + Vector3(0, 2.75, 0), Vector3(5.0, 0.16, 1.55), roof)
+	_box("BusStopBackGlass", p + Vector3(0, 1.42, 0.52), Vector3(4.0, 2.25, 0.035), glass_panel)
+	for x in [-1.35, 0.0, 1.35]:
+		_box("BusStopGlassDivider", p + Vector3(x, 1.42, 0.49), Vector3(0.045, 2.2, 0.06), frame)
+	_box("BusStopBenchSeat", p + Vector3(0, 0.62, 0.12), Vector3(2.65, 0.12, 0.42), wood)
+	for x in [-1.1, 1.1]:
+		_box("BusStopBenchLeg", p + Vector3(x, 0.34, 0.12), Vector3(0.10, 0.52, 0.10), frame)
+	_box("BusStopSign", p + Vector3(-2.65, 2.30, -0.10), Vector3(0.55, 0.72, 0.10), paint_white)
+	_label("А", p + Vector3(-2.65, 2.31, -0.035), 38, Color(0.10, 0.17, 0.14))
+	_label("АВТОБУС", p + Vector3(0, 2.30, -0.73), 17, Color(0.78, 0.72, 0.55))
+	_label("№  4", p + Vector3(0, 2.02, -0.73), 14, Color(0.78, 0.72, 0.55))
+
+func _build_roadside_blocks() -> void:
+	# Низкие панельные дома и коммунальные детали за дорогой — фон окраины 1996 года.
+	var facade := _mat(Color(0.37, 0.36, 0.32), 0.98, 0.0, 17.0)
+	var facade_alt := _mat(Color(0.31, 0.34, 0.33), 0.98, 0.0, 14.0)
+	var balcony := _mat(Color(0.17, 0.20, 0.19), 0.82, 0.2, 18.0)
+	var window_glass := StandardMaterial3D.new()
+	window_glass.albedo_color = Color(0.075, 0.11, 0.14, 0.92)
+	window_glass.roughness = 0.24
+	for b in range(5):
+		var x := -25.0 + float(b) * 12.5
+		var height := 8.0 + float((b * 3) % 4) * 1.15
+		var width := 9.0 + float(b % 2) * 1.5
+		var building := _box("DistantPanelHouse", Vector3(x, height * 0.5, -33.0), Vector3(width, height, 3.8), facade if b % 2 == 0 else facade_alt)
+		building.rotation.y = 0.0
+		for floor in range(2, int(height / 2.0) + 1):
+			for col in range(3):
+				var wx := x - width * 0.34 + float(col) * width * 0.34
+				var wy := 0.9 + float(floor) * 1.75
+				_box("HouseWindowRecess", Vector3(wx, wy, -31.04), Vector3(1.45, 1.12, 0.055), dark_metal)
+				_box("HouseWindowGlass", Vector3(wx, wy, -30.99), Vector3(1.28, 0.94, 0.035), window_glass)
+				_box("WindowSill", Vector3(wx, wy - 0.60, -30.94), Vector3(1.50, 0.07, 0.16), concrete)
+				if (col + floor + b) % 3 == 0:
+					_box("OldBalconySlab", Vector3(wx, wy - 0.85, -30.72), Vector3(1.75, 0.10, 0.55), concrete)
+					_box("OldBalconyRail", Vector3(wx, wy - 0.47, -30.48), Vector3(1.72, 0.62, 0.045), balcony)
+		for seam in range(1, int(height / 2.0)):
+			_box("PanelJoint", Vector3(x, float(seam) * 2.0, -30.98), Vector3(width - 0.15, 0.025, 0.025), curb_mat)
+	# Теплотрасса, трансформаторный ящик и провисающие провода.
+	for x in [-28.0, -8.0, 12.0, 28.0]:
+		_cyl("StreetUtilityPole", Vector3(x, 4.0, -28.3), 0.12, 8.0, wood)
+		_box("UtilityCrossarm", Vector3(x, 7.45, -28.3), Vector3(1.7, 0.10, 0.12), dark_metal)
+		for dx in [-0.58, 0.0, 0.58]:
+			_cyl("UtilityInsulator", Vector3(x + dx, 7.68, -28.3), 0.07, 0.18, paint_white)
+	_box("TransformerCabinet", Vector3(-16.5, 1.15, -28.8), Vector3(1.65, 2.3, 1.15), faded_green)
+	for x in [-27.0, -7.0, 13.0, 29.0]:
+		_box("SnowBank", Vector3(x, 0.24, -27.75), Vector3(3.0, 0.48, 0.52), snow)
+
+func _build_ikarus_280(start_x: float, lane_z: float, direction: float) -> Node3D:
+	var bus := Node3D.new()
+	bus.name = "Ikarus280_Traffic"
+	bus.position = Vector3(start_x, 0.04, lane_z)
+	bus.rotation.y = -PI / 2.0 if direction > 0.0 else PI / 2.0
+	add_child(bus)
+	var red := _mat(Color(0.48, 0.12, 0.075), 0.76, 0.08, 19.0)
+	var cream := _mat(Color(0.72, 0.65, 0.48), 0.86, 0.03, 15.0)
+	var dark := _mat(Color(0.075, 0.085, 0.082), 0.72, 0.22, 24.0)
+	var seat := _mat(Color(0.22, 0.16, 0.12), 0.94, 0.0, 22.0)
+	var rubber_mat := StandardMaterial3D.new()
+	rubber_mat.albedo_color = Color(0.025, 0.03, 0.03)
+	rubber_mat.roughness = 0.98
+	var bus_glass := StandardMaterial3D.new()
+	bus_glass.albedo_color = Color(0.075, 0.13, 0.16, 0.82)
+	bus_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bus_glass.roughness = 0.16
+	# Передняя секция с округлённой кабиной и задняя секция.
+	for section_z in [-3.35, 3.85]:
+		var front_section := section_z < 0.0
+		var body_mat: Material = red
+		_box("IkarusLowerChassis", Vector3(0, 0.78, section_z), Vector3(2.34, 0.42, 6.15), dark)
+		_box("IkarusBody", Vector3(0, 1.78, section_z), Vector3(2.48, 2.12, 6.12), body_mat)
+		_box("IkarusCreamWaistBand", Vector3(0, 1.24, section_z), Vector3(2.50, 0.24, 6.14), cream)
+		_box("IkarusLowerRedSkirt", Vector3(0, 0.98, section_z), Vector3(2.49, 0.22, 6.12), red)
+		_box("IkarusRoof", Vector3(0, 2.91, section_z), Vector3(2.48, 0.18, 6.18), cream)
+		# Ряд отдельных окон, уплотнители, стойки и нижние панели.
+		for side in [-1.0, 1.0]:
+			for w in range(5):
+				var wz := section_z - 2.42 + float(w) * 1.18
+				_box("IkarusWindowRubber", Vector3(side * 1.245, 2.12, wz), Vector3(0.055, 0.91, 0.98), dark)
+				_box("IkarusSideGlass", Vector3(side * 1.282, 2.12, wz), Vector3(0.025, 0.79, 0.86), bus_glass)
+				_box("IkarusWindowDivider", Vector3(side * 1.30, 2.12, wz), Vector3(0.035, 0.82, 0.035), cream)
+				_box("IkarusWindowBottom", Vector3(side * 1.30, 1.56, wz), Vector3(0.045, 0.055, 0.92), cream)
+			_box("IkarusWheelArchFront", Vector3(side * 1.245, 0.78, section_z - 1.90), Vector3(0.12, 0.94, 1.32), dark)
+	# Складчатая гармошка между секциями.
+	for rib in range(8):
+		var rz := -0.42 + float(rib) * 0.17
+		_box("IkarusAccordionRib", Vector3(0, 1.78, rz), Vector3(2.28, 2.05, 0.075), dark)
+	_box("IkarusAccordionRoof", Vector3(0, 2.84, 0.22), Vector3(2.25, 0.10, 1.05), dark)
+	_box("IkarusAccordionFloor", Vector3(0, 0.91, 0.22), Vector3(2.24, 0.10, 1.05), dark)
+	# Лобовое стекло, панель маршрута, фары и бамперы.
+	_box("IkarusWindshieldSeal", Vector3(0, 2.12, -6.47), Vector3(2.20, 1.12, 0.10), dark)
+	_box("IkarusWindshield", Vector3(0, 2.14, -6.53), Vector3(2.02, 0.94, 0.045), bus_glass)
+	_box("IkarusDestinationBox", Vector3(0, 2.78, -6.52), Vector3(1.20, 0.30, 0.06), dark)
+	_label("4  АВТОБАЗА", Vector3(0, 2.77, -6.57), 15, Color(0.93, 0.82, 0.58))
+	_box("IkarusFrontBumper", Vector3(0, 0.72, -6.62), Vector3(2.45, 0.18, 0.20), dark)
+	for side in [-1.0, 1.0]:
+		_cyl("IkarusHeadlight", Vector3(side * 0.86, 1.18, -6.60), 0.19, 0.08, paint_white, Vector3(PI / 2, 0, 0))
+		_box("IkarusIndicator", Vector3(side * 0.88, 0.96, -6.61), Vector3(0.20, 0.10, 0.055), paint_yellow)
+		_box("IkarusMirrorArm", Vector3(side * 1.43, 2.15, -5.65), Vector3(0.06, 0.06, 0.70), dark)
+		_box("IkarusMirror", Vector3(side * 1.47, 2.25, -5.98), Vector3(0.10, 0.28, 0.24), cream)
+	# Три оси и шесть колёс, включая заднюю тележку.
+	for axle_z in [-4.95, -1.10, 4.85]:
+		for side in [-1.0, 1.0]:
+			var wheel_pos := Vector3(side * 1.29, 0.55, axle_z)
+			_cyl("IkarusTyre", wheel_pos, 0.48, 0.28, rubber_mat, Vector3(0, 0, PI / 2))
+			_cyl("IkarusHub", wheel_pos + Vector3(side * 0.15, 0, 0), 0.25, 0.045, cream, Vector3(0, 0, PI / 2))
+			for bolt in range(8):
+				var a := float(bolt) * TAU / 8.0
+				_cyl("IkarusWheelBolt", wheel_pos + Vector3(side * 0.18, cos(a) * 0.16, sin(a) * 0.16), 0.025, 0.025, dark, Vector3(0, 0, PI / 2))
+	# Кабина водителя и поручни, заметные сквозь лобовое стекло.
+	_box("IkarusDashboard", Vector3(0, 1.55, -5.88), Vector3(1.85, 0.18, 0.48), dark)
+	_box("IkarusDriverSeat", Vector3(-0.55, 1.28, -5.18), Vector3(0.48, 0.58, 0.48), seat)
+	_cyl("IkarusSteeringWheel", Vector3(-0.55, 1.76, -5.70), 0.22, 0.035, dark, Vector3(PI / 2, 0, 0))
+	for side in [-1.0, 1.0]:
+		for seat_z in [-2.5, -0.8, 1.7, 4.0]:
+			_box("IkarusPassengerSeat", Vector3(side * 0.62, 1.20, seat_z), Vector3(0.48, 0.52, 0.56), seat)
+	# Задняя светотехника и регистрационная табличка.
+	_box("IkarusRearWindow", Vector3(0, 2.12, 6.94), Vector3(1.90, 0.86, 0.045), bus_glass)
+	_box("IkarusRearBumper", Vector3(0, 0.72, 7.08), Vector3(2.45, 0.18, 0.20), dark)
+	for side in [-1.0, 1.0]:
+		_box("IkarusTailLamp", Vector3(side * 0.91, 1.12, 7.06), Vector3(0.18, 0.44, 0.07), rust)
+	_box("IkarusRearPlate", Vector3(0, 0.96, 7.12), Vector3(0.54, 0.15, 0.035), paint_white)
+	_label("А 046 МН", Vector3(0, 0.97, 7.15), 14, Color(0.08, 0.08, 0.07))
+	return bus
 
 func _build_signage() -> void:
 	_box("FactorySignFrame", Vector3(0, 4.7, -15.2), Vector3(5.8, 1.15, 0.18), rust)
