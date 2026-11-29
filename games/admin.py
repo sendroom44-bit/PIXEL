@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Game, Article, SiteSettings, PlayerProfile, FriendRequest, UserBlock, DirectMessage, ChatRoom, ChatRoomMessage, CommunityReport
+from .models import Game, Article, SiteSettings, PlayerProfile, FriendRequest, UserBlock, DirectMessage, ChatRoom, ChatRoomMessage, CommunityReport, PlayerGameSave
 
 
 @admin.register(Game)
@@ -85,3 +85,11 @@ class CommunityReportAdmin(admin.ModelAdmin):
     list_filter = ('is_reviewed', 'created_at')
     list_editable = ('is_reviewed',)
     search_fields = ('reporter__username', 'reported_user__username', 'reason')
+
+
+@admin.register(PlayerGameSave)
+class PlayerGameSaveAdmin(admin.ModelAdmin):
+    list_display = ('user', 'game_slug', 'updated_at')
+    list_filter = ('game_slug', 'updated_at')
+    search_fields = ('user__username', 'user__email', 'game_slug')
+    readonly_fields = ('user', 'game_slug', 'state', 'updated_at')
