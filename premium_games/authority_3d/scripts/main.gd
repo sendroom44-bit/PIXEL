@@ -112,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	elif story_stage >= 2 and story_stage < 4:
 		target = owner_position + Vector3(0, 1.0, 0)
 	var target_distance := player.global_position.distance_to(target)
-	if story_stage < 6 and target_distance < 2.35:
+	if story_stage < 13 and target_distance < 2.35:
 		var action_text := "ОСМОТРЕТЬ ПАПКУ"
 		if story_stage == 1:
 			action_text = "ОТВЕТИТЬ НА ЗВОНОК"
