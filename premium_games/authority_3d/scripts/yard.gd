@@ -19,6 +19,7 @@ func _ready() -> void:
 	_build_fence_and_gate()
 	_build_garage_blocks()
 	_build_guard_booth()
+	_build_guard_character()
 	_build_utility_pole()
 	_build_truck()
 	_build_lada()
@@ -192,6 +193,145 @@ func _build_guard_booth() -> void:
 		_cyl("RadioDial", p + Vector3(-0.82 + i * 0.045, 1.22, 0.395), 0.018, 0.018, rust, Vector3(PI / 2, 0, 0))
 	_box("GuardWallCalendar", p + Vector3(1.50, 2.02, -1.42), Vector3(0.04, 0.62, 0.42), paper)
 	_label("1996", p + Vector3(1.47, 2.02, -1.40), 20, Color(0.12, 0.10, 0.08), Vector3(0, PI / 2, 0))
+
+
+func _build_guard_character() -> void:
+	# Дежурный автобазы: ватная куртка, форменная фуражка, шарф и папка.
+	var npc := Node3D.new()
+	npc.name = "DepotWatchman"
+	npc.position = Vector3(5.35, 0.0, -0.75)
+	add_child(npc)
+	var coat := _mat(Color(0.085, 0.11, 0.105), 0.94, 0.0, 34.0)
+	var trousers := _mat(Color(0.12, 0.13, 0.13), 0.92, 0.0, 27.0)
+	var skin := _mat(Color(0.50, 0.37, 0.28), 0.94, 0.0, 22.0)
+	var cap := _mat(Color(0.13, 0.17, 0.14), 0.92, 0.0, 20.0)
+	var scarf := _mat(Color(0.25, 0.20, 0.15), 0.98, 0.0, 24.0)
+	var boot := _mat(Color(0.035, 0.04, 0.04), 0.52, 0.08, 18.0)
+	var badge := _mat(Color(0.43, 0.34, 0.17), 0.45, 0.42, 6.0)
+	var torso := MeshInstance3D.new()
+	var torso_mesh := BoxMesh.new()
+	torso_mesh.size = Vector3(0.68, 0.92, 0.36)
+	torso.mesh = torso_mesh
+	torso.position = Vector3(0, 1.10, 0)
+	torso.material_override = coat
+	npc.add_child(torso)
+	var collar := MeshInstance3D.new()
+	var collar_mesh := BoxMesh.new()
+	collar_mesh.size = Vector3(0.48, 0.15, 0.39)
+	collar.mesh = collar_mesh
+	collar.position = Vector3(0, 1.56, -0.01)
+	collar.material_override = scarf
+	npc.add_child(collar)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head_mesh.height = 0.48
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.82, -0.015)
+	head.material_override = skin
+	npc.add_child(head)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := BoxMesh.new()
+	nose_mesh.size = Vector3(0.07, 0.09, 0.10)
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0, 1.80, -0.22)
+	nose.material_override = skin
+	npc.add_child(nose)
+	var hat_crown := MeshInstance3D.new()
+	var hat_mesh := CylinderMesh.new()
+	hat_mesh.top_radius = 0.16
+	hat_mesh.bottom_radius = 0.22
+	hat_mesh.height = 0.19
+	hat_crown.mesh = hat_mesh
+	hat_crown.position = Vector3(0, 2.08, -0.01)
+	hat_crown.material_override = cap
+	npc.add_child(hat_crown)
+	var hat_peak := MeshInstance3D.new()
+	var peak_mesh := BoxMesh.new()
+	peak_mesh.size = Vector3(0.40, 0.045, 0.20)
+	hat_peak.mesh = peak_mesh
+	hat_peak.position = Vector3(0, 2.00, -0.13)
+	hat_peak.material_override = cap
+	npc.add_child(hat_peak)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.105
+		arm_mesh.height = 0.72
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.40, 1.12, 0.015)
+		arm.rotation.z = side * -0.12
+		arm.material_override = coat
+		npc.add_child(arm)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.09
+		hand_mesh.height = 0.18
+		hand.mesh = hand_mesh
+		hand.position = Vector3(side * 0.42, 0.72, -0.04)
+		hand.material_override = skin
+		npc.add_child(hand)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.13
+		leg_mesh.height = 0.78
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.17, 0.43, 0.015)
+		leg.material_override = trousers
+		npc.add_child(leg)
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.25, 0.15, 0.38)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(side * 0.17, 0.10, -0.06)
+		shoe.material_override = boot
+		npc.add_child(shoe)
+	# Buttons, shoulder boards, belt buckle and a small service badge.
+	for y in [1.30, 1.12, 0.94]:
+		var button := MeshInstance3D.new()
+		var button_mesh := SphereMesh.new()
+		button_mesh.radius = 0.027
+		button_mesh.height = 0.054
+		button.mesh = button_mesh
+		button.position = Vector3(0, y, -0.19)
+		button.material_override = badge
+		npc.add_child(button)
+	for side in [-1.0, 1.0]:
+		var board := MeshInstance3D.new()
+		var board_mesh := BoxMesh.new()
+		board_mesh.size = Vector3(0.20, 0.055, 0.10)
+		board.mesh = board_mesh
+		board.position = Vector3(side * 0.26, 1.57, -0.01)
+		board.material_override = cap
+		npc.add_child(board)
+	var belt := MeshInstance3D.new()
+	var belt_mesh := BoxMesh.new()
+	belt_mesh.size = Vector3(0.66, 0.08, 0.38)
+	belt.mesh = belt_mesh
+	belt.position = Vector3(0, 0.76, 0)
+	belt.material_override = boot
+	npc.add_child(belt)
+	var buckle := MeshInstance3D.new()
+	var buckle_mesh := BoxMesh.new()
+	buckle_mesh.size = Vector3(0.10, 0.07, 0.035)
+	buckle.mesh = buckle_mesh
+	buckle.position = Vector3(0, 0.76, -0.205)
+	buckle.material_override = badge
+	npc.add_child(buckle)
+	var clipboard := MeshInstance3D.new()
+	var clipboard_mesh := BoxMesh.new()
+	clipboard_mesh.size = Vector3(0.28, 0.36, 0.035)
+	clipboard.mesh = clipboard_mesh
+	clipboard.position = Vector3(-0.43, 0.88, -0.13)
+	clipboard.rotation.z = -0.18
+	clipboard.material_override = wood
+	npc.add_child(clipboard)
+	var nameplate := Label3D.new()
+	nameplate.text = "ДЕЖУРНЫЙ"
+	nameplate.position = Vector3(0, 1.39, -0.205)
+	nameplate.font_size = 14
+	nameplate.modulate = Color(0.76, 0.68, 0.48)
+	npc.add_child(nameplate)
 
 func _build_utility_pole() -> void:
 	var p := Vector3(-10.5, 0, 4.2)
