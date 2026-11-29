@@ -601,18 +601,18 @@ func _build_roadside_blocks() -> void:
 		var width := 9.0 + float(b % 2) * 1.5
 		var building := _box("DistantPanelHouse", Vector3(x, height * 0.5, -33.0), Vector3(width, height, 3.8), facade if b % 2 == 0 else facade_alt)
 		building.rotation.y = 0.0
-		for floor in range(2, int(height / 2.0) + 1):
+		for floor_index in range(2, int(height / 2.0) + 1):
 			for col in range(3):
 				var wx := x - width * 0.34 + float(col) * width * 0.34
-				var wy := 0.9 + float(floor) * 1.75
+				var wy := 0.9 + float(floor_index) * 1.75
 				_box("HouseWindowRecess", Vector3(wx, wy, -31.04), Vector3(1.45, 1.12, 0.055), dark_metal)
 				_box("HouseWindowGlass", Vector3(wx, wy, -30.99), Vector3(1.28, 0.94, 0.035), window_glass)
 				_box("WindowSill", Vector3(wx, wy - 0.60, -30.94), Vector3(1.50, 0.07, 0.16), concrete)
-				if (col + floor + b) % 3 == 0:
+				if (col + floor_index + b) % 3 == 0:
 					_box("OldBalconySlab", Vector3(wx, wy - 0.85, -30.72), Vector3(1.75, 0.10, 0.55), concrete)
 					_box("OldBalconyRail", Vector3(wx, wy - 0.47, -30.48), Vector3(1.72, 0.62, 0.045), balcony)
 		for seam in range(1, int(height / 2.0)):
-			_box("PanelJoint", Vector3(x, float(seam) * 2.0, -30.98), Vector3(width - 0.15, 0.025, 0.025), curb_mat)
+			_box("PanelJoint", Vector3(x, float(seam) * 2.0, -30.98), Vector3(width - 0.15, 0.025, 0.025), concrete)
 	# Теплотрасса, трансформаторный ящик и провисающие провода.
 	for x in [-28.0, -8.0, 12.0, 28.0]:
 		_cyl("StreetUtilityPole", Vector3(x, 4.0, -28.3), 0.12, 8.0, wood)
