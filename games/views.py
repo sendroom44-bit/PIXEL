@@ -39,6 +39,10 @@ def site_presence(request):
     return JsonResponse({'online': SitePresence.objects.filter(last_seen__gte=cutoff).count()})
 
 
+def car_chase(request):
+    return render(request, 'games/car_chase.html')
+
+
 def premium(request):
     profile = PlayerProfile.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     return render(request, 'games/premium.html', {'profile': profile})
