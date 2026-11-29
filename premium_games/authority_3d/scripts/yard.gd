@@ -84,7 +84,7 @@ func _batch_boxes(object_name: String, positions: Array[Vector3], dimensions: Ve
 	if positions.is_empty():
 		return
 	var box_mesh := BoxMesh.new()
-	box_mesh.size = dimensions
+	box_mesh.size = Vector3.ONE
 	box_mesh.material = material
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
