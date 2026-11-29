@@ -37,6 +37,7 @@
     {% for game in games %}
       <article class="game-card{% if game.is_new %} has-new{% endif %}" data-name="{{ game.name|lower }}">
         {% if game.slug == 'mahjong' %}<span class="new-badge">NEW</span>{% endif %}
+        {% if game.slug == 'authority-3d' %}<span class="early-access-badge">РАННИЙ ДОСТУП</span>{% endif %}
         <div class="game-icon">
           {% if game.slug == "football" %}⚽
           {% elif game.slug == "basketball" %}🏀
