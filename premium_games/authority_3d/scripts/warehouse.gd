@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_drums()
 	_build_lighting()
 	_build_office_corner()
+	_build_post_soviet_details()
 	_build_evidence()
 
 func _mat(color: Color, rough: float, metal: float, noise_frequency: float) -> StandardMaterial3D:
@@ -348,6 +349,78 @@ func _build_office_corner() -> void:
 	sign.font_size = 48
 	sign.modulate = Color(0.72, 0.60, 0.42)
 	add_child(sign)
+
+
+func _build_post_soviet_details() -> void:
+	# Складская бытовая и производственная среда середины 1990-х.
+	var faded_poster := _mat(Color(0.48, 0.43, 0.31), 0.98, 0.0, 30.0)
+	var enamel := _mat(Color(0.23, 0.30, 0.25), 0.72, 0.12, 20.0)
+	# Старый огнетушитель с шлангом, рычагом, манометром и табличкой.
+	_cyl("FireExtinguisherBody", Vector3(-9.85, 0.72, 4.2), 0.16, 0.95, rust)
+	_cyl("ExtinguisherNeck", Vector3(-9.85, 1.22, 4.2), 0.075, 0.12, steel)
+	_box("ExtinguisherHandle", Vector3(-9.85, 1.31, 4.2), Vector3(0.24, 0.055, 0.10), steel)
+	_cyl("ExtinguisherGauge", Vector3(-9.85, 1.27, 4.08), 0.07, 0.035, paper, Vector3(PI / 2, 0, 0))
+	_cyl("ExtinguisherHose", Vector3(-9.65, 0.95, 4.12), 0.025, 0.52, rubber, Vector3(0, 0, 0.4))
+	var extinguisher_tag := Label3D.new()
+	extinguisher_tag.text = "ОУ-5"
+	extinguisher_tag.position = Vector3(-9.84, 0.82, 4.035)
+	extinguisher_tag.font_size = 20
+	extinguisher_tag.modulate = Color(0.88, 0.77, 0.58)
+	add_child(extinguisher_tag)
+	# Пожелтевший календарь за ноябрь 1996-го и заводские памятки.
+	_box("CalendarFrame", Vector3(10.60, 3.25, -1.1), Vector3(0.12, 1.22, 0.92), rust)
+	_box("CalendarPaper", Vector3(10.51, 3.25, -1.1), Vector3(0.045, 1.08, 0.78), paper)
+	var calendar := Label3D.new()
+	calendar.text = "НОЯБРЬ\n1996\nПН ВТ СР ЧТ ПТ"
+	calendar.position = Vector3(10.47, 3.25, -1.1)
+	calendar.rotation.y = PI / 2
+	calendar.font_size = 23
+	calendar.modulate = Color(0.24, 0.20, 0.15)
+	add_child(calendar)
+	_box("SafetyPosterFrame", Vector3(10.60, 2.0, 1.0), Vector3(0.10, 1.10, 1.55), rust)
+	_box("SafetyPoster", Vector3(10.52, 2.0, 1.0), Vector3(0.035, 0.98, 1.42), faded_poster)
+	var poster := Label3D.new()
+	poster.text = "БЕРЕГИ\nИНСТРУМЕНТ\nИ ТЕХНИКУ"
+	poster.position = Vector3(10.48, 2.0, 1.0)
+	poster.rotation.y = PI / 2
+	poster.font_size = 24
+	poster.modulate = Color(0.80, 0.70, 0.48)
+	add_child(poster)
+	# Старая настенная телефонная коробка и толстый витой провод.
+	_box("WallPhoneBackplate", Vector3(-10.52, 2.0, 2.6), Vector3(0.12, 0.72, 0.42), enamel)
+	_box("WallPhoneBody", Vector3(-10.42, 2.0, 2.6), Vector3(0.16, 0.48, 0.30), rubber)
+	_cyl("WallPhoneDial", Vector3(-10.31, 2.0, 2.6), 0.13, 0.035, steel, Vector3(0, 0, PI / 2))
+	_cyl("WallPhoneBell", Vector3(-10.40, 2.28, 2.6), 0.09, 0.08, rust)
+	for i in range(7):
+		_cyl("PhoneCordLoop", Vector3(-10.28, 1.77 - i * 0.055, 2.78), 0.035, 0.025, rubber, Vector3(PI / 2, 0, 0))
+	# Wooden bench, thermos, enamel mug and work gloves in the corner.
+	_box("BreakBenchSeat", Vector3(8.6, 0.52, 3.9), Vector3(1.65, 0.12, 0.48), wood)
+	for x in [7.95, 9.25]:
+		_box("BreakBenchLeg", Vector3(x, 0.25, 3.9), Vector3(0.10, 0.50, 0.10), steel)
+	_cyl("OldThermos", Vector3(8.12, 0.91, 3.85), 0.095, 0.52, enamel)
+	_cyl("ThermosCap", Vector3(8.12, 1.19, 3.85), 0.10, 0.08, rust)
+	_cyl("EnamelMug", Vector3(8.48, 0.72, 3.85), 0.09, 0.16, paper)
+	_box("WorkGloveLeft", Vector3(8.95, 0.60, 3.84), Vector3(0.22, 0.06, 0.12), faded_green, false, Vector3(0, 0, 0.12))
+	_box("WorkGloveRight", Vector3(9.08, 0.61, 3.92), Vector3(0.22, 0.06, 0.12), faded_green, false, Vector3(0, 0, -0.16))
+	# Handwritten shipping marks and faded stencil codes on a few visible crates.
+	for i in range(5):
+		var x := -5.0 + i * 2.2
+		var stamp := Label3D.new()
+		stamp.text = ["ГРУЗ 184", "НЕ КАНТОВАТЬ", "ЦЕХ № 2", "1994 г.", "ОСТОРОЖНО"][i]
+		stamp.position = Vector3(x, 1.15, -3.94)
+		stamp.font_size = 17
+		stamp.modulate = Color(0.75, 0.66, 0.48)
+		add_child(stamp)
+	# Floor safety lane, worn paint and old loading-zone numbering.
+	_box("LoadingLaneYellow", Vector3(0, 0.028, 1.0), Vector3(0.12, 0.018, 12.5), _mat(Color(0.48, 0.34, 0.12), 0.98, 0.0, 12.0))
+	_box("LoadingLaneWhite", Vector3(1.15, 0.029, 1.0), Vector3(0.07, 0.018, 12.5), paper)
+	var sector := Label3D.new()
+	sector.text = "ЗОНА ПОГРУЗКИ  /  № 2"
+	sector.position = Vector3(-2.4, 0.04, 6.9)
+	sector.font_size = 30
+	sector.modulate = Color(0.48, 0.38, 0.22)
+	sector.rotation.x = -PI / 2
+	add_child(sector)
 
 func _build_evidence() -> void:
 	var p := Vector3(0.0, 0.95, -2.0)
