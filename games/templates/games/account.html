@@ -20,8 +20,13 @@
       <div><div class="tag">ПРОФИЛЬ ИГРОКА</div><h1>{{ profile.nickname }}</h1><div class="email">{{ request.user.email }}</div></div>
     </section>
     <section class="stats">
+      <div class="stat"><small>Статус PIXEL</small><strong>{% if profile.is_premium_active %}👑 PREMIUM{% else %}Обычный аккаунт{% endif %}</strong></div>
       <div class="stat"><small>Дата регистрации</small><strong>{{ profile.created_at|date:"d.m.Y" }}</strong></div>
       <div class="stat"><small>Способ входа</small><strong>Google</strong></div>
+    </section>
+    <section class="form">
+      <a href="{% url 'premium' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#7650d9,#bd83ff);color:#fff;text-decoration:none;font-weight:bold">👑 Страница PIXEL PREMIUM</a>
+      {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
     </section>
     <section class="form">
       <form method="post">
