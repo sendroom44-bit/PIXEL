@@ -53,6 +53,7 @@
           {% elif game.slug == "mechanism-lab" %}⚙️
           {% elif game.slug == "connect-dots" %}🔵
           {% elif game.slug == "authority-3d" %}🏙️
+          {% elif game.slug == "car-chase" %}🚔
           {% else %}🎮{% endif %}
         </div>
         <h3>{{ game.name }}</h3>
@@ -85,6 +86,8 @@
           <a class="game-open" href="{% url 'connect_dots' %}">Играть</a>
         {% elif game.slug == "authority-3d" %}
           <a class="game-open" href="{% url 'authority_3d' %}">Открыть ранний доступ</a>
+        {% elif game.slug == "car-chase" %}
+          <a class="game-open" href="{% url 'car_chase' %}">Играть бесплатно</a>
         {% elif game.slug == "neon_runner" %}
           <a class="game-open" href="{% url 'neon_runner' %}">Играть</a>
         {% else %}
