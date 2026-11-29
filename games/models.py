@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from django.db import models
+from django.utils import timezone
 from ckeditor_uploader.fields import RichTextUploadingField
 
 
@@ -69,12 +70,18 @@ class PlayerProfile(models.Model):
     avatar_url = models.URLField(max_length=500, blank=True, verbose_name="Аватар Google")
     nickname_changed_at = models.DateTimeField(null=True, blank=True, verbose_name="Последняя смена никнейма")
     bio = models.CharField(max_length=240, blank=True, verbose_name="О себе")
+    is_premium = models.BooleanField(default=False, verbose_name="PIXEL PREMIUM")
+    premium_until = models.DateTimeField(null=True, blank=True, verbose_name="Premium действует до (пусто = бессрочно)")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата регистрации")
 
     class Meta:
         verbose_name = "Профиль игрока"
         verbose_name_plural = "Профили игроков"
         ordering = ['-created_at']
+
+    @property
+    def is_premium_active(self):
+        return self.is_premium and (self.premium_until is None or self.premium_until > timezone.now())
 
     def __str__(self):
         return self.nickname
