@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    home, site_presence, login_page, google_login, google_callback, account, logout_view,
+    home, premium, site_presence, login_page, google_login, google_callback, account, logout_view,
     mahjong, football, basketball, tictactoe, simpsons, chess, breakout,
     prison_pacman, prison_pacman2, paint, city_simulator, articles,
     article_detail, christmas_tower, santa_delivery, match3,
@@ -9,6 +9,7 @@ from .views import (
 
 urlpatterns = [
     path('', home, name='home'),
+    path('premium/', premium, name='premium'),
     path('api/presence/', site_presence, name='site_presence'),
     path('login/', login_page, name='login'),
     path('auth/google/', google_login, name='google_login'),
