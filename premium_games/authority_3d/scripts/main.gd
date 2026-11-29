@@ -19,6 +19,7 @@ var owner_position := Vector3(2.0, 0.0, -1.15)
 var owner_visual: Node3D
 var warehouse_root: Node3D
 var yard_root: Node3D
+var garage_root: Node3D
 var warehouse_clue_position := Vector3(0.0, 0.95, -2.0)
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_build_owner()
 	_build_warehouse()
 	_build_yard()
+	_build_garage()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -100,7 +102,11 @@ func _physics_process(delta: float) -> void:
 	elif story_stage == 8:
 		target = Vector3(-4.2, 0.0, -2.35)
 	elif story_stage == 9:
-		target = Vector3(7.2, 0.0, -2.8)
+		target = Vector3(5.35, 0.0, -0.75)
+	elif story_stage == 10:
+		target = Vector3(-4.6, 0.0, -7.8)
+	elif story_stage == 12:
+		target = Vector3(6.0, 1.13, -2.8)
 	if story_stage == 1:
 		target = Vector3(-1.02, 1.10, -3.0)
 	elif story_stage >= 2 and story_stage < 4:
@@ -126,6 +132,10 @@ func _physics_process(delta: float) -> void:
 			action_text = "ОСМОТРЕТЬ ГРУЗОВИК"
 		elif story_stage == 9:
 			action_text = "ПОГОВОРИТЬ С ДЕЖУРНЫМ"
+		elif story_stage == 10:
+			action_text = "ВОЙТИ В РЕМОНТНЫЙ БОКС № 6"
+		elif story_stage == 12:
+			action_text = "ИЗУЧИТЬ КОПИЮ ПУТЕВОГО ЛИСТА"
 		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
@@ -413,6 +423,22 @@ func _enter_yard() -> void:
 	mission_label.text = "ЗАДАНИЕ  •  Найдите грузовик с номером А 734 МК"
 	_show_message("ВНУТРЕННИЙ ДВОР АВТОБАЗЫ № 4  •  Ноябрь 1996 года. Сырой снег, тусклые фонари и старые служебные машины.")
 
+func _build_garage() -> void:
+	garage_root = load("res://scenes/garage.tscn").instantiate()
+	garage_root.name = "RepairGarageSix"
+	garage_root.visible = false
+	add_child(garage_root)
+
+func _enter_garage() -> void:
+	yard_root.visible = false
+	garage_root.visible = true
+	player.global_position = Vector3(0.0, 0.08, 5.4)
+	player.rotation.y = 0.0
+	camera_pivot.rotation.x = -0.10
+	story_stage = 12
+	mission_label.text = "ЗАДАНИЕ  •  Найдите копию путевого листа на верстаке"
+	_show_message("РЕМОНТНЫЙ БОКС № 6  •  Внутри пахнет машинным маслом, мокрой спецовкой и холодным железом. На верстаке оставили бумаги.")
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -576,14 +602,26 @@ func _interact() -> void:
 		else:
 			_show_message("Грузовик стоит у дальней стороны двора. Осмотрите его перед разговором с дежурным.")
 	elif story_stage == 9:
-		if player.global_position.distance_to(Vector3(7.2, 0.0, -2.8)) <= 2.7:
+		if player.global_position.distance_to(Vector3(5.35, 0.0, -0.75)) <= 2.7:
 			story_stage = 10
-			mission_label.text = "ЗАДАНИЕ  •  Получена новая фамилия"
-			_show_message("ДЕЖУРНЫЙ: «Ильин? Да, забирал машину под утро. Не один приехал. Второй был в длинном сером пальто. Я их в лицо не знаю. Запись в журнале есть, только начальник смены его забрал».")
+			mission_label.text = "ЗАДАНИЕ  •  Проверьте ремонтный бокс № 6"
+			_show_message("ДЕЖУРНЫЙ: «Ильин? Да, забирал машину под утро. Не один приехал. Второй был в длинном сером пальто. Начальник смены велел загнать грузовик в шестой бокс. Сам потом уехал к элеватору».")
 		else:
-			_show_message("Дежурный находится в будке у въезда. Подойдите к окну.")
-	elif story_stage >= 10:
-		_show_message("Конец текущего фрагмента. Теперь известно имя водителя и есть новая зацепка — начальник смены.");
+			_show_message("Дежурный стоит у окна будки. Подойдите и поговорите с ним.")
+	elif story_stage == 10:
+		if player.global_position.distance_to(Vector3(-4.6, 0.0, -7.8)) <= 2.8:
+			_enter_garage()
+		else:
+			_show_message("Ремонтный бокс № 6 — третий гараж слева. Подойдите к воротам.")
+	elif story_stage == 12:
+		if player.global_position.distance_to(Vector3(6.0, 1.13, -2.8)) <= 2.5:
+			story_stage = 13
+			mission_label.text = "ЗАДАНИЕ  •  Новая точка расследования — старый элеватор"
+			_show_message("КОПИЯ ПУТЕВОГО ЛИСТА: «ГАЗ-53 А 734 МК — элеватор, корпус 2». В графе ответственного стоит подпись начальника смены: КАРПОВ. На обороте карандашом: «не проводить через общую проходную».")
+		else:
+			_show_message("Копия путевого листа лежит на верстаке у дальней правой стены.")
+	elif story_stage >= 13:
+		_show_message("Глава завершена. Следующая точка — старый элеватор, корпус 2. В документах фигурирует Карпов.");
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
