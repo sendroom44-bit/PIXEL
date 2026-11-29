@@ -322,9 +322,11 @@ func _build_player() -> void:
 	_mesh_box("ShirtFront", Vector3(0, 1.45, 0.285), Vector3(0.20, 0.48, 0.035), shirt, visual)
 	_mesh_box("Tie", Vector3(0, 1.43, 0.31), Vector3(0.055, 0.36, 0.025), tie, visual)
 	for side in [-1.0, 1.0]:
-		_mesh_capsule("Arm", Vector3(side * 0.39, 1.13, 0), 0.105, 0.66, mat_suit, visual, Vector3(0, 0, side * -0.10))
+		var arm_name := "LeftArm" if side < 0.0 else "RightArm"
+		_mesh_capsule(arm_name, Vector3(side * 0.39, 1.13, 0), 0.105, 0.66, mat_suit, visual, Vector3(0, 0, side * -0.10))
 		_mesh_sphere("Hand", Vector3(side * 0.40, 0.76, 0.015), Vector3(0.095, 0.12, 0.09), skin, visual)
-		_mesh_capsule("Leg", Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, trousers, visual)
+		var leg_name := "LeftLeg" if side < 0.0 else "RightLeg"
+		_mesh_capsule(leg_name, Vector3(side * 0.16, 0.48, 0), 0.13, 0.72, trousers, visual)
 		_mesh_box("Shoe", Vector3(side * 0.16, 0.12, 0.09), Vector3(0.23, 0.16, 0.38), shoes, visual)
 	# Camera rig: third person by default, with first-person toggle.
 	camera_pivot = Node3D.new()
