@@ -1,0 +1,154 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b18">
+<title>Соедини точки — PIXEL</title>
+<style>
+:root{color-scheme:dark;--bg:#090b18;--panel:#121a2c;--line:#273651;--muted:#91a2bd;--text:#eef4ff;--accent:#9b8cff;--good:#59d6a0;--bad:#ff7188}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#28335b 0,#11182c 38%,#090b18 75%);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+header{max-width:1180px;margin:auto;padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px}a{color:#c7bdff;text-decoration:none}.brand{font-weight:950;letter-spacing:3px;font-size:23px}.back{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:#141d31}
+main{max-width:1180px;margin:auto;padding:8px 22px 55px}.intro{text-align:center;margin:8px auto 25px}.intro h1{font-size:clamp(30px,5vw,48px);margin:0 0 5px;letter-spacing:-1px}.intro p{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(145deg,#151f35,#101728);border:1px solid #293956;border-radius:20px;padding:18px;box-shadow:0 18px 55px #0005}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.level-title{font-size:19px;font-weight:850}.tag{font-size:12px;color:#c7bdff;background:#282447;border:1px solid #494174;padding:5px 9px;border-radius:30px}
+.stats{display:flex;gap:9px;flex-wrap:wrap}.stat{background:#0c1425;border:1px solid #263650;border-radius:12px;padding:8px 12px;min-width:92px}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:18px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;aspect-ratio:700/480;background:radial-gradient(ellipse at center,#17243b,#0c1425 75%);border:1px solid #30415f;border-radius:16px;touch-action:manipulation;cursor:crosshair}
+.hint{min-height:27px;color:var(--muted);font-size:13px;padding:9px 2px 0}.hint.good{color:var(--good)}.hint.bad{color:var(--bad)}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.btn{border:0;border-radius:12px;padding:11px 15px;font:700 13px system-ui;cursor:pointer;color:#fff;background:#6d5bd0;min-height:44px}.btn.secondary{background:#25334c;border:1px solid #3a4c6b}.btn:disabled{opacity:.4;cursor:not-allowed}
+.side h2{font-size:17px;margin:0 0 10px}.progressbar{height:9px;border-radius:20px;background:#0b1322;overflow:hidden;margin:9px 0 16px}.progressbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#7b6ce8,#55d5a0);transition:width .2s}
+.level-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-height:440px;overflow:auto;padding:2px}.level{min-height:58px;border:1px solid #2c3b57;border-radius:11px;background:#0d1628;color:#dce6f8;cursor:pointer;font:700 12px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.level span{font-size:17px}.level.current{border-color:#a99cff;background:#29234a;box-shadow:0 0 0 1px #8c7bf7}.level.done{border-color:#32795e;color:#7ee1b1}.level.locked{opacity:.35;cursor:not-allowed}
+.side-note{font-size:12px;color:var(--muted);margin:13px 2px 0}.finish{display:none;margin-top:12px;border:1px solid #34785f;background:#102b25;color:#b7f6d8;border-radius:13px;padding:12px;font-weight:700}.finish.show{display:block}
+footer{text-align:center;color:#71829f;font-size:12px;padding:28px 0 0}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{order:2}.level-grid{grid-template-columns:repeat(6,1fr);max-height:260px}}
+@media(max-width:520px){header{padding:14px}.brand{font-size:19px}main{padding:5px 12px 35px}.panel{padding:12px;border-radius:16px}.level-grid{grid-template-columns:repeat(5,1fr)}.stat{min-width:80px;padding:7px 9px}.stats{gap:6px}.controls .btn{flex:1}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">PIXEL</a><a class="back" href="/">← К коллекции игр</a></header>
+<main>
+<section class="intro"><h1>🔵 Соедини точки</h1><p>Следуй по номерам, угадывай рисунок и береги ходы.</p></section>
+<div class="layout">
+<section class="panel">
+ <div class="topline"><div><div class="level-title" id="drawingName">Загрузка…</div><span class="tag" id="category">Коллекция рисунков</span></div><div class="tag" id="levelNumber">Уровень 1</div></div>
+ <div class="stats">
+  <div class="stat"><small>Осталось ходов</small><b id="moves">—</b></div>
+  <div class="stat"><small>Нужно соединить</small><b id="remaining">—</b></div>
+  <div class="stat"><small>Ошибки</small><b id="mistakes">0</b></div>
+ </div>
+ <div style="height:12px"></div>
+ <canvas id="board" width="700" height="480" aria-label="Поле с пронумерованными точками"></canvas>
+ <div class="hint" id="hint" aria-live="polite">Найди точку № 2 и нажми на неё.</div>
+ <div class="controls"><button class="btn secondary" id="restart">↻ Начать заново</button><button class="btn" id="next" disabled>Следующий рисунок →</button></div>
+ <div class="finish" id="finish">Отлично! Рисунок готов. Следующий уровень открыт.</div>
+</section>
+<aside class="panel side">
+ <h2>Коллекция рисунков</h2><div style="font-size:12px;color:var(--muted)" id="progressText">0 из 72 открыто</div>
+ <div class="progressbar"><span id="progress"></span></div>
+ <div class="level-grid" id="levels"></div>
+ <p class="side-note">Правильное соединение тоже тратит 1 ход. Ошибочный выбор или нажатие мимо точки тратит ход без продвижения. Лимит зависит от длины рисунка: все нужные соединения плюс 5 запасных ходов.</p>
+</aside>
+</div>
+<footer>PIXEL · Тренировка внимания и логики</footer>
+</main>
+<script>
+const originals = [
+["Кот","Животные",[[50,12],[61,23],[78,18],[76,37],[87,51],[82,70],[69,83],[50,88],[31,83],[18,70],[13,51],[24,37],[22,18],[39,23],[50,12],[50,38],[42,46],[36,42],[42,40],[50,46],[58,40],[64,42],[58,46],[50,46],[50,59],[43,65],[50,70],[57,65],[50,59]]],
+["Рыба","Животные",[[12,50],[25,34],[45,27],[65,32],[78,43],[90,50],[78,57],[65,68],[45,73],[25,66],[12,50],[25,34],[31,50],[25,66],[45,27],[50,42],[61,50],[50,58],[45,73],[65,68],[70,50],[65,32]]],
+["Заяц","Животные",[[37,42],[27,8],[20,5],[21,43],[31,55],[35,76],[48,88],[63,88],[76,78],[79,61],[69,49],[57,44],[51,8],[45,5],[42,43],[37,42],[43,56],[49,52],[54,56],[49,60],[43,56]]],
+["Собака","Животные",[[18,39],[22,20],[39,28],[55,25],[72,30],[82,18],[86,42],[80,56],[73,66],[72,84],[62,88],[57,67],[38,68],[32,86],[22,86],[26,64],[18,54],[18,39],[38,46],[44,42],[50,46],[44,51],[38,46],[66,47],[71,43],[75,47],[71,51],[66,47]]],
+["Черепаха","Животные",[[12,58],[18,42],[32,33],[50,29],[68,33],[82,43],[88,58],[81,72],[68,77],[32,77],[19,71],[12,58],[32,33],[27,20],[39,24],[42,32],[59,32],[63,23],[76,27],[68,37],[82,43],[88,58],[95,64],[92,73],[83,72],[81,72],[68,77],[64,89],[52,89],[48,77],[32,77],[27,88],[15,88],[17,73],[19,71]]],
+["Бабочка","Животные",[[50,48],[39,28],[17,15],[9,28],[18,49],[37,55],[50,48],[63,55],[82,49],[91,28],[83,15],[61,28],[50,48],[50,72],[42,82],[50,91],[58,82],[50,72],[50,48],[43,34],[37,24],[34,12],[42,10],[50,22],[58,10],[66,12],[63,24],[57,34]]],
+["Слон","Животные",[[18,32],[34,23],[59,23],[74,31],[82,46],[77,59],[67,64],[66,86],[56,86],[54,65],[39,65],[35,86],[25,86],[26,62],[18,57],[13,46],[18,32],[74,31],[82,23],[91,29],[89,45],[80,49],[77,59],[62,40],[67,37],[71,41],[67,45],[62,40]]],
+["Сова","Животные",[[20,78],[23,49],[18,27],[35,35],[50,24],[65,35],[82,27],[77,49],[80,78],[65,87],[50,78],[35,87],[20,78],[35,35],[35,48],[43,55],[50,48],[57,55],[65,48],[65,35],[50,24],[50,48],[43,55],[50,63],[57,55],[50,48],[50,78]]],
+["Кит","Животные",[[10,57],[22,42],[40,34],[61,35],[78,43],[89,36],[84,52],[91,64],[78,60],[69,72],[48,79],[29,73],[16,65],[10,57],[22,42],[25,28],[37,34],[40,34],[61,35],[68,24],[73,37],[78,43],[69,72],[65,86],[56,79]]],
+["Краб","Животные",[[25,52],[14,43],[8,28],[21,34],[30,43],[42,38],[50,42],[58,38],[70,43],[79,34],[92,28],[86,43],[75,52],[82,64],[77,79],[68,84],[64,70],[50,75],[36,70],[32,84],[23,79],[18,64],[25,52],[42,38],[43,24],[50,19],[57,24],[58,38],[50,42],[50,75]]],
+["Дом","Постройки",[[12,48],[50,12],[88,48],[78,48],[78,88],[22,88],[22,48],[12,48],[38,88],[38,61],[59,61],[59,88],[22,48],[50,12],[78,48]]],
+["Замок","Постройки",[[12,86],[12,38],[26,38],[26,20],[38,20],[38,38],[62,38],[62,20],[74,20],[74,38],[88,38],[88,86],[12,86],[30,86],[30,57],[43,57],[43,86],[57,86],[57,57],[70,57],[70,86],[12,86]]],
+["Маяк","Постройки",[[36,88],[42,36],[58,36],[64,88],[36,88],[39,36],[33,27],[50,12],[67,27],[61,36],[42,36],[42,25],[58,25],[58,36],[50,12],[50,4],[43,4],[57,4]]],
+["Ветряная мельница","Постройки",[[50,45],[50,87],[43,87],[57,87],[50,45],[50,9],[55,35],[50,45],[84,24],[61,43],[50,45],[91,58],[62,54],[50,45],[78,82],[56,57],[50,45],[22,82],[44,57],[50,45],[9,58],[38,54],[50,45],[16,24],[39,43],[50,45]]],
+["Мост","Постройки",[[8,70],[92,70],[92,82],[8,82],[8,70],[18,70],[23,50],[31,50],[36,70],[46,70],[50,50],[58,50],[63,70],[73,70],[77,50],[85,50],[92,70],[18,70],[18,39],[82,39],[82,70]]],
+["Машина","Транспорт",[[10,63],[17,48],[29,44],[39,27],[66,27],[78,45],[88,50],[92,64],[88,72],[12,72],[10,63],[29,44],[78,45],[72,63],[30,63],[29,44],[39,27],[66,27],[78,45],[21,72],[31,72],[31,83],[21,83],[21,72],[69,72],[79,72],[79,83],[69,83],[69,72]]],
+["Автобус","Транспорт",[[15,25],[85,25],[88,32],[88,73],[82,79],[18,79],[12,73],[12,32],[15,25],[15,58],[85,58],[85,25],[15,25],[23,34],[38,34],[38,51],[23,51],[23,34],[45,34],[60,34],[60,51],[45,51],[45,34],[67,34],[79,34],[79,51],[67,51],[67,34],[24,79],[34,79],[34,89],[24,89],[24,79],[68,79],[78,79],[78,89],[68,89],[68,79]]],
+["Поезд","Транспорт",[[12,34],[82,34],[88,42],[88,69],[12,69],[12,34],[20,43],[80,43],[80,58],[20,58],[20,43],[32,43],[32,58],[32,69],[32,80],[22,80],[22,69],[32,69],[68,69],[78,69],[78,80],[68,80],[68,69],[68,58],[68,43],[80,43],[88,42]]],
+["Самолёт","Транспорт",[[50,8],[56,39],[88,56],[88,64],[56,55],[57,82],[67,90],[67,95],[50,88],[33,95],[33,90],[43,82],[44,55],[12,64],[12,56],[44,39],[50,8]]],
+["Ракета","Транспорт",[[50,8],[67,34],[70,61],[82,75],[68,78],[62,70],[58,87],[50,95],[42,87],[38,70],[32,78],[18,75],[30,61],[33,34],[50,8],[40,55],[50,48],[60,55],[50,62],[40,55]]],
+["Корабль","Транспорт",[[10,62],[90,62],[79,82],[24,82],[10,62],[26,62],[26,37],[38,37],[38,62],[44,62],[44,25],[58,25],[58,62],[65,62],[65,43],[76,62],[10,62],[50,25],[50,12]]],
+["Велосипед","Транспорт",[[22,70],[22,58],[32,58],[32,70],[22,70],[22,58],[42,58],[50,38],[62,38],[72,58],[82,58],[82,70],[72,70],[72,58],[62,38],[52,58],[42,58],[32,70],[42,70],[52,58],[62,70],[72,70],[62,70],[62,58],[52,58],[42,70]]],
+["Ёлка","Природа",[[50,10],[25,45],[39,45],[18,70],[38,70],[32,86],[68,86],[62,70],[82,70],[61,45],[75,45],[50,10],[50,86],[50,95],[38,95],[62,95]]],
+["Цветок","Природа",[[50,47],[42,35],[27,36],[23,23],[37,15],[50,28],[63,15],[77,23],[73,36],[58,35],[50,47],[50,47],[50,61],[42,69],[30,66],[38,78],[50,73],[62,78],[70,66],[58,69],[50,61],[50,73],[50,91],[44,91],[56,91]]],
+["Гриб","Природа",[[18,49],[22,34],[34,22],[50,17],[66,22],[78,34],[82,49],[18,49],[38,49],[35,61],[38,88],[62,88],[65,61],[62,49],[38,49],[48,28],[53,29],[55,34],[50,37],[45,34],[48,28]]],
+["Кактус","Природа",[[44,88],[43,58],[31,58],[26,53],[27,43],[34,40],[39,45],[39,53],[43,53],[43,29],[49,20],[55,29],[55,53],[62,53],[62,45],[68,40],[74,43],[73,53],[68,58],[57,58],[56,88],[44,88]]],
+["Горы","Природа",[[8,82],[29,38],[42,57],[59,19],[92,82],[8,82],[29,38],[38,49],[42,42],[48,50],[59,19],[69,43],[75,35],[92,82],[8,82]]],
+["Солнце","Природа",[[50,20],[55,36],[70,30],[64,44],[82,50],[64,56],[70,70],[55,64],[50,82],[45,64],[30,70],[36,56],[18,50],[36,44],[30,30],[45,36],[50,20],[50,5],[50,20],[75,12],[70,30],[92,50],[82,50],[88,78],[70,70],[50,95],[50,82],[25,88],[30,70],[8,50],[18,50],[12,22],[30,30],[25,8],[50,20]]],
+["Облако","Природа",[[15,66],[10,58],[14,46],[24,41],[34,43],[40,29],[53,24],[67,30],[72,43],[84,42],[92,50],[94,62],[88,71],[78,75],[24,75],[15,66]]],
+["Чашка","Предметы",[[22,31],[72,31],[70,76],[64,84],[30,84],[24,76],[22,31],[72,40],[82,37],[91,45],[90,59],[80,67],[71,65],[72,40],[33,18],[62,18],[62,25],[33,25],[33,18]]],
+["Ключ","Предметы",[[23,47],[23,35],[31,25],[45,22],[57,28],[61,40],[57,52],[47,58],[35,56],[28,49],[23,47],[47,58],[47,71],[59,71],[59,80],[70,80],[70,70],[81,70],[81,60],[57,60]]],
+["Зонт","Предметы",[[10,46],[16,32],[28,21],[43,14],[58,14],[73,21],[85,32],[90,46],[78,40],[66,46],[54,40],[42,46],[30,40],[18,46],[10,46],[50,15],[50,74],[55,83],[63,83],[68,77]]],
+["Гитара","Предметы",[[47,12],[59,15],[65,26],[62,38],[73,49],[76,61],[70,74],[58,78],[49,71],[42,72],[31,67],[26,56],[30,45],[42,39],[45,28],[47,12],[59,15],[58,30],[49,35],[43,29],[47,12],[49,71],[52,54],[64,48],[69,56],[65,65],[55,67],[49,61],[49,71]]],
+["Робот","Предметы",[[34,19],[66,19],[71,27],[71,48],[65,54],[35,54],[29,48],[29,27],[34,19],[50,19],[50,9],[45,9],[55,9],[50,9],[50,19],[37,33],[43,33],[43,40],[37,40],[37,33],[57,33],[63,33],[63,40],[57,40],[57,33],[35,54],[32,73],[43,73],[43,54],[57,54],[57,73],[68,73],[65,54],[43,73],[43,88],[34,88],[34,93],[48,93],[48,73],[52,73],[52,93],[66,93],[66,88],[57,88],[57,73]]],
+["Корона","Предметы",[[12,33],[30,52],[38,22],[50,48],[64,18],[72,52],[88,33],[82,82],[18,82],[12,33],[18,82],[82,82],[88,33],[64,18],[50,48],[38,22],[30,52],[12,33]]],
+["Мороженое","Предметы",[[30,20],[70,20],[82,32],[82,52],[70,64],[30,64],[18,52],[18,32],[30,20],[25,45],[75,45],[50,92],[25,45],[50,92],[75,45],[30,64],[70,64]]],
+["Книга","Предметы",[[12,24],[45,30],[50,36],[55,30],[88,24],[88,78],[55,84],[50,90],[45,84],[12,78],[12,24],[50,36],[50,90],[50,36],[45,30],[12,24]]],
+["Динозавр","Животные",[[12,72],[20,55],[33,48],[38,35],[47,42],[54,30],[63,39],[68,49],[82,49],[91,59],[84,68],[72,68],[70,86],[60,86],[57,69],[42,69],[38,86],[28,86],[29,67],[12,72],[33,48],[24,39],[29,29],[39,35],[38,48],[54,49],[63,39],[73,39],[77,46],[68,49]]],
+["Павлин","Животные",[[50,76],[43,64],[34,61],[24,66],[16,58],[20,45],[11,36],[24,27],[31,38],[40,30],[50,41],[60,30],[69,38],[76,27],[89,36],[80,45],[84,58],[76,66],[66,61],[57,64],[50,76],[50,76],[50,90],[43,94],[57,94],[50,90]]],
+["Воздушный шар","Предметы",[[50,10],[66,15],[79,30],[82,47],[73,65],[58,77],[54,87],[46,87],[42,77],[27,65],[18,47],[21,30],[34,15],[50,10],[50,10],[50,46],[42,87],[58,87],[50,95]]]
+];
+const drawings=[];
+originals.forEach((d,i)=>{
+ drawings.push({name:d[0],category:d[1],points:d[2]});
+ if(i<36){drawings.push({name:d[0]+" · вариант",category:d[1],points:d[2].map(([x,y])=>[100-x,y])});}
+});
+const board=document.getElementById('board'),ctx=board.getContext('2d');
+const $=id=>document.getElementById(id);
+const KEY='pixel_connect_dots_v1';
+let saved={unlocked:1,completed:[],best:{}};
+try{saved=Object.assign(saved,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+let level=1,points=[],nextPoint=1,moves=0,initialMoves=0,mistakes=0,finished=false,failed=false;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+function draw(){
+ const w=board.width,h=board.height;ctx.clearRect(0,0,w,h);
+ ctx.save();ctx.strokeStyle='#1d2d46';ctx.lineWidth=1;
+ for(let x=25;x<w;x+=35){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ for(let y=25;y<h;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.restore();
+ const xy=p=>({x:55+p[0]*5.9,y:35+p[1]*4.1});
+ if(nextPoint>1){ctx.beginPath();points.slice(0,nextPoint).forEach((p,i)=>{const q=xy(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});ctx.strokeStyle='#a99aff';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#8975ff';ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0}
+ points.forEach((p,i)=>{const q=xy(p),active=i===nextPoint,done=i<nextPoint;ctx.beginPath();ctx.arc(q.x,q.y,active?11:8,0,Math.PI*2);ctx.fillStyle=done?'#59d6a0':active?'#fff':'#7d8ca8';ctx.fill();ctx.lineWidth=active?3:1.5;ctx.strokeStyle=active?'#a99aff':'#17243b';ctx.stroke();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=done?'#08241b':active?'#262047':'#101a2d';ctx.fillText(String(i+1),q.x,q.y+0.5)});
+}
+function updateStats(){
+ $('moves').textContent=moves;$('remaining').textContent=Math.max(0,points.length-nextPoint+1);$('mistakes').textContent=mistakes;
+ $('progressText').textContent=saved.completed.length+' из '+drawings.length+' пройдено';$('progress').style.width=(saved.completed.length/drawings.length*100)+'%';
+}
+function setHint(text,type=''){const h=$('hint');h.textContent=text;h.className='hint '+type}
+function renderLevels(){
+ const box=$('levels');box.innerHTML='';
+ drawings.forEach((d,i)=>{const n=i+1,b=document.createElement('button');b.className='level'+(n===level?' current':'')+(saved.completed.includes(n)?' done':'')+(n>saved.unlocked?' locked':'');b.disabled=n>saved.unlocked;b.innerHTML='<span>'+(saved.completed.includes(n)?'✓':n>saved.unlocked?'🔒':'●')+'</span>'+n;b.title=d.name;b.addEventListener('click',()=>loadLevel(n));box.append(b)});
+ updateStats();
+}
+function loadLevel(n){
+ if(n<1||n>saved.unlocked||n>drawings.length)return;
+ level=n;const d=drawings[n-1];points=d.points;nextPoint=1;mistakes=0;finished=false;failed=false;initialMoves=points.length-1+5;moves=initialMoves;
+ $('drawingName').textContent=d.name;$('category').textContent=d.category;$('levelNumber').textContent='Уровень '+n;
+ $('next').disabled=true;$('finish').className='finish';setHint('Соединяй точки по порядку: начни с № 2.');draw();renderLevels();
+}
+function complete(){
+ finished=true;if(!saved.completed.includes(level))saved.completed.push(level);saved.unlocked=Math.max(saved.unlocked,Math.min(drawings.length,level+1));saved.best[level]=Math.max(saved.best[level]||0,initialMoves-moves);
+ persist();$('next').disabled=level>=drawings.length;$('finish').className='finish show';setHint('Рисунок готов! Ошибок: '+mistakes+'. Следующий уровень открыт.','good');renderLevels();
+}
+function lose(){failed=true;$('next').disabled=true;setHint('Ходы закончились. Попробуй ещё раз — рисунок можно повторить.','bad');$('finish').className='finish';}
+function tap(e){
+ if(finished||failed)return;
+ const rect=board.getBoundingClientRect(),x=(e.clientX-rect.left)*board.width/rect.width,y=(e.clientY-rect.top)*board.height/rect.height;
+ let nearest=-1,dist=1e9;points.forEach((p,i)=>{const px=55+p[0]*5.9,py=35+p[1]*4.1,d=(px-x)**2+(py-y)**2;if(d<dist){dist=d;nearest=i}});
+ moves--;
+ if(nearest===nextPoint&&dist<25**2){nextPoint++;setHint(nextPoint>=points.length?'Последняя точка!':'Верно. Теперь точка № '+(nextPoint+1)+'.','good');if(nextPoint>=points.length){moves=Math.max(0,moves);complete()}}
+ else{mistakes++;setHint(nearest>=0&&dist<25**2?'Не по порядку! Ищи точку № '+(nextPoint+1)+'. Ход потерян.':'Мимо точки! Один ход потерян. Ищи точку № '+(nextPoint+1)+'.','bad');if(moves<=0)lose()}
+ updateStats();draw();
+}
+$('board').addEventListener('pointerdown',tap);
+$('restart').addEventListener('click',()=>loadLevel(level));
+$('next').addEventListener('click',()=>{if(level<drawings.length)loadLevel(level+1)});
+loadLevel(1);
+</script>
+</body></html>
