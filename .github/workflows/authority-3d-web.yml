@@ -24,7 +24,7 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path premium_games/authority_3d --quit
       - name: Export browser build
-        run: godot --headless --path premium_games/authority_3d --export-release "Web" games/static/games/authority_3d/index.html
+        run: godot --headless --path premium_games/authority_3d --export-release "Web" ../../games/static/games/authority_3d/index.html
       - name: Commit generated browser build
         run: |
           git config user.name "github-actions[bot]"
