@@ -21,10 +21,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: true
+      - name: Verify Godot and prepare output directory
+        run: |
+          godot --version
+          mkdir -p "$GITHUB_WORKSPACE/games/static/games/authority_3d"
       - name: Import project resources
-        run: godot --headless --editor --path premium_games/authority_3d --quit
+        run: godot --headless --editor --path "$GITHUB_WORKSPACE/premium_games/authority_3d" --quit
       - name: Export browser build
-        run: godot --headless --path premium_games/authority_3d --export-release "Web" ../../games/static/games/authority_3d/index.html
+        run: |
+          godot --headless --path "$GITHUB_WORKSPACE/premium_games/authority_3d" --export-release "Web" "$GITHUB_WORKSPACE/games/static/games/authority_3d/index.html"
+          test -s "$GITHUB_WORKSPACE/games/static/games/authority_3d/index.html"
+          ls -lah "$GITHUB_WORKSPACE/games/static/games/authority_3d"
       - name: Commit generated browser build
         run: |
           git config user.name "github-actions[bot]"
