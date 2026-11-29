@@ -18,6 +18,7 @@ var mission_label: Label
 var owner_position := Vector3(2.0, 0.0, -1.15)
 var owner_visual: Node3D
 var warehouse_root: Node3D
+var yard_root: Node3D
 var warehouse_clue_position := Vector3(0.0, 0.95, -2.0)
 var walk_clock := 0.0
 var player_parts: Array[Node3D] = []
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_build_office_props()
 	_build_owner()
 	_build_warehouse()
+	_build_yard()
 	_build_player()
 	_build_interface()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -91,6 +93,14 @@ func _physics_process(delta: float) -> void:
 		target = Vector3(0.0, 0.0, 5.15)
 	elif story_stage == 5:
 		target = warehouse_clue_position
+	elif story_stage == 6:
+		target = Vector3(9.25, 0.95, -6.4)
+	elif story_stage == 7:
+		target = Vector3(0.0, 0.0, 7.4)
+	elif story_stage == 8:
+		target = Vector3(-4.2, 0.0, -2.35)
+	elif story_stage == 9:
+		target = Vector3(7.2, 0.0, -2.8)
 	if story_stage == 1:
 		target = Vector3(-1.02, 1.10, -3.0)
 	elif story_stage >= 2 and story_stage < 4:
@@ -108,6 +118,14 @@ func _physics_process(delta: float) -> void:
 			action_text = "ВОЙТИ НА СТАРЫЙ СКЛАД"
 		elif story_stage == 5:
 			action_text = "ОСМОТРЕТЬ ДОКУМЕНТЫ"
+		elif story_stage == 6:
+			action_text = "ИЗУЧИТЬ ЖУРНАЛ ВЫДАЧИ"
+		elif story_stage == 7:
+			action_text = "ВЫЙТИ ВО ДВОР"
+		elif story_stage == 8:
+			action_text = "ОСМОТРЕТЬ ГРУЗОВИК"
+		elif story_stage == 9:
+			action_text = "ПОГОВОРИТЬ С ДЕЖУРНЫМ"
 		hint_label.text = "E  •  " + action_text
 	else:
 		hint_label.text = "WASD  движение     SHIFT  бег     V  камера     E  действие"
@@ -379,6 +397,22 @@ func _enter_warehouse() -> void:
 	mission_label.text = "ЗАДАНИЕ  •  Осмотрите ящики у дальней стены"
 	_show_message("СТАРЫЙ СКЛАД  •  Сырость, машинное масло и гул старых ламп. Среди груза оставили документы.")
 
+func _build_yard() -> void:
+	yard_root = load("res://scenes/yard.tscn").instantiate()
+	yard_root.name = "MotorDepotYard"
+	yard_root.visible = false
+	add_child(yard_root)
+
+func _enter_yard() -> void:
+	warehouse_root.visible = false
+	yard_root.visible = true
+	player.global_position = Vector3(0.0, 0.08, 10.0)
+	player.rotation.y = 0.0
+	camera_pivot.rotation.x = -0.10
+	story_stage = 8
+	mission_label.text = "ЗАДАНИЕ  •  Найдите грузовик с номером А 734 МК"
+	_show_message("ВНУТРЕННИЙ ДВОР АВТОБАЗЫ № 4  •  Ноябрь 1996 года. Сырой снег, тусклые фонари и старые служебные машины.")
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -518,12 +552,38 @@ func _interact() -> void:
 	elif story_stage == 5:
 		if player.global_position.distance_to(warehouse_clue_position) <= 2.5:
 			story_stage = 6
-			mission_label.text = "ЗАДАНИЕ  •  Найдена новая зацепка"
-			_show_message("В ящике лежит накладная с пометкой от руки. На обороте — дата и номер машины. Это только начало.")
+			mission_label.text = "ЗАДАНИЕ  •  Найдите журнал выдачи на столе кладовщика"
+			_show_message("НАКЛАДНАЯ № 184/96. В графе «транспорт» от руки вписано: ГАЗ-53, А 734 МК. Время погрузки — 06:40. На полях: «сверить с журналом».")
 		else:
 			_show_message("Документы должны быть среди ящиков у дальней стены.")
-	elif story_stage >= 6:
-		_show_message("Конец текущего фрагмента. Найденная накладная открывает следующую часть расследования.")
+	elif story_stage == 6:
+		if player.global_position.distance_to(Vector3(9.25, 0.95, -6.4)) <= 2.5:
+			story_stage = 7
+			mission_label.text = "ЗАДАНИЕ  •  Проверьте машину во дворе автобазы"
+			_show_message("В журнале есть запись: машина А 734 МК выехала без подписи получателя. Водитель — «С. Ильин». Время выезда совпадает с накладной. Нужно осмотреть грузовик.")
+		else:
+			_show_message("Журнал выдачи должен лежать на столе кладовщика у правой стены.")
+	elif story_stage == 7:
+		if player.global_position.distance_to(Vector3(0.0, 0.0, 7.4)) <= 2.5:
+			_enter_yard()
+		else:
+			_show_message("Выход во внутренний двор — через большие погрузочные ворота.")
+	elif story_stage == 8:
+		if player.global_position.distance_to(Vector3(-4.2, 0.0, -2.35)) <= 2.7:
+			story_stage = 9
+			mission_label.text = "ЗАДАНИЕ  •  Узнайте у дежурного, кто забирал машину"
+			_show_message("На табличке грузовика тот же номер: А 734 МК. На борту — свежая грязь и следы старой белой краски. Дежурная будка освещена.")
+		else:
+			_show_message("Грузовик стоит у дальней стороны двора. Осмотрите его перед разговором с дежурным.")
+	elif story_stage == 9:
+		if player.global_position.distance_to(Vector3(7.2, 0.0, -2.8)) <= 2.7:
+			story_stage = 10
+			mission_label.text = "ЗАДАНИЕ  •  Получена новая фамилия"
+			_show_message("ДЕЖУРНЫЙ: «Ильин? Да, забирал машину под утро. Не один приехал. Второй был в длинном сером пальто. Я их в лицо не знаю. Запись в журнале есть, только начальник смены его забрал».")
+		else:
+			_show_message("Дежурный находится в будке у въезда. Подойдите к окну.")
+	elif story_stage >= 10:
+		_show_message("Конец текущего фрагмента. Теперь известно имя водителя и есть новая зацепка — начальник смены.");
 
 func _animate_player(moving: bool) -> void:
 	if player_parts.is_empty():
