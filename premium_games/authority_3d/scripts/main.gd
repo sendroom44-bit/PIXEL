@@ -8,6 +8,7 @@ const ROOM_HALF := 6.0
 var player: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
+var player_visual: Node3D
 var pitch := -0.12
 var first_person := false
 var clue_position := Vector3(0.0, 0.96, -2.05)
@@ -311,9 +312,10 @@ func _build_player() -> void:
 	collision.position.y = 0.89
 	player.add_child(collision)
 
-	var visual := Node3D.new()
-	visual.name = "CharacterModel"
-	player.add_child(visual)
+	player_visual = Node3D.new()
+	player_visual.name = "CharacterModel"
+	player.add_child(player_visual)
+	var visual := player_visual
 	var skin := _solid_material(Color(0.66, 0.49, 0.37), 0.92, 0.0, 0.0)
 	var shirt := _solid_material(Color(0.66, 0.64, 0.58), 0.88, 0.0, 0.0)
 	var tie := _solid_material(Color(0.30, 0.055, 0.045), 0.62, 0.0, 0.0)
@@ -383,6 +385,8 @@ func _toggle_camera() -> void:
 	_apply_camera_mode()
 
 func _apply_camera_mode() -> void:
+	if player_visual:
+		player_visual.visible = not first_person
 	if first_person:
 		camera.position = Vector3(0, 0.02, 0.08)
 		camera.rotation = Vector3.ZERO
