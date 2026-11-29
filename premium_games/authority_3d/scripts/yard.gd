@@ -642,7 +642,7 @@ func _build_ikarus_280(start_x: float, lane_z: float, direction: float) -> Node3
 	bus_glass.roughness = 0.16
 	# Передняя секция с округлённой кабиной и задняя секция.
 	for section_z in [-3.35, 3.85]:
-		var front_section := section_z < 0.0
+		var front_section: bool = float(section_z) < 0.0
 		var body_mat: Material = red
 		_box("IkarusLowerChassis", Vector3(0, 0.78, section_z), Vector3(2.34, 0.42, 6.15), dark)
 		_box("IkarusBody", Vector3(0, 1.78, section_z), Vector3(2.48, 2.12, 6.12), body_mat)
@@ -652,7 +652,7 @@ func _build_ikarus_280(start_x: float, lane_z: float, direction: float) -> Node3
 		# Ряд отдельных окон, уплотнители, стойки и нижние панели.
 		for side in [-1.0, 1.0]:
 			for w in range(5):
-				var wz := section_z - 2.42 + float(w) * 1.18
+				var wz: float = float(section_z) - 2.42 + float(w) * 1.18
 				_box("IkarusWindowRubber", Vector3(side * 1.245, 2.12, wz), Vector3(0.055, 0.91, 0.98), dark)
 				_box("IkarusSideGlass", Vector3(side * 1.282, 2.12, wz), Vector3(0.025, 0.79, 0.86), bus_glass)
 				_box("IkarusWindowDivider", Vector3(side * 1.30, 2.12, wz), Vector3(0.035, 0.82, 0.035), cream)
