@@ -39,6 +39,11 @@ def site_presence(request):
     return JsonResponse({'online': SitePresence.objects.filter(last_seen__gte=cutoff).count()})
 
 
+def premium(request):
+    profile = PlayerProfile.objects.filter(user=request.user).first() if request.user.is_authenticated else None
+    return render(request, 'games/premium.html', {'profile': profile})
+
+
 def home(request):
     Game.objects.get_or_create(slug='car-factory', defaults={'name': 'АВТОЗАВОД — Сборка машин', 'description': 'Собирай легендарные автомобили и автобусы по деталям в виртуальном гараже.', 'category': 'other', 'sort_order': 52, 'is_visible': True, 'is_enabled': True, 'is_new': True})
     Game.objects.get_or_create(
