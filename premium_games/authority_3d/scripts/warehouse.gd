@@ -19,7 +19,6 @@ func _ready() -> void:
 	_build_windows()
 	_build_pipework()
 	_build_electrics()
-	_build_electrics()
 	_build_storage_racks()
 	_build_cargo_stacks()
 	_build_pallets()
@@ -287,7 +286,7 @@ func _build_forklift() -> void:
 	for x in [-0.48, 0.48]:
 		_box("ForkliftHeadlamp", p + Vector3(x, 1.08, -0.92), Vector3(0.18, 0.14, 0.08), paper)
 		_box("ForkliftRearLamp", p + Vector3(x, 0.94, 1.08), Vector3(0.16, 0.12, 0.06), rust)
-	_box("ForkliftSideStep", p + Vector3(x * 0.98, 0.50, -0.05), Vector3(0.24, 0.07, 0.38), steel)
+		_box("ForkliftSideStep", p + Vector3(x * 0.98, 0.50, -0.05), Vector3(0.24, 0.07, 0.38), steel)
 	_box("ForkliftWarningPlate", p + Vector3(0, 1.00, 1.09), Vector3(0.46, 0.20, 0.035), yellow)
 	var plate := Label3D.new()
 	plate.text = "ЭП-103"
@@ -400,7 +399,7 @@ func _build_post_soviet_details() -> void:
 	_cyl("OldThermos", Vector3(8.12, 0.91, 3.85), 0.095, 0.52, enamel)
 	_cyl("ThermosCap", Vector3(8.12, 1.19, 3.85), 0.10, 0.08, rust)
 	_cyl("EnamelMug", Vector3(8.48, 0.72, 3.85), 0.09, 0.16, paper)
-	_box("WorkGloveLeft", Vector3(8.95, 0.60, 3.84), Vector3(0.22, 0.06, 0.12), faded_green, false, Vector3(0, 0, 0.12))
+	_box("WorkGloveLeft", Vector3(8.95, 0.60, 3.84), Vector3(0.22, 0.06, 0.12), green, false, Vector3(0, 0, 0.12))
 	_box("WorkGloveRight", Vector3(9.08, 0.61, 3.92), Vector3(0.22, 0.06, 0.12), faded_green, false, Vector3(0, 0, -0.16))
 	# Handwritten shipping marks and faded stencil codes on a few visible crates.
 	for i in range(5):
