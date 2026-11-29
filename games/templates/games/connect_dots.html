@@ -141,8 +141,14 @@ function tap(e){
  if(finished||failed)return;
  const rect=board.getBoundingClientRect(),x=(e.clientX-rect.left)*board.width/rect.width,y=(e.clientY-rect.top)*board.height/rect.height;
  let nearest=-1,dist=1e9;points.forEach((p,i)=>{const px=55+p[0]*5.9,py=35+p[1]*4.1,d=(px-x)**2+(py-y)**2;if(d<dist){dist=d;nearest=i}});
+ // Сначала проверяем активную точку. Некоторые рисунки намеренно возвращаются
+ // к уже использованным координатам, поэтому поиск первого ближайшего индекса
+ // ошибочно выбирал старую точку и делал такие уровни непроходимыми.
+ const target=points[nextPoint],tx=55+target[0]*5.9,ty=35+target[1]*4.1;
+ const targetDist=(tx-x)**2+(ty-y)**2;
+ const hitTarget=targetDist<25**2&&(nearest===nextPoint||targetDist<=dist+8**2);
  moves--;
- if(nearest===nextPoint&&dist<25**2){nextPoint++;setHint(nextPoint>=points.length?'Последняя точка!':'Верно. Теперь точка № '+(nextPoint+1)+'.','good');if(nextPoint>=points.length){moves=Math.max(0,moves);complete()}}
+ if(hitTarget){nextPoint++;setHint(nextPoint>=points.length?'Последняя точка!':'Верно. Теперь точка № '+(nextPoint+1)+'.','good');if(nextPoint>=points.length){moves=Math.max(0,moves);complete()}}
  else{mistakes++;setHint(nearest>=0&&dist<25**2?'Не по порядку! Ищи точку № '+(nextPoint+1)+'. Ход потерян.':'Мимо точки! Один ход потерян. Ищи точку № '+(nextPoint+1)+'.','bad');if(moves<=0)lose()}
  updateStats();draw();
 }
