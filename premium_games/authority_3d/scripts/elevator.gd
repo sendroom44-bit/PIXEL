@@ -69,13 +69,13 @@ func _build_ground_and_shell() -> void:
 func _build_silos_and_conveyor() -> void:
 	for i in range(4):
 		var x := -8.5 + i*5.7
-		_cyl("GrainSilo",Vector3(x,5.6,-14.0),2.25,11.2,steel)
-		_cyl("SiloRoof",Vector3(x,11.25,-14.0),2.28,0.65,rust)
-		_cyl("SiloFoot",Vector3(x,0.3,-14.0),2.28,0.6,dark_steel)
+		_cyl("GrainSilo",Vector3(x,5.6,-8.0),2.25,11.2,steel)
+		_cyl("SiloRoof",Vector3(x,11.25,-8.0),2.28,0.65,rust)
+		_cyl("SiloFoot",Vector3(x,0.3,-8.0),2.28,0.6,dark_steel)
 		for y in [2.0,4.0,6.0,8.0]:
-			_ring("SiloRib",Vector3(x,y,-14.0),2.28,0.08,rust)
-		_box("SiloInspectionDoor",Vector3(x,1.2,-11.72),Vector3(0.62,1.25,0.10),dark_steel)
-		_box("SiloWarningPlate",Vector3(x,3.0,-11.70),Vector3(0.75,0.38,0.06),faded_green)
+			_ring("SiloRib",Vector3(x,y,-8.0),2.28,0.08,rust)
+		_box("SiloInspectionDoor",Vector3(x,1.2,-5.72),Vector3(0.62,1.25,0.10),dark_steel)
+		_box("SiloWarningPlate",Vector3(x,3.0,-5.70),Vector3(0.75,0.38,0.06),faded_green)
 	# Закрытый кожух транспортёра под потолком и опорные фермы.
 	_box("EnclosedGrainConveyor",Vector3(0,6.8,-4.0),Vector3(19.0,0.72,1.1),faded_green)
 	for x in range(-9,10,3):
@@ -164,16 +164,6 @@ func _build_period_props() -> void:
 		_box("CableTray",Vector3(-10.0+i*3.3,7.8,5.5),Vector3(0.08,0.08,6.0),rust)
 
 func _build_lighting() -> void:
-	var env_node := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.07,0.075,0.07)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.48,0.46,0.40)
-	env.ambient_light_energy = 0.52
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env_node.environment = env
-	add_child(env_node)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34,-22,0)
 	sun.light_color = Color(0.72,0.76,0.80)
