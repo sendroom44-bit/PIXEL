@@ -38,7 +38,9 @@ class SiteSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(PlayerProfile)
 class PlayerProfileAdmin(admin.ModelAdmin):
-    list_display = ('nickname', 'user', 'created_at', 'nickname_changed_at')
+    list_display = ('nickname', 'user', 'is_premium', 'premium_until', 'created_at')
+    list_editable = ('is_premium', 'premium_until')
+    list_filter = ('is_premium', 'created_at')
     search_fields = ('nickname', 'user__email', 'user__username')
     readonly_fields = ('user', 'google_sub', 'avatar_url', 'created_at', 'nickname_changed_at')
     ordering = ('-created_at',)
