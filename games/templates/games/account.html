@@ -41,6 +41,16 @@
         <button class="save" type="submit">Сохранить никнейм</button>
       </form>
     </section>
+    <section class="form">
+      <h2>Сохранения игр</h2>
+      {% if game_saves %}
+        {% for saved_game in game_saves %}
+          <div class="stat" style="margin:10px 0"><strong>{{ saved_game.game_slug }}</strong><br><small>Обновлено: {{ saved_game.updated_at|date:"d.m.Y H:i" }}</small></div>
+        {% endfor %}
+      {% else %}
+        <p class="hint">Пока нет сохранений, синхронизированных с аккаунтом. Игровой прогресс, который поддерживает облачные сохранения PIXEL, появится здесь.</p>
+      {% endif %}
+    </section>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit">Выйти из аккаунта</button></form>
   </main>
 </div>
