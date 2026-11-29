@@ -400,7 +400,7 @@ func _build_post_soviet_details() -> void:
 	_cyl("ThermosCap", Vector3(8.12, 1.19, 3.85), 0.10, 0.08, rust)
 	_cyl("EnamelMug", Vector3(8.48, 0.72, 3.85), 0.09, 0.16, paper)
 	_box("WorkGloveLeft", Vector3(8.95, 0.60, 3.84), Vector3(0.22, 0.06, 0.12), green, false, Vector3(0, 0, 0.12))
-	_box("WorkGloveRight", Vector3(9.08, 0.61, 3.92), Vector3(0.22, 0.06, 0.12), faded_green, false, Vector3(0, 0, -0.16))
+	_box("WorkGloveRight", Vector3(9.08, 0.61, 3.92), Vector3(0.22, 0.06, 0.12), green, false, Vector3(0, 0, -0.16))
 	# Handwritten shipping marks and faded stencil codes on a few visible crates.
 	for i in range(5):
 		var x := -5.0 + i * 2.2
