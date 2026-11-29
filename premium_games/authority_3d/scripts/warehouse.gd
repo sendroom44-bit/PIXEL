@@ -23,6 +23,7 @@ func _ready() -> void:
 	_build_storage_racks()
 	_build_cargo_stacks()
 	_build_pallets()
+	_build_forklift()
 	_build_drums()
 	_build_lighting()
 	_build_office_corner()
@@ -242,6 +243,57 @@ func _build_pallets() -> void:
 			_box("PalletRunner", Vector3(px, 0.09, pz - 0.48 + k * 0.48), Vector3(1.75, 0.14, 0.18), dark_concrete)
 	for i in range(18):
 		_box("LooseTimber", Vector3(-8.0 + float((i * 5) % 16), 0.12 + float(i % 3) * 0.035, -7.0 + float((i * 3) % 14)), Vector3(0.85 + float(i % 4) * 0.25, 0.055, 0.09), wood, false, Vector3(0, float(i) * 0.19, float(i % 3) * 0.08))
+
+func _build_forklift() -> void:
+	# Старый складской погрузчик: корпус, кабина, мачта, вилы и отдельные колёса.
+	var p := Vector3(-3.55, 0.0, 2.25)
+	var yellow := _mat(Color(0.48, 0.34, 0.12), 0.78, 0.12, 16.0)
+	var seat_mat := _mat(Color(0.075, 0.065, 0.052), 0.9, 0.0, 24.0)
+	_box("ForkliftLowerChassis", p + Vector3(0, 0.52, 0), Vector3(1.42, 0.42, 2.0), yellow, true)
+	_box("ForkliftRearCounterweight", p + Vector3(0, 0.72, 0.72), Vector3(1.32, 0.72, 0.70), steel)
+	_box("ForkliftEngineCover", p + Vector3(0, 0.92, 0.68), Vector3(1.16, 0.24, 0.58), yellow)
+	_box("ForkliftFootwell", p + Vector3(0, 0.84, -0.18), Vector3(1.05, 0.10, 0.68), rubber)
+	_box("ForkliftSeatBase", p + Vector3(0, 1.05, 0.30), Vector3(0.42, 0.18, 0.40), steel)
+	_box("ForkliftSeatCushion", p + Vector3(0, 1.22, 0.30), Vector3(0.48, 0.16, 0.44), seat_mat)
+	_box("ForkliftSeatBack", p + Vector3(0, 1.48, 0.50), Vector3(0.48, 0.48, 0.14), seat_mat, false, Vector3(-0.12, 0, 0))
+	_cyl("ForkliftSteeringColumn", p + Vector3(0, 1.22, -0.30), 0.035, 0.48, steel, Vector3(-0.30, 0, 0))
+	_cyl("ForkliftSteeringWheel", p + Vector3(0, 1.45, -0.42), 0.22, 0.035, rubber, Vector3(PI / 2, 0, 0))
+	# Protective overhead cage and crossbars.
+	for x in [-0.58, 0.58]:
+		for z in [-0.55, 0.58]:
+			_box("ForkliftGuardPost", p + Vector3(x, 2.05, z), Vector3(0.075, 1.65, 0.075), steel)
+	for y in [2.78, 2.92]:
+		_box("ForkliftRoofGuard", p + Vector3(0, y, 0.02), Vector3(1.42, 0.09, 1.42), steel)
+	for x in [-0.47, 0.47]:
+		_box("ForkliftRoofCrossbar", p + Vector3(x, 2.88, 0.02), Vector3(0.07, 0.08, 1.42), rust)
+	# Front mast, hydraulic cylinders and raised fork carriage.
+	for x in [-0.49, 0.49]:
+		_box("ForkliftMastRail", p + Vector3(x, 1.65, -0.94), Vector3(0.12, 2.75, 0.16), steel)
+		_cyl("ForkliftHydraulicCylinder", p + Vector3(x * 0.72, 1.75, -0.78), 0.055, 2.0, rust)
+	_box("ForkliftCarriage", p + Vector3(0, 1.08, -1.02), Vector3(1.18, 0.72, 0.18), steel)
+	for x in [-0.39, 0.39]:
+		_box("ForkliftFork", p + Vector3(x, 0.48, -1.72), Vector3(0.16, 0.12, 1.48), steel)
+		_box("ForkHeel", p + Vector3(x, 0.62, -1.02), Vector3(0.16, 0.34, 0.16), steel)
+	# Solid rubber tyres with separate hubs and bolts.
+	for x in [-0.76, 0.76]:
+		for z in [-0.62, 0.66]:
+			_cyl("ForkliftTyre", p + Vector3(x, 0.39, z), 0.34 if z < 0 else 0.30, 0.20, rubber, Vector3(0, 0, PI / 2))
+			_cyl("ForkliftWheelHub", p + Vector3(x * 1.01, 0.39, z), 0.16, 0.22, steel, Vector3(0, 0, PI / 2))
+			for bolt in range(6):
+				var angle := float(bolt) * TAU / 6.0
+				_cyl("WheelLug", p + Vector3(x * 1.02, 0.39 + cos(angle) * 0.105, z + sin(angle) * 0.105), 0.025, 0.035, rust, Vector3(0, 0, PI / 2))
+	# Rear lights, headlamps, warning plate and a small operator step.
+	for x in [-0.48, 0.48]:
+		_box("ForkliftHeadlamp", p + Vector3(x, 1.08, -0.92), Vector3(0.18, 0.14, 0.08), paper)
+		_box("ForkliftRearLamp", p + Vector3(x, 0.94, 1.08), Vector3(0.16, 0.12, 0.06), rust)
+	_box("ForkliftSideStep", p + Vector3(x * 0.98, 0.50, -0.05), Vector3(0.24, 0.07, 0.38), steel)
+	_box("ForkliftWarningPlate", p + Vector3(0, 1.00, 1.09), Vector3(0.46, 0.20, 0.035), yellow)
+	var plate := Label3D.new()
+	plate.text = "ЭП-103"
+	plate.position = p + Vector3(0, 1.02, 1.12)
+	plate.font_size = 28
+	plate.modulate = Color(0.10, 0.10, 0.08)
+	add_child(plate)
 
 func _barrel(p: Vector3, barrel_mat: Material) -> void:
 	_cyl("IndustrialDrum", p + Vector3(0, 0.58, 0), 0.39, 1.16, barrel_mat)
