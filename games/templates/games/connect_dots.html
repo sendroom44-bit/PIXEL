@@ -44,7 +44,7 @@ footer{text-align:center;color:#71829f;font-size:12px;padding:28px 0 0}
  <div class="finish" id="finish">Отлично! Рисунок готов. Следующий уровень открыт.</div>
 </section>
 <aside class="panel side">
- <h2>Коллекция рисунков</h2><div style="font-size:12px;color:var(--muted)" id="progressText">0 из 72 открыто</div>
+ <h2>Коллекция рисунков</h2><div style="font-size:12px;color:var(--muted)" id="progressText">0 из 80 открыто</div>
  <div class="progressbar"><span id="progress"></span></div>
  <div class="level-grid" id="levels"></div>
  <p class="side-note">Правильное соединение тоже тратит 1 ход. Ошибочный выбор или нажатие мимо точки тратит ход без продвижения. Лимит зависит от длины рисунка: все нужные соединения плюс 5 запасных ходов.</p>
@@ -98,7 +98,7 @@ const originals = [
 const drawings=[];
 originals.forEach((d,i)=>{
  drawings.push({name:d[0],category:d[1],points:d[2]});
- if(i<36){drawings.push({name:d[0]+" · вариант",category:d[1],points:d[2].map(([x,y])=>[100-x,y])});}
+ drawings.push({name:d[0]+" · вариант",category:d[1],points:d[2].map(([x,y])=>[100-x,y])});
 });
 const board=document.getElementById('board'),ctx=board.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -117,7 +117,7 @@ function draw(){
  points.forEach((p,i)=>{const q=xy(p),active=i===nextPoint,done=i<nextPoint;ctx.beginPath();ctx.arc(q.x,q.y,active?11:8,0,Math.PI*2);ctx.fillStyle=done?'#59d6a0':active?'#fff':'#7d8ca8';ctx.fill();ctx.lineWidth=active?3:1.5;ctx.strokeStyle=active?'#a99aff':'#17243b';ctx.stroke();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=done?'#08241b':active?'#262047':'#101a2d';ctx.fillText(String(i+1),q.x,q.y+0.5)});
 }
 function updateStats(){
- $('moves').textContent=moves;$('remaining').textContent=Math.max(0,points.length-nextPoint+1);$('mistakes').textContent=mistakes;
+ $('moves').textContent=moves;$('remaining').textContent=Math.max(0,points.length-nextPoint);$('mistakes').textContent=mistakes;
  $('progressText').textContent=saved.completed.length+' из '+drawings.length+' пройдено';$('progress').style.width=(saved.completed.length/drawings.length*100)+'%';
 }
 function setHint(text,type=''){const h=$('hint');h.textContent=text;h.className='hint '+type}
