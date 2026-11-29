@@ -43,10 +43,6 @@
         return meta ? (meta.getAttribute('content') || '') : '';
     }
 
-    function authenticated() {
-        return window.PIXEL_AUTHENTICATED === true;
-    }
-
     function validSlug(slug) {
         return typeof slug === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(slug);
     }
@@ -55,12 +51,11 @@
         if (!validSlug(slug)) throw new Error('Некорректный код сохранения PIXEL.');
         var local = readLocal(slug);
         var fallback = fallbackState && typeof fallbackState === 'object' ? fallbackState : {};
-        if (!authenticated()) return local ? local.state : fallback;
-
         try {
             var response = await fetch(API + encodeURIComponent(slug) + '/', { credentials: 'same-origin' });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             var remote = await response.json();
+            if (!remote.authenticated) return local ? local.state : fallback;
             var remoteState = remote.save;
             var remoteTime = remote.updated_at ? Date.parse(remote.updated_at) : 0;
             var localTime = local && local.savedAt ? Date.parse(local.savedAt) : 0;
@@ -86,8 +81,6 @@
         var savedAt = new Date().toISOString();
         var localOk = writeLocal(slug, state, savedAt);
         var result = { local: localOk, cloud: false };
-        if (!authenticated()) return result;
-
         var token = csrfToken();
         if (!token) return result;
         var response = await fetch(API + encodeURIComponent(slug) + '/', {
@@ -96,6 +89,7 @@
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
             body: JSON.stringify({ state: state })
         });
+        if (response.status === 401) return result;
         if (!response.ok) throw new Error('Не удалось сохранить прогресс в аккаунте (HTTP ' + response.status + ').');
         result.cloud = true;
         return result;
