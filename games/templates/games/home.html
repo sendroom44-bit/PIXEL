@@ -49,6 +49,7 @@
           {% elif game.slug == "deep-expedition" %}🌊
           {% elif game.slug == "postal-service" %}📦
           {% elif game.slug == "mechanism-lab" %}⚙️
+          {% elif game.slug == "connect-dots" %}🔵
           {% else %}🎮{% endif %}
         </div>
         <h3>{{ game.name }}</h3>
@@ -77,6 +78,8 @@
           <a class="game-open" href="{% url 'postal_service' %}">Играть</a>
         {% elif game.slug == "mechanism-lab" %}
           <a class="game-open" href="{% url 'mechanism_lab' %}">Играть</a>
+        {% elif game.slug == "connect-dots" %}
+          <a class="game-open" href="{% url 'connect_dots' %}">Играть</a>
         {% elif game.slug == "neon_runner" %}
           <a class="game-open" href="{% url 'neon_runner' %}">Играть</a>
         {% else %}
