@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 
 from django.conf import settings
+from django.core import signing
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -102,8 +103,10 @@ def google_login(request):
     if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
         messages.error(request, 'Вход через Google пока не настроен. Администратору нужно добавить OAuth-ключи в Render.')
         return redirect('login')
-    state = secrets.token_urlsafe(32)
-    request.session['google_oauth_state'] = state
+    # Sign the OAuth state itself instead of storing it only in the session.
+    # Google may return the callback to a fresh Render worker/session, so the
+    # callback must be verifiable without relying on the pre-redirect cookie.
+    state = signing.dumps(secrets.token_urlsafe(32), salt='pixel-google-oauth-state')
     params = {
         'client_id': settings.GOOGLE_CLIENT_ID,
         'redirect_uri': settings.GOOGLE_REDIRECT_URI,
@@ -122,9 +125,14 @@ def google_callback(request):
         return redirect('login')
 
     returned_state = request.GET.get('state', '')
-    saved_state = request.session.pop('google_oauth_state', '')
-    if not saved_state or not hmac.compare_digest(saved_state, returned_state):
+    try:
+        # The signature prevents state tampering; the short lifetime prevents
+        # stale authorization attempts. OAuth authorization codes are one-use.
+        signing.loads(returned_state, salt='pixel-google-oauth-state', max_age=600)
+    except signing.BadSignature:
+        logger.warning('Google OAuth callback rejected: invalid or expired state')
         return HttpResponseBadRequest('Проверка безопасности не пройдена. Вернитесь на страницу входа и попробуйте снова.')
+    request.session.pop('google_oauth_state', None)
 
     code = request.GET.get('code')
     if not code:
