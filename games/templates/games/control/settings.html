@@ -1,0 +1,3 @@
+{% extends "games/control/base.html" %}{% block title %}Настройки — PIXEL CONTROL{% endblock %}{% block content %}
+<h1>Настройки сайта</h1><form method="post" class="card">{% csrf_token %}<p><label><input type="checkbox" name="christmas_mode" {% if site_settings.christmas_mode %}checked{% endif %}> Включить зимнее/праздничное оформление</label></p><button type="submit">Сохранить настройки</button></form>
+{% endblock %}
