@@ -8,7 +8,7 @@
 <section class="shell"><div class="hud"><div class="stat"><small>СЧЁТ</small><b id="score">00000</b></div><div class="stat"><small>ВРЕМЯ</small><b id="time">00:00</b></div><div class="stat"><small>АВТОМОБИЛЬ</small><b id="carName">Седан</b></div><div class="stat"><small>СОСТОЯНИЕ</small><b id="condition">100%</b><div class="bar"><i id="health"></i></div></div><div class="stat"><small>УРОВЕНЬ ПОГОНИ</small><b id="heat">★☆☆</b></div><button id="pause">Пауза</button><button id="restart">Заново</button></div>
 <div class="viewport"><canvas id="view" width="960" height="540"></canvas>
 <div class="touch"><div class="group"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="group"><button data-key="brake">▼</button><button data-key="boost">⚡</button><button data-key="gas">▲</button></div></div>
-<div class="overlay" id="startOverlay"><div class="modal"><div class="eyebrow">НОЧНАЯ СМЕНА · 1998</div><h2>Выбери автомобиль</h2><p>Три простых low-poly автомобиля с разными цветами и скоростью. Камера будет следовать за машиной по трёхмерным улицам.</p><div class="cars" id="carChoices"><button class="selected" data-car="0">Седан</button><button data-car="1">Купе</button><button data-car="2">Универсал</button></div><button class="start" id="start">Начать заезд</button></div></div>
+<div class="overlay" id="startOverlay"><div class="modal"><div class="eyebrow">НОЧНАЯ СМЕНА · 1998</div><h2>Выбери автомобиль</h2><p>Четыре low-poly автомобиля, включая ВАЗ-2101 «Жигули», с разными характеристиками. Камера будет следовать за машиной по трёхмерным улицам.</p><div class="cars" id="carChoices"><button class="selected" data-car="0">Седан</button><button data-car="1">Купе</button><button data-car="2">Универсал</button><button data-car="3">ВАЗ-2101</button></div><button class="start" id="start">Начать заезд</button></div></div>
 <div class="overlay hidden" id="endOverlay"><div class="modal"><div class="eyebrow">ЗАЕЗД ОКОНЧЕН</div><h2>Погоня завершена</h2><p id="endText">Твой результат: 0</p><button class="start" id="again">Ещё заезд</button></div></div>
 </div></section>
 <section class="bottom"><article class="panel"><h2>Управление</h2><div class="keys"><span class="key">W / ↑ — газ</span><span class="key">S / ↓ — тормоз</span><span class="key">A D / ← → — поворот</span><span class="key">SHIFT — ускорение</span><span class="key">P — пауза</span></div></article><article class="panel"><h2>Город и погоня</h2><ul><li>Объёмные машины, здания, деревья, фонари и дорожные ограждения</li><li>Полицейские автомобили с проблесковыми маячками</li><li>Собирай жетоны и следи за состоянием машины</li><li>Рекорд сохраняется в браузере</li></ul></article></section>
@@ -19,8 +19,8 @@
 'use strict';
 var canvas=document.getElementById('view'),overlay=document.getElementById('startOverlay'),endOverlay=document.getElementById('endOverlay');
 if(!window.THREE){overlay.innerHTML='<div class="modal"><h2>Не удалось загрузить 3D</h2><p>Проверь подключение к интернету: игровой движок загружается отдельно.</p><button class="start" onclick="location.reload()">Повторить</button></div>';return}
-var THREE=window.THREE,renderer,scene,camera,clock=new THREE.Clock(),running=false,paused=false,selected=0,elapsed=0,score=0,health=100,heat=1,speed=0,frame=0,worldZ=0;
-try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(960,540,false);renderer.setClearColor(0x8c9b9b);renderer.shadowMap.enabled=false}catch(e){overlay.innerHTML='<div class="modal"><h2>WebGL недоступен</h2><p>В этом браузере или на видеокарте не удалось запустить 3D-режим.</p></div>';return}
+var THREE=window.THREE,renderer,scene,camera,clock=new THREE.Clock(),running=false,paused=false,selected=0,elapsed=0,score=0,health=100,heat=1,speed=0,frame=0,worldZ=0,hudTimer=0,renderScale=1,frameAverage=16.7;
+try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.setSize(960,540,false);renderer.setClearColor(0x8c9b9b);renderer.shadowMap.enabled=false}catch(e){overlay.innerHTML='<div class="modal"><h2>WebGL недоступен</h2><p>В этом браузере или на видеокарте не удалось запустить 3D-режим.</p></div>';return}
 scene=new THREE.Scene();scene.background=new THREE.Color(0x89999b);scene.fog=new THREE.Fog(0x89999b,45,175);
 camera=new THREE.PerspectiveCamera(62,960/540,.1,220);camera.position.set(0,7,13);
 scene.add(new THREE.HemisphereLight(0xbacbd4,0x30352e,1.25));
@@ -29,7 +29,7 @@ var mat=function(color,rough){return new THREE.MeshLambertMaterial({color:color}
 var mats={road:mat(0x343a3b),side:mat(0x77776d),line:mat(0xc9b98a),grass:mat(0x34483b),wall:[mat(0x625d56),mat(0x59636a),mat(0x6b6258),mat(0x505b60)],window:mat(0x334a53),lit:mat(0xc6a66d),tree:[mat(0x354f3c),mat(0x496147),mat(0x5a6749)],trunk:mat(0x514234),tire:mat(0x141719),glass:mat(0x273b43),chrome:mat(0x9a9b90),red:mat(0xa33a31),gold:mat(0xd5ad54),blue:mat(0x536d7b),white:mat(0xd7d9d4),police:mat(0x263c56)};
 function box(w,h,d,m,x,y,z,parent){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(parent||scene).add(o);return o}
 function cylinder(r1,r2,h,m,x,y,z,rx,parent){var o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8),m);o.position.set(x,y,z);o.rotation.x=rx||0;(parent||scene).add(o);return o}
-function makeCar(color,policeCar){
+function makeCar(color,policeCar,model){
  var g=new THREE.Group(),body=mat(color),glass=mat(0x243941),tire=mats.tire;
  box(2.05,.55,4.1,body,0,.75,0,g);box(1.7,.72,2.05,body,0,1.28,-.15,g);
  box(1.55,.53,1.7,glass,0,1.35,-.12,g);
@@ -41,10 +41,18 @@ function makeCar(color,policeCar){
  box(.72,.22,.07,mat(0x252b2d),0,.78,-2.13,g);for(var grille=-2;grille<=2;grille++)box(.035,.18,.025,mat(0x879092),grille*.13,.78,-2.18,g);
  for(var mirror=-1;mirror<=1;mirror+=2){box(.28,.13,.22,body,mirror*.98,1.38,-.7,g);box(.16,.08,.12,mat(0x9aa5a4),mirror*1.05,1.4,-.7,g)}
  for(var door=-1;door<=1;door+=2){box(.035,.42,1.45,mat(0x343b3d),door*.91,.82,.25,g);box(.16,.045,.07,mats.chrome,door*.93,1.02,.15,g)}
+ if(model===3&&!policeCar){
+ // ВАЗ-2101 «Жигули»: угловатый кузов, хромированные бамперы и круглая оптика.
+ box(1.92,.12,.24,mats.chrome,0,.57,-2.12,g);box(1.92,.12,.24,mats.chrome,0,.57,2.12,g);
+ box(.72,.34,.08,mat(0x20282b),0,.92,-2.16,g);
+ for(var lamp=-1;lamp<=1;lamp+=2){cylinder(.22,.22,.09,mat(0xe9dfbd),lamp*.67,.9,-2.17,Math.PI/2,g);cylinder(.105,.105,.095,mat(0x9ca7a8),lamp*.67,.9,-2.23,Math.PI/2,g)}
+ box(.055,.58,.07,mat(0x30383a),-.82,1.34,-.12,g);box(.055,.58,.07,mat(0x30383a),.82,1.34,-.12,g);
+ box(1.72,.08,.18,mat(0x9b9b91),0,1.78,-.18,g);
+ }
  if(policeCar){box(.95,.12,.35,mats.white,0,1.78,-.1,g);var redLamp=box(.35,.13,.25,mat(0xd64b42),-.25,1.9,-.1,g);var blueLamp=box(.35,.13,.25,mat(0x477fd0),.25,1.9,-.1,g);g.userData.siren=[redLamp,blueLamp]}
  g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});scene.add(g);return g;
 }
-var carColors=[0x8e3930,0xc4a15a,0x526b70],playerCar=makeCar(carColors[0],false);playerCar.position.set(0,0,3);
+var carColors=[0x8e3930,0xc4a15a,0x526b70,0x315b43],playerCar=makeCar(carColors[0],false,0);playerCar.position.set(0,0,3);
 var police=[];
 for(var p=0;p<3;p++){var pc=makeCar(0xe0e2df,true);pc.position.set((p-1)*3,.02,13+p*5);police.push(pc)}
 var road=[],buildings=[],trees=[],lamps=[],tokens=[],obstacles=[];
@@ -64,7 +72,7 @@ function updateHud(){document.getElementById('score').textContent=String(score).
 function finish(){running=false;var best=Math.max(Number(localStorage.getItem('pixel_chase_best')||0),score);localStorage.setItem('pixel_chase_best',String(best));document.getElementById('endText').textContent='Счёт: '+score+' · Рекорд: '+best;endOverlay.classList.remove('hidden')}
 function start(){reset();running=true;paused=false;overlay.classList.add('hidden');endOverlay.classList.add('hidden');document.getElementById('pause').textContent='Пауза'}
 function update(dt){
- if(!running||paused)return;elapsed+=dt;frame++;
+ if(!running||paused)return;elapsed+=dt;frame++;hudTimer+=dt;
  var gas=keys.ArrowUp||keys.KeyW||touch.gas,brake=keys.ArrowDown||keys.KeyS||touch.brake,left=keys.ArrowLeft||keys.KeyA||touch.left,right=keys.ArrowRight||keys.KeyD||touch.right,boost=keys.ShiftLeft||keys.ShiftRight||touch.boost;
  var max=selected===1?46:selected===2?37:41;speed+=(gas?max:brake?10:31-speed)*dt*(gas||brake?1.6:.65);if(boost&&gas)speed=Math.min(max+10,speed+dt*14);speed=Math.max(8,Math.min(max+10,speed));
  steer+=( (right?1:0)-(left?1:0) )*dt*2.2;steer*=Math.pow(.02,dt);playerX+=steer*dt*speed*.58;playerX=Math.max(-4.7,Math.min(4.7,playerX));playerCar.position.x=playerX;playerCar.rotation.z=-steer*.16;playerCar.position.y=Math.sin(frame*.15)*.025;
@@ -72,7 +80,7 @@ function update(dt){
  buildings.forEach(function(g){g.position.z+=speed*dt*.8;if(g.position.z>28)g.position.z-=360});
  trees.forEach(function(g){g.position.z+=speed*dt*.92;if(g.position.z>24)g.position.z-=385});
  lamps.forEach(function(g){g.position.z+=speed*dt;if(g.position.z>28)g.position.z-=396});
- tokens.forEach(function(t){t.position.z+=speed*dt;t.rotation.y+=dt*2;if(t.position.z>6){t.position.z-=396;t.position.x=(Math.floor(Math.random()*3)-1)*3;t.visible=true}if(t.visible&&Math.abs(t.position.z-3)<2.3&&Math.abs(t.position.x-playerX)<1.3){t.visible=false;score+=100;health=Math.min(100,health+3)}});
+ tokens.forEach(function(t){t.position.z+=speed*dt;t.rotation.y+=dt*2;if(t.position.z>6){t.position.z-=396;t.position.x=(Math.floor(Math.random()*3)-1)*3;t.visible=true}if(t.visible&&Math.abs(t.position.z-3)<3.1&&Math.abs(t.position.x-playerX)<1.8){t.visible=false;score+=100;health=Math.min(100,health+3)}});
  police.forEach(function(p,i){
  var difficulty=Math.min(elapsed/100,1);
  var policePace=1.13+difficulty*.24+(heat-1)*.12+i*.035;
@@ -85,16 +93,20 @@ function update(dt){
  });
  if(Math.abs(playerX)>4.1)health-=dt*5;
  if(elapsed>18)heat=2;if(elapsed>42)heat=3;
- score+=Math.floor(dt*(4+heat));if(health<=0){health=0;finish()}updateHud();
+ score+=Math.floor(dt*(4+heat));if(health<=0){health=0;finish()}if(hudTimer>=.12){updateHud();hudTimer=0}
 }
 function render(){renderer.render(scene,camera);camera.position.x+=(playerX*.28-camera.position.x)*.05;camera.position.y+=(7-camera.position.y)*.05;camera.lookAt(playerX*.35,.5,-7)}
-function loop(){requestAnimationFrame(loop);var dt=Math.min(clock.getDelta(),.04);update(dt);render()}
+function loop(){requestAnimationFrame(loop);var dt=Math.min(clock.getDelta(),.05);frameAverage=frameAverage*.92+(dt*1000)*.08;
+ // При просадках FPS уменьшаем разрешение рендера, а при запасе мощности плавно возвращаем.
+ if(frameAverage>23&&renderScale>.75){renderScale=Math.max(.75,renderScale-.1);resizeRenderer()}else if(frameAverage<15&&renderScale<1){renderScale=Math.min(1,renderScale+.05);resizeRenderer()}
+ update(dt);render()}
+function resizeRenderer(){var w=canvas.clientWidth||960,h=canvas.clientHeight||540;renderer.setSize(Math.max(480,Math.round(w*renderScale)),Math.max(270,Math.round(h*renderScale)),false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('keydown',function(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();keys[e.code]=true;if(e.code==='KeyP'&&running){paused=!paused;document.getElementById('pause').textContent=paused?'Продолжить':'Пауза'}});
 window.addEventListener('keyup',function(e){keys[e.code]=false});
 document.querySelectorAll('[data-key]').forEach(function(btn){var k=btn.getAttribute('data-key');btn.addEventListener('pointerdown',function(e){e.preventDefault();touch[k]=true});btn.addEventListener('pointerup',function(){touch[k]=false});btn.addEventListener('pointerleave',function(){touch[k]=false});btn.addEventListener('pointercancel',function(){touch[k]=false})});
-document.querySelectorAll('[data-car]').forEach(function(btn){btn.onclick=function(){selected=Number(btn.getAttribute('data-car'));document.querySelectorAll('[data-car]').forEach(function(b){b.classList.toggle('selected',b===btn)});scene.remove(playerCar);playerCar=makeCar(carColors[selected],false);playerCar.position.set(0,0,3);document.getElementById('carName').textContent=['Седан','Купе','Универсал'][selected]}});
+document.querySelectorAll('[data-car]').forEach(function(btn){btn.onclick=function(){selected=Number(btn.getAttribute('data-car'));document.querySelectorAll('[data-car]').forEach(function(b){b.classList.toggle('selected',b===btn)});scene.remove(playerCar);playerCar=makeCar(carColors[selected],false,selected);playerCar.position.set(0,0,3);document.getElementById('carName').textContent=['Седан','Купе','Универсал','ВАЗ-2101'][selected]}});
 document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;document.getElementById('restart').onclick=start;document.getElementById('pause').onclick=function(){if(running){paused=!paused;this.textContent=paused?'Продолжить':'Пауза'}};
-window.addEventListener('resize',function(){var w=canvas.clientWidth||960,h=canvas.clientHeight||540;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});
+window.addEventListener('resize',resizeRenderer);
 document.getElementById('carName').textContent='Седан';reset();loop();
 })();
 </script></body></html>
