@@ -218,6 +218,22 @@ def control_reports(request):
 
 
 @pixel_owner_required
+@require_POST
+def control_premium_preview(request):
+    request.session['pixel_premium_preview'] = True
+    _audit(request, 'premium_preview_enabled', 'session')
+    return redirect('/')
+
+
+@pixel_owner_required
+@require_POST
+def control_premium_preview_off(request):
+    request.session.pop('pixel_premium_preview', None)
+    _audit(request, 'premium_preview_disabled', 'session')
+    return redirect('/control-room/')
+
+
+@pixel_owner_required
 def control_logs(request):
     logs = ControlAuditLog.objects.select_related('admin_user').all()[:250]
     return render(request, 'games/control/logs.html', {'logs': logs})
