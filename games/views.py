@@ -794,8 +794,12 @@ def world_editor(request):
             return JsonResponse({'ok': True, 'created': created, 'slug': game.slug, 'url': '/world/%s/' % game.slug})
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
             return JsonResponse({'ok': False, 'error': 'Проверь заполнение полей: %s' % str(exc)[:120]}, status=400)
-    selected = Game.objects.filter(game_data__isnull=False).exclude(game_data={}).order_by('name')
-    return render(request, 'games/world_editor.html', {'custom_games': selected})
+    custom_games = Game.objects.filter(game_data__isnull=False).exclude(game_data={}).order_by('name')
+    selected_game = custom_games.filter(slug=request.GET.get('game', '')).first()
+    editor_payload = {}
+    if selected_game:
+        editor_payload = {'name': selected_game.name, 'slug': selected_game.slug, 'description': selected_game.description, 'category': selected_game.category, 'is_visible': selected_game.is_visible, 'is_new': selected_game.is_new, 'world': selected_game.game_data}
+    return render(request, 'games/world_editor.html', {'custom_games': custom_games, 'selected_game': selected_game, 'editor_payload': editor_payload})
 
 
 def custom_world(request, slug):
