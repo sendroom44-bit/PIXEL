@@ -25,7 +25,13 @@ form p{margin:14px 0}form label{display:block;margin-bottom:5px;color:#d4cdea}fo
 <body>
 <header><a class="brand" href="/control-room/">PIXEL <span>CONTROL</span></a><div class="owner">Владелец: {{ request.user.email }}</div></header>
 <nav>
-<a href="/control-room/">Обзор</a><a href="/control-room/games/">Игры</a><a href="/control-room/users/">Игроки</a><a href="/control-room/messages/">Переписки</a><a href="/control-room/articles/">Статьи</a><a href="/control-room/reports/">Жалобы</a><a href="/control-room/settings/">Настройки</a><a href="/control-room/logs/">Журнал</a><a href="/">На сайт</a><form method="post" action="/logout/" style="margin:0">{% csrf_token %}<button type="submit">Выйти</button></form>
+<a href="/control-room/">Обзор</a><a href="/control-room/games/">Игры</a><a href="/control-room/users/">Игроки</a><a href="/control-room/messages/">Переписки</a><a href="/control-room/articles/">Статьи</a><a href="/control-room/reports/">Жалобы</a><a href="/control-room/settings/">Настройки</a><a href="/control-room/logs/">Журнал</a><a href="/">На сайт</a>
+{% if request.session.pixel_premium_preview %}
+<form method="post" action="/control-room/premium-preview/off/" style="margin:0">{% csrf_token %}<button type="submit" style="background:#6b4355">Выйти из Premium-просмотра</button></form>
+{% else %}
+<form method="post" action="/control-room/premium-preview/on/" style="margin:0">{% csrf_token %}<button type="submit">Войти с Premium</button></form>
+{% endif %}
+<form method="post" action="/logout/" style="margin:0">{% csrf_token %}<button type="submit">Выйти</button></form>
 </nav>
 <main>{% if messages %}{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}{% endif %}{% block content %}{% endblock %}</main>
 </body></html>
