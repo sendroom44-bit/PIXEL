@@ -26,7 +26,24 @@
     </section>
     <section class="form">
       <a href="{% url 'premium' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#7650d9,#bd83ff);color:#fff;text-decoration:none;font-weight:bold">👑 Страница PIXEL PREMIUM</a>
-      {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
+      {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p><a href="{% url 'premium_chat' %}" style="display:inline-block;margin-top:10px;padding:11px 16px;border-radius:10px;background:#29203f;border:1px solid #7657b9;color:#eadcff;text-decoration:none;font-weight:bold">💬 Индивидуальный чат с разработчиком</a>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
+    </section>
+    <section class="form">
+      <h2>🎨 Оформление главной страницы</h2>
+      {% if has_premium %}
+      <form method="post">
+        {% csrf_token %}
+        <label for="homepage_theme">Тема PIXEL</label>
+        <select id="homepage_theme" name="homepage_theme" style="width:100%;padding:13px;border:1px solid #494365;border-radius:11px;background:#0e0d20;color:#fff;font-size:16px">
+          <option value="classic" {% if profile.homepage_theme == 'classic' %}selected{% endif %}>Классическая</option>
+          <option value="midnight" {% if profile.homepage_theme == 'midnight' %}selected{% endif %}>Полночь — фиолетовая</option>
+          <option value="ocean" {% if profile.homepage_theme == 'ocean' %}selected{% endif %}>Океан — синяя</option>
+          <option value="forest" {% if profile.homepage_theme == 'forest' %}selected{% endif %}>Лес — зелёная</option>
+          <option value="sunset" {% if profile.homepage_theme == 'sunset' %}selected{% endif %}>Закат — бордовая</option>
+        </select>
+        <button class="save" type="submit">Применить оформление</button>
+      </form>
+      {% else %}<p class="hint">Выбор персональной темы главной страницы — привилегия PIXEL PREMIUM.</p>{% endif %}
     </section>
     <section class="form">
       <form method="post">

@@ -7,9 +7,19 @@
 <meta name="theme-color" content="#090510">
 <title>PIXEL — Мир игр без границ</title>
 <link rel="stylesheet" href="{% static 'games/pixel2.css' %}">
-<style>.site-online{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:0 12px;border:1px solid #315d48;border-radius:999px;background:#10251c;color:#8ce6aa;font-size:12px;font-weight:800;white-space:nowrap}.site-online:first-letter{color:#62e18b}@media(max-width:760px){.site-online{margin:8px 0;order:3}}</style>
+<style>
+body[data-premium-theme="midnight"]{background:radial-gradient(ellipse at 50% 0,#39265f 0,transparent 45%),#080713!important}
+body[data-premium-theme="ocean"]{background:radial-gradient(ellipse at 50% 0,#174d66 0,transparent 48%),#07121c!important}
+body[data-premium-theme="forest"]{background:radial-gradient(ellipse at 50% 0,#24533e 0,transparent 48%),#08140e!important}
+body[data-premium-theme="sunset"]{background:radial-gradient(ellipse at 50% 0,#733c49 0,transparent 48%),#160b16!important}
+body[data-premium-theme="midnight"] .hero,body[data-premium-theme="midnight"] .game-card{border-color:#7656b2}
+body[data-premium-theme="ocean"] .hero,body[data-premium-theme="ocean"] .game-card{border-color:#367d9c}
+body[data-premium-theme="forest"] .hero,body[data-premium-theme="forest"] .game-card{border-color:#477e5b}
+body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-card{border-color:#a65c6c}
+.site-online{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:0 12px;border:1px solid #315d48;border-radius:999px;background:#10251c;color:#8ce6aa;font-size:12px;font-weight:800;white-space:nowrap}.site-online:first-letter{color:#62e18b}@media(max-width:760px){.site-online{margin:8px 0;order:3}}</style>
 </head>
-<body id="top">
+<body id="top" data-premium-theme="{{ homepage_theme|default:'classic' }}">
+{% if premium_preview %}<div style="padding:10px 16px;text-align:center;background:#3a2857;color:#f0dcff;border-bottom:1px solid #8a67bd">Режим просмотра PIXEL PREMIUM включён · <form method="post" action="/control-room/premium-preview/off/" style="display:inline">{% csrf_token %}<button type="submit" style="border:0;border-radius:7px;padding:6px 10px;background:#7655d9;color:#fff;font-weight:bold;cursor:pointer">Выйти из режима</button></form></div>{% endif %}
 <header class="site-header">
   <a class="brand" href="{% url 'home' %}">PIXEL</a>
   <nav class="main-nav" aria-label="Главная навигация">

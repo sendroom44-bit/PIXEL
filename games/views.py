@@ -23,6 +23,7 @@ from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
 from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
+from .premium_access import has_premium_access
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,9 @@ def car_chase(request):
 
 def premium(request):
     profile = PlayerProfile.objects.filter(user=request.user).first() if request.user.is_authenticated else None
-    return render(request, 'games/premium.html', {'profile': profile})
+    return render(request, 'games/premium.html', {
+        'profile': profile, 'has_premium': has_premium_access(request),
+    })
 
 
 def home(request):
@@ -80,7 +83,12 @@ def home(request):
         'sort_order',
         'name',
     )
-    return render(request, 'games/home.html', {'games': games})
+    profile = PlayerProfile.objects.filter(user=request.user).first() if request.user.is_authenticated else None
+    homepage_theme = profile.homepage_theme if profile and has_premium_access(request) else 'classic'
+    return render(request, 'games/home.html', {
+        'games': games, 'homepage_theme': homepage_theme,
+        'premium_preview': bool(request.session.get('pixel_premium_preview')),
+    })
 
 
 def login_page(request):
@@ -244,6 +252,19 @@ def account(request):
         },
     )
     if request.method == 'POST':
+        if 'homepage_theme' in request.POST:
+            from .premium_access import has_premium_access
+            theme = request.POST.get('homepage_theme', 'classic')
+            allowed_themes = {'classic', 'midnight', 'ocean', 'forest', 'sunset'}
+            if not has_premium_access(request):
+                messages.error(request, 'Оформление главной страницы доступно только PIXEL PREMIUM.')
+            elif theme not in allowed_themes:
+                messages.error(request, 'Неизвестная тема оформления.')
+            else:
+                profile.homepage_theme = theme
+                profile.save(update_fields=['homepage_theme'])
+                messages.success(request, 'Оформление главной страницы сохранено.')
+            return redirect('account')
         if 'bio' in request.POST:
             bio = request.POST.get('bio', '').strip()[:240]
             profile.bio = bio
@@ -269,7 +290,10 @@ def account(request):
                 messages.success(request, 'Никнейм обновлён: ' + new_nickname)
         return redirect('account')
     game_saves = PlayerGameSave.objects.filter(user=request.user).order_by('-updated_at')
-    return render(request, 'games/account.html', {'profile': profile, 'game_saves': game_saves})
+    return render(request, 'games/account.html', {
+        'profile': profile, 'game_saves': game_saves,
+        'has_premium': has_premium_access(request),
+    })
 
 
 @require_POST

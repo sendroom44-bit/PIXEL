@@ -73,6 +73,7 @@ class PlayerProfile(models.Model):
     bio = models.CharField(max_length=240, blank=True, verbose_name="О себе")
     is_premium = models.BooleanField(default=False, verbose_name="PIXEL PREMIUM")
     premium_until = models.DateTimeField(null=True, blank=True, verbose_name="Premium действует до (пусто = бессрочно)")
+    homepage_theme = models.CharField(max_length=20, default='classic', choices=[('classic', 'Классическая'), ('midnight', 'Полночь'), ('ocean', 'Океан'), ('forest', 'Лес'), ('sunset', 'Закат')], verbose_name="Тема главной страницы")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата регистрации")
 
     class Meta:

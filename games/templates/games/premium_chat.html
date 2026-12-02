@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Чат PIXEL PREMIUM</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px 14px;background:#0b0915;color:#f4efff;font:15px/1.5 Arial,sans-serif}.wrap{max-width:850px;margin:auto}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.top a{color:#c5a8ff;text-decoration:none}.panel{background:#171326;border:1px solid #39304f;border-radius:18px;padding:20px}.muted{color:#aaa1bd}.message{padding:12px 14px;margin:10px 0;border:1px solid #3b3151;border-radius:12px;background:#211b34}.mine{border-color:#7657b9;background:#2a2040}.message small{color:#b7a9d0}.message p{white-space:pre-wrap;margin:6px 0 0}.composer{display:flex;gap:10px;margin-top:18px}.composer textarea{flex:1;min-height:76px;resize:vertical;padding:12px;border-radius:10px;border:1px solid #504365;background:#0d0b17;color:white;font:inherit}.composer button{padding:12px 18px;border:0;border-radius:10px;background:#8058db;color:white;font-weight:bold;cursor:pointer}.person{display:block;padding:14px;margin:8px 0;border:1px solid #3b3151;border-radius:12px;color:#eee2ff;text-decoration:none;background:#211b34}.empty{padding:30px;text-align:center;color:#aaa1bd}@media(max-width:560px){.composer{flex-direction:column}}
+</style></head><body><div class="wrap">
+<header class="top"><a href="{% if is_developer %}/control-room/{% else %}{% url 'premium' %}{% endif %}">← Назад</a><b>👑 PIXEL PREMIUM</b></header>
+<main class="panel">
+{% if is_developer and not target %}
+<h1>Входящие Premium-диалоги</h1><p class="muted">Здесь отображаются пользователи с активным Premium, которые уже написали разработчику.</p>
+{% for item in conversations %}<a class="person" href="/premium/chat/?user_id={{ item.user.id }}"><b>{{ item.nickname }}</b><br><span class="muted">{{ item.user.email }}</span></a>{% empty %}<div class="empty">Пока нет обращений от Premium-игроков.</div>{% endfor %}
+{% else %}
+<h1>Индивидуальный чат</h1><p class="muted">{% if is_developer %}Диалог с {{ target_nickname }}{% else %}Связь напрямую с разработчиком PIXEL{% endif %}. Не отправляй пароли и другие секретные данные.</p>
+<div>
+{% for item in chat_messages %}
+<div class="message{% if item.sender_id == request.user.id %} mine{% endif %}">
+<small>{% if item.sender_id == request.user.id %}Вы{% else %}{{ item.sender.player_profile.nickname|default:item.sender.username }}{% endif %} · {{ item.created_at|date:"d.m.Y H:i" }}</small>
+<p>{{ item.body }}</p></div>
+{% empty %}<div class="empty">Это начало вашей переписки. Напиши первое сообщение.</div>{% endfor %}
+</div>
+<form method="post" class="composer">{% csrf_token %}{% if is_developer %}<input type="hidden" name="user_id" value="{{ target.id }}">{% endif %}<textarea name="body" maxlength="2000" required placeholder="Написать сообщение..."></textarea><button type="submit">Отправить</button></form>
+{% endif %}
+</main></div></body></html>
