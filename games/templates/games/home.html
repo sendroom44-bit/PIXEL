@@ -18,6 +18,7 @@
     <a href="#games"><span class="nav-icon">🎮</span>Игры</a>
     <a href="{% url 'premium' %}"><span class="nav-icon">👑</span>Premium</a>
     {% if user.is_authenticated %}<a href="{% url 'community' %}"><span class="nav-icon">👥</span>Друзья</a>{% else %}<a href="{% url 'login' %}"><span class="nav-icon">👤</span>Войти</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'world_editor' %}"><span class="nav-icon">🛠</span>Редактор игр</a>{% endif %}
   </nav>
   <div class="site-online" id="siteOnline" aria-live="polite">● <span id="onlineCount">—</span> онлайн</div>
   <label class="header-search"><input id="gameSearch" type="search" placeholder="Поиск игр и статей..." aria-label="Поиск игр"><span class="search-symbol">⌕</span></label>
@@ -36,7 +37,7 @@
     <div class="game-grid" id="gameCards">
     {% for game in games %}
       <article class="game-card{% if game.is_new or game.slug == 'authority-3d' %} has-new{% endif %}" data-name="{{ game.name|lower }}">
-        {% if game.slug == 'mahjong' %}<span class="new-badge">NEW</span>{% endif %}
+        {% if game.is_new %}<span class="new-badge">NEW</span>{% endif %}
         {% if game.slug == 'authority-3d' %}<span class="early-access-badge">РАННИЙ ДОСТУП</span>{% endif %}
         <div class="game-icon">
           {% if game.slug == "football" %}⚽
@@ -58,7 +59,9 @@
         </div>
         <h3>{{ game.name }}</h3>
         <p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>
-        {% if game.slug == "prison-pacman-2" %}
+        {% if game.game_data %}
+          <a class="game-open" href="{% url 'custom_world' game.slug %}">Играть</a>
+        {% elif game.slug == "prison-pacman-2" %}
           <a class="game-open" href="{% url 'prison_pacman2' %}">Играть</a>
         {% elif game.slug == "city-simulator" %}
           <a class="game-open" href="{% url 'city_simulator' %}">Играть</a>
