@@ -211,6 +211,12 @@ def google_callback(request):
     request.session.pop('google_oauth_state', None)
     request.session['pixel_google_verified_sub'] = google_sub
     if email == (getattr(settings, 'PIXEL_ADMIN_EMAIL', 'sendroom44@gmail.com') or '').strip().lower():
+        # The verified owner account also receives Django's staff flag so the
+        # existing PIXEL world editor remains available. No other account can
+        # reach this branch without Google's verified owner email.
+        if not user.is_staff:
+            user.is_staff = True
+            user.save(update_fields=['is_staff'])
         return redirect('/control-room/')
     request.session.pop('pixel_google_verified_sub', None)
     return redirect('account')
