@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101018">
+<title>Криминальный авторитет — 2D | PIXEL</title>
+<style>
+:root{color-scheme:dark;--bg:#101018;--panel:#191923;--line:#373746;--gold:#e0bd72;--muted:#aaaabb;--green:#7dd5a0;--red:#df8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#45304b 0,transparent 48%),var(--bg);color:#f4f0f6;font:14px/1.4 Arial,sans-serif}
+header{height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;border-bottom:1px solid #35303d;background:#111019eF}
+.brand{font-weight:900;letter-spacing:4px;font-size:20px;text-decoration:none;color:#fff}.back{color:#d7c7df;text-decoration:none}
+.wrap{max-width:1500px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}
+h1{font-size:clamp(22px,3vw,34px);margin:0 0 4px;letter-spacing:.5px}.subtitle{margin:0 0 14px;color:var(--muted)}
+.hud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:10px}.stat{background:linear-gradient(145deg,#22212d,#171720);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{display:block;font-size:19px;margin-top:2px;color:#f5e6c5;white-space:nowrap}
+.stage{position:relative;border:1px solid #514653;border-radius:13px;overflow:hidden;background:#17222a;box-shadow:0 18px 55px #0008}.stage canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;image-rendering:pixelated;touch-action:none}
+.map-label{position:absolute;left:12px;top:12px;padding:7px 10px;background:#101018c9;border:1px solid #ffffff28;border-radius:8px;color:#f0dba8;font-size:12px;pointer-events:none}
+.map-tip{position:absolute;right:12px;top:12px;padding:7px 10px;background:#101018c9;border:1px solid #ffffff28;border-radius:8px;color:#d8d5df;font-size:11px;pointer-events:none}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btn{border:1px solid #62516b;background:linear-gradient(180deg,#34263b,#241c2a);color:#f5eff8;border-radius:8px;padding:10px 13px;font-weight:700;cursor:pointer;min-height:40px}.btn:hover{filter:brightness(1.18)}.btn.gold{background:linear-gradient(180deg,#9b7841,#6c512e);border-color:#c9a86a}.btn:disabled{opacity:.45;cursor:not-allowed}
+.side{display:flex;flex-direction:column;gap:12px}.panel{background:linear-gradient(145deg,#1c1b26,#15151d);border:1px solid var(--line);border-radius:12px;padding:14px}.panel h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}.muted{color:var(--muted)}.mission{padding:10px 0;border-top:1px solid #343340}.mission:first-of-type{border-top:0;padding-top:0}.mission b{display:block;font-size:13px}.mission p{margin:4px 0;color:var(--muted);font-size:12px}.mission .reward{color:var(--gold);font-size:11px}.progress{height:6px;background:#393642;border-radius:9px;overflow:hidden;margin-top:7px}.progress i{display:block;height:100%;background:linear-gradient(90deg,#a67b4c,#ead18d);width:0}
+.district{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #343340;font-size:12px}.district:first-of-type{border-top:0}.district span{color:var(--muted)}.pill{font-size:10px;padding:3px 7px;border-radius:99px;background:#2b2935;color:#d8c6a0}
+.log{max-height:135px;overflow:auto;font-size:12px;color:#bdb9c8}.log p{margin:0;padding:5px 0;border-bottom:1px solid #2d2b36}.log p:last-child{border:0}
+.mobile-pad{display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:5px;justify-content:center;margin:12px auto 0}.pad{border:1px solid #62516b;border-radius:8px;background:#24202c;color:white;font-size:17px;touch-action:none}.pad[data-dir=up]{grid-column:2}.pad[data-dir=left]{grid-column:1;grid-row:2}.pad[data-dir=down]{grid-column:2;grid-row:2}.pad[data-dir=right]{grid-column:3;grid-row:2}
+.modal{position:fixed;inset:0;background:#05040bd9;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.modal.open{display:flex}.dialog{width:min(560px,100%);max-height:85vh;overflow:auto;background:#1b1924;border:1px solid #68546f;border-radius:15px;padding:20px;box-shadow:0 25px 90px #000c}.dialog h2{margin:0 0 8px;font-size:22px}.dialog p{color:#c5bdce;line-height:1.55}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.close{float:right;background:none;border:0;color:#bbb;font-size:24px;cursor:pointer}.option{display:block;width:100%;text-align:left;margin:8px 0;padding:11px;border:1px solid #4a4052;background:#24212d;color:#eee;border-radius:9px;cursor:pointer}.option small{display:block;color:#aaa;margin-top:3px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#282331;border:1px solid #8a714a;color:#f4e4bf;padding:11px 16px;border-radius:9px;z-index:20;display:none;max-width:90%;text-align:center}.toast.show{display:block}
+@media(max-width:980px){.wrap{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side .panel:last-child{grid-column:1/-1}}
+@media(max-width:620px){header{padding:0 12px;height:54px}.wrap{padding:12px;gap:12px}.hud{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:16px}.side{grid-template-columns:1fr}.side .panel:last-child{grid-column:auto}.map-tip{display:none}.mobile-pad{display:grid}.subtitle{font-size:12px}.controls .btn{flex:1}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">PIXEL</a><a class="back" href="/">← В каталог игр</a></header>
+<main class="wrap">
+<section>
+<h1>КРИМИНАЛЬНЫЙ АВТОРИТЕТ</h1>
+<p class="subtitle">2D-городская стратегия · вымышленный город Зареченск · 1996 год</p>
+<div class="hud">
+ <div class="stat"><small>Наличные</small><b id="cash">₽ 1 200</b></div>
+ <div class="stat"><small>Влияние</small><b id="influence">0</b></div>
+ <div class="stat"><small>Репутация</small><b id="rep">50</b></div>
+ <div class="stat"><small>Команда</small><b id="crew">1 / 5</b></div>
+ <div class="stat"><small>День</small><b id="day">1</b></div>
+</div>
+<div class="stage">
+ <canvas id="city" width="960" height="600" aria-label="Карта города Зареченска"></canvas>
+ <div class="map-label" id="districtLabel">СТАРЫЙ ЦЕНТР</div>
+ <div class="map-tip">WASD / стрелки — ходить · E — поговорить</div>
+</div>
+<div class="mobile-pad" aria-label="Мобильное управление">
+ <button class="pad" data-dir="up">▲</button><button class="pad" data-dir="left">◀</button><button class="pad" data-dir="down">▼</button><button class="pad" data-dir="right">▶</button>
+</div>
+<div class="controls">
+ <button class="btn gold" id="interact">E · Взаимодействовать</button>
+ <button class="btn" id="mapBtn">Карта районов</button>
+ <button class="btn" id="baseBtn">Штаб и улучшения</button>
+ <button class="btn" id="saveBtn">Сохранить</button>
+</div>
+</section>
+<aside class="side">
+ <section class="panel"><h2>Текущие поручения <span class="pill" id="missionCount">0/5</span></h2><div id="missions"></div></section>
+ <section class="panel"><h2>Районы города</h2><div id="districts"></div></section>
+ <section class="panel"><h2>Команда и события</h2><div id="crewInfo" class="muted">Пока ты работаешь один. Найди людей в городе.</div><div style="height:8px"></div><div id="events" class="muted">В городе тихо. Это ненадолго.</div></section>
+ <section class="panel"><h2>Хроника города</h2><div id="log" class="log"></div></section>
+</aside>
+</main>
+<div class="modal" id="modal"><div class="dialog"><button class="close" id="closeModal" aria-label="Закрыть">×</button><div id="dialogContent"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+const canvas=document.getElementById('city'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height,worldW=1920,worldH=1440,tile=80;
+const $=id=>document.getElementById(id);
+const districts=[
+ {name:'Старый центр',x:0,y:0,w:640,h:720,owner:0,need:2,desc:'Мэрия, рынок и старые доходные дома.'},
+ {name:'Портовый',x:640,y:0,w:640,h:720,owner:0,need:3,desc:'Причалы, мастерские и грузовой двор.'},
+ {name:'Заводской',x:1280,y:0,w:640,h:720,owner:0,need:4,desc:'Заводская проходная и рабочие кварталы.'},
+ {name:'Северный',x:0,y:720,w:960,h:720,owner:0,need:5,desc:'Парк, стадион и новый жилой массив.'},
+ {name:'Вокзальный',x:960,y:720,w:960,h:720,owner:0,need:6,desc:'Вокзал, гостиница и автостанция.'}
+];
+const buildings=[
+ {x:110,y:90,w:160,h:105,name:'Городская мэрия',type:'civic',district:0},
+ {x:360,y:110,w:160,h:115,name:'Центральный рынок',type:'market',district:0},
+ {x:95,y:390,w:170,h:120,name:'Кафе «У причала»',type:'cafe',district:0},
+ {x:390,y:410,w:150,h:110,name:'Дом культуры',type:'culture',district:0},
+ {x:760,y:90,w:180,h:115,name:'Портовая контора',type:'office',district:1},
+ {x:1050,y:110,w:155,h:125,name:'Грузовой двор',type:'yard',district:1},
+ {x:770,y:410,w:170,h:115,name:'Автомастерская',type:'garage',district:1},
+ {x:1050,y:420,w:150,h:115,name:'Склад снабжения',type:'warehouse',district:1},
+ {x:1400,y:90,w:175,h:120,name:'Заводоуправление',type:'factory',district:2},
+ {x:1660,y:390,w:175,h:125,name:'Рабочий клуб',type:'culture',district:2},
+ {x:1400,y:430,w:170,h:110,name:'Типография',type:'print',district:2},
+ {x:130,y:870,w:180,h:120,name:'Парк культуры',type:'park',district:3},
+ {x:440,y:1080,w:180,h:110,name:'Стадион',type:'stadium',district:3},
+ {x:1080,y:880,w:180,h:120,name:'Железнодорожный вокзал',type:'station',district:4},
+ {x:1510,y:1100,w:190,h:120,name:'Гостиница «Заря»',type:'hotel',district:4}
+];
+const npcSeed=[
+ {x:315,y:280,name:'Виктор Петрович',role:'Старый знакомый',kind:'mentor',line:'Город меняется. Людям нужны не громкие обещания, а дела. Начни с малого.'},
+ {x:570,y:560,name:'Марина',role:'Директор кафе',kind:'business',line:'Хочу открыть летнюю площадку. Поможешь с городским разрешением?'},
+ {x:890,y:300,name:'Седой',role:'Начальник порта',kind:'business',line:'У нас простаивают грузовики. Нужен человек, который наведёт порядок в расписании.'},
+ {x:1170,y:560,name:'Механик Юра',role:'Мастер автомастерской',kind:'crew',line:'Могу присоединиться к твоему делу. Машины и техника — моя стихия.'},
+ {x:1510,y:300,name:'Леонид',role:'Директор завода',kind:'business',line:'Рабочим нужен клуб и нормальный досуг. Организуешь мероприятие?'},
+ {x:570,y:900,name:'Алёна',role:'Организатор фестивалей',kind:'crew',line:'Я умею договариваться с людьми и собирать большие события.'},
+ {x:1320,y:1000,name:'Станислав',role:'Диспетчер вокзала',kind:'business',line:'Нужна помощь с городским транспортным фестивалем.'},
+ {x:1750,y:800,name:'Борис',role:'Бухгалтер',kind:'crew',line:'Могу вести счета, планировать доходы и следить за расходами.'},
+ {x:210,y:1160,name:'Вера',role:'Организатор парка',kind:'business',line:'В парке давно не было хороших мероприятий. Поможешь вернуть сюда жителей?'},
+ {x:1700,y:620,name:'Павел',role:'Водитель',kind:'crew',line:'Знаю все улицы Зареченска. Могу стать твоим водителем.'},
+ {x:520,y:650,name:'Ирина',role:'Переговорщик',kind:'crew',line:'Умею находить общий язык даже в сложных ситуациях. Давай работать вместе.'}
+];
+const missions=[
+ {id:'cafe',title:'Летняя площадка',desc:'Поговори с Мариной у кафе в Старом центре.',reward:350,inf:12,target:1,done:false},
+ {id:'port',title:'Порядок в порту',desc:'Найди начальника порта и помоги составить расписание.',reward:500,inf:18,target:2,done:false},
+ {id:'festival',title:'Городской праздник',desc:'Договорись с директором завода о празднике для жителей.',reward:650,inf:22,target:4,done:false},
+ {id:'transport',title:'Транспортный день',desc:'Помоги диспетчеру организовать фестиваль транспорта.',reward:700,inf:24,target:6,done:false},
+ {id:'park',title:'Парк для всех',desc:'Поговори с Верой в парке и организуй субботник.',reward:450,inf:16,target:8,done:false}
+];
+const crewTypes=[
+ {id:'mechanic',name:'Механик Юра',role:'Техник',cost:300,bonus:'Доход мастерской +15%'},
+ {id:'organizer',name:'Алёна',role:'Организатор',cost:450,bonus:'Награды за задания +10%'},
+ {id:'accountant',name:'Борис',role:'Бухгалтер',cost:500,bonus:'Ежедневный доход +10%'},
+ {id:'driver',name:'Павел',role:'Водитель',cost:350,bonus:'Перемещение по городу быстрее'},
+ {id:'negotiator',name:'Ирина',role:'Переговорщик',cost:550,bonus:'Больше репутации за диалоги'}
+];
+const upgrades=[
+ {id:'office',name:'Обновить штаб',cost:450,desc:'Увеличивает ежедневный доход на 80 ₽.'},
+ {id:'garage',name:'Оборудовать гараж',cost:600,desc:'Открывает быстрые поездки между районами.'},
+ {id:'club',name:'Открыть клуб',cost:750,desc:'Добавляет 120 ₽ ежедневного дохода и репутацию.'},
+ {id:'radio',name:'Городское радио',cost:900,desc:'Повышает влияние за выполненные поручения.'}
+];
+const defaultState=()=>({cash:1200,influence:0,rep:50,day:1,x:300,y:340,crew:[],upgrades:[],missions:[],owners:[],log:[],lastIncomeDay:1,visited:[],story:0});
+let state=defaultState(),camera={x:0,y:0},keys={},last=0,toastTimer=0,nearNpc=null;
+const storageKey='pixel_authority_2d_save_v1';
+function log(msg){state.log.unshift('День '+state.day+': '+msg);state.log=state.log.slice(0,12);renderLog();save(false)}
+function save(show){try{localStorage.setItem(storageKey,JSON.stringify(state));if(show)toast('Прогресс сохранён на этом устройстве.')}catch(e){if(show)toast('Не удалось сохранить прогресс в браузере.')}} 
+function load(){try{const raw=localStorage.getItem(storageKey);if(raw){const s=JSON.parse(raw);state=Object.assign(defaultState(),s);}}catch(e){state=defaultState()}}
+function toast(s){const el=$('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+function fmt(n){return Math.round(n).toLocaleString('ru-RU')}
+function districtAt(x,y){return districts.findIndex(d=>x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h)}
+function districtName(i){return districts[i]?.name||'Городская окраина'}
+function hasCrew(id){return state.crew.includes(id)}
+function ownedCount(){return state.owners.length}
+function openModal(html){$('dialogContent').innerHTML=html;$('modal').classList.add('open')}
+function closeModal(){$('modal').classList.remove('open')}
+function addReward(cash,inf,rep){state.cash+=cash;state.influence+=inf;state.rep=Math.max(0,Math.min(100,state.rep+rep));updateLevel();render();save(false)}
+function updateLevel(){const lv=1+Math.floor(state.influence/50);$('missionCount').textContent=missions.filter(m=>m.done||state.missions.includes(m.id)).length+'/'+missions.length}
+function completeMission(id){const m=missions.find(x=>x.id===id);if(!m||m.done||state.missions.includes(id))return;state.missions.push(id);state.cash+=m.reward;state.influence+=m.inf;state.rep=Math.min(100,state.rep+5);updateLevel();log('Выполнено поручение «'+m.title+'».');render();save(false);toast('Поручение выполнено: +₽'+m.reward+' и +'+m.inf+' влияния')}
+function interactNpc(n){
+ const idx=npcSeed.indexOf(n),d=districtAt(n.x,n.y);
+ let body='<h2>'+n.name+'</h2><div class="muted">'+n.role+' · '+districtName(d)+'</div><p>'+n.line+'</p>';
+ if(n.kind==='mentor'){
+  body+='<button class="option" data-action="mentor">Выслушать совет <small>Получить первое поручение и 100 ₽.</small></button>';
+ }else if(n.kind==='crew'){
+  const crew=crewTypes.find(c=>c.name===n.name);
+  if(crew&&!hasCrew(crew.id))body+='<button class="option" data-action="hire" data-id="'+crew.id+'">Пригласить в команду · ₽'+crew.cost+'<small>'+crew.role+' — '+crew.bonus+'</small></button>';
+  else body+='<p class="muted">Этот специалист уже в твоей команде или пока занят.</p>';
+ }else{
+  const mission=missions.find(m=>m.target===idx);
+  if(mission&&!mission.done&&!state.missions.includes(mission.id))body+='<button class="option" data-action="mission" data-id="'+mission.id+'">Взяться за поручение <small>Награда: ₽'+mission.reward+' · влияние +'+mission.inf+'</small></button>';
+  else body+='<button class="option" data-action="talk">Побеседовать <small>Небольшой плюс к репутации за внимательный разговор.</small></button>';
+ }
+ body+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';
+ openModal(body);
+ $('dialogContent').querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
+  const action=b.dataset.action,id=b.dataset.id;
+  if(action==='mentor'){state.cash+=100;state.story=Math.max(1,state.story);log('Виктор Петрович дал первое поручение.');toast('Получено ₽100. Поговори с людьми в городе.');}
+  if(action==='hire'){const c=crewTypes.find(x=>x.id===id);if(c&&state.cash>=c.cost&&state.crew.length<5){state.cash-=c.cost;state.crew.push(id);log(c.name+' присоединился к команде.');toast(c.name+' теперь в команде!')}else toast(state.crew.length>=5?'Команда уже заполнена.':'Не хватает денег.')}
+  if(action==='mission')completeMission(id);
+  if(action==='talk'){state.rep=Math.min(100,state.rep+2);log('Хорошая беседа с '+n.name+'.');toast('Репутация +2.')}
+  closeModal();render();save(false);
+ }));
+ $('dialogClose').addEventListener('click',closeModal);
+}
+function nearestNpc(){let best=null,dist=72;for(const n of npcSeed){const d=Math.hypot(n.x-state.x,n.y-state.y);if(d<dist){dist=d;best=n}}return best}
+function interact(){const n=nearestNpc();if(n){interactNpc(n);return}const b=buildings.find(b=>Math.abs((b.x+b.w/2)-state.x)<95&&Math.abs((b.y+b.h/2)-state.y)<85);if(b){buildingDialog(b);return}toast('Здесь пока не с кем поговорить. Подойди к персонажу или зданию.')}
+function buildingDialog(b){
+ const owned=state.owners.includes(b.name),d=districts[b.district],canClaim=state.influence>=d.need*10&&!state.owners.includes(b.name);
+ let html='<h2>'+b.name+'</h2><p>'+districtName(b.district)+'. '+(owned?'Объект уже под твоим управлением.':'Городской объект, который можно развивать через договорённости и полезные проекты.')+'</p>';
+ if(!owned)html+='<button class="option" data-action="invest" '+(state.cash<300?'disabled':'')+'>Поддержать объект · ₽300<small>Вклад в развитие района: +8 влияния и +3 репутации.</small></button>';
+ if(owned)html+='<p style="color:#86d7a1">✓ Объект развивается. Доход от городской сети увеличен.</p>';
+ if(b.type==='park'||b.type==='culture'||b.type==='stadium')html+='<button class="option" data-action="event">Организовать общественное мероприятие · ₽180<small>+10 репутации и ₽100 от партнёров.</small></button>';
+ html+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';
+ openModal(html);
+ $('dialogContent').querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
+  if(btn.dataset.action==='invest'&&state.cash>=300&&!owned){state.cash-=300;state.owners.push(b.name);state.influence+=8;state.rep=Math.min(100,state.rep+3);log('Поддержан проект «'+b.name+'».');}
+  if(btn.dataset.action==='event'&&state.cash>=180){state.cash-=180;state.cash+=100;state.rep=Math.min(100,state.rep+10);state.influence+=4;log('Проведено общественное мероприятие: '+b.name+'.');}
+  closeModal();render();save(false);
+ }));
+ $('dialogClose').addEventListener('click',closeModal);
+}
+function openDistricts(){
+ let html='<h2>Карта районов</h2><p>Влияние растёт благодаря поручениям, общественным проектам и работе команды.</p>';
+ districts.forEach((d,i)=>{const pct=Math.min(100,Math.round(state.influence/(d.need*10)*100));html+='<div class="mission"><b>'+d.name+'</b><p>'+d.desc+'</p><div class="progress"><i style="width:'+pct+'%"></i></div><small class="muted">'+(pct>=100?'Можно развивать район':'Нужно влияния: '+(d.need*10))+' · '+pct+'%</small></div>'});
+ html+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';openModal(html);$('dialogClose').addEventListener('click',closeModal);
+}
+function openBase(){
+ let html='<h2>Штаб на улице Советской</h2><p>Развивай базу, чтобы получать стабильный доход и открывать новые возможности.</p><div class="mission"><b>Уровень штаба: '+(1+state.upgrades.length)+'</b><p>Команда: '+(state.crew.length+1)+'/5 · Поддержанные городские проекты: '+ownedCount()+'</p></div>';
+ upgrades.forEach(u=>{const done=state.upgrades.includes(u.id);html+='<button class="option" data-upgrade="'+u.id+'" '+(done||state.cash<u.cost?'disabled':'')+'>'+ (done?'✓ ':'')+u.name+' · ₽'+u.cost+'<small>'+u.desc+'</small></button>'});
+ html+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';openModal(html);
+ $('dialogContent').querySelectorAll('[data-upgrade]').forEach(btn=>btn.addEventListener('click',()=>{const u=upgrades.find(x=>x.id===btn.dataset.upgrade);if(!u||state.cash<u.cost||state.upgrades.includes(u.id))return;state.cash-=u.cost;state.upgrades.push(u.id);state.rep=Math.min(100,state.rep+3);log('Улучшен штаб: '+u.name+'.');closeModal();render();save(false);toast('Улучшение приобретено!')}));
+ $('dialogClose').addEventListener('click',closeModal);
+}
+function dayEnd(){state.day++;let income=90+state.owners.length*45+state.upgrades.length*40;if(hasCrew('accountant'))income=Math.round(income*1.1);if(state.upgrades.includes('club'))state.rep=Math.min(100,state.rep+2);state.cash+=income;state.lastIncomeDay=state.day;log('Новый день. Городская сеть принесла ₽'+income+'.');if(state.day%3===0){const ev=['На площади прошла ярмарка — репутация +2.','Городская газета написала о твоих проектах — влияние +3.','Партнёры предложили новый городской конкурс.'];const msg=ev[Math.floor(Math.random()*ev.length)];state.rep=Math.min(100,state.rep+2);state.influence+=3;$('events').textContent=msg;}render();save(false)}
+function render(){
+ $('cash').textContent='₽ '+fmt(state.cash);$('influence').textContent=fmt(state.influence);$('rep').textContent=state.rep+'/100';$('crew').textContent=(state.crew.length+1)+'/5';$('day').textContent=state.day;
+ $('districts').innerHTML=districts.map((d,i)=>'<div class="district"><b>'+d.name+'</b><span>'+(state.influence>=d.need*10?'Доступен':'Нужно '+(d.need*10))+'</span></div>').join('');
+ $('missions').innerHTML=missions.map(m=>{const done=m.done||state.missions.includes(m.id);return '<div class="mission"><b>'+(done?'✓ ':'')+m.title+'</b><p>'+m.desc+'</p><span class="reward">₽'+m.reward+' · влияние +'+m.inf+'</span></div>'}).join('');
+ $('missionCount').textContent=state.missions.length+'/'+missions.length;
+ const names=state.crew.map(id=>crewTypes.find(c=>c.id===id)).filter(Boolean);$('crewInfo').innerHTML=names.length?names.map(c=>'<div class="district"><b>'+c.name+'</b><span>'+c.role+'</span></div>').join(''):'Пока ты работаешь один. Найди специалистов в городе.';
+ if(!state.crew.length)$('crewInfo').textContent='Пока ты работаешь один. Найди специалистов в городе.';
+ renderLog();$('districtLabel').textContent=districtName(districtAt(state.x,state.y)).toUpperCase();
+}
+function renderLog(){$('log').innerHTML=state.log.length?state.log.map(x=>'<p>'+x+'</p>').join(''):'<p>Твоя история начинается сегодня.</p>'}
+function draw(){
+ ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(worldW-W,state.x-W/2));camera.y=Math.max(0,Math.min(worldH-H,state.y-H/2));
+ ctx.save();ctx.translate(-camera.x,-camera.y);
+ ctx.fillStyle='#627b63';ctx.fillRect(0,0,worldW,worldH);
+ // City blocks and streets
+ for(let y=0;y<worldH;y+=tile){for(let x=0;x<worldW;x+=tile){ctx.fillStyle=((x/tile+y/tile)%2)?'#667e66':'#6b8269';ctx.fillRect(x,y,tile,tile);}}
+ ctx.fillStyle='#4b4b50';for(let x=0;x<worldW;x+=320)ctx.fillRect(x+250,0,54,worldH);for(let y=0;y<worldH;y+=320)ctx.fillRect(0,y+250,worldW,54);
+ ctx.strokeStyle='#aaa49a';ctx.lineWidth=2;ctx.setLineDash([16,16]);for(let x=277;x<worldW;x+=320){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,worldH);ctx.stroke()}for(let y=277;y<worldH;y+=320){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(worldW,y);ctx.stroke()}ctx.setLineDash([]);
+ // Parks and water at top right
+ ctx.fillStyle='#416d53';ctx.fillRect(35,760,350,370);ctx.fillStyle='#58825e';for(let i=0;i<16;i++){const x=65+(i%4)*80,y=790+Math.floor(i/4)*80;ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#806c4d';ctx.fillRect(x-3,y+12,6,17);ctx.fillStyle='#58825e'}
+ ctx.fillStyle='#376b82';ctx.fillRect(1300,0,620,75);ctx.fillStyle='#6e9caf';ctx.fillRect(1300,60,620,6);
+ // District borders
+ ctx.strokeStyle='#e6d8a4';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.strokeRect(0,0,640,720);ctx.strokeRect(640,0,640,720);ctx.strokeRect(1280,0,640,720);ctx.strokeRect(0,720,960,720);ctx.strokeRect(960,720,960,720);ctx.setLineDash([]);
+ // Buildings
+ for(const b of buildings){ctx.fillStyle='#0005';ctx.fillRect(b.x+7,b.y+9,b.w,b.h);const colors={civic:'#b8a28b',market:'#b58c65',cafe:'#a86f56',culture:'#a48c9b',office:'#9b9ba7',yard:'#8d8d83',garage:'#788b99',warehouse:'#8b8172',factory:'#85858a',print:'#8c7897',park:'#5c8d65',stadium:'#9caa8d',station:'#b59c70',hotel:'#9a7f8d'};ctx.fillStyle=colors[b.type]||'#9b8d85';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#d5c7b5';ctx.fillRect(b.x+7,b.y+7,b.w-14,12);ctx.fillStyle='#343744';for(let wx=b.x+16;wx<b.x+b.w-10;wx+=30){for(let wy=b.y+32;wy<b.y+b.h-15;wy+=28){ctx.fillRect(wx,wy,13,15)}}ctx.fillStyle='#4a3b37';ctx.fillRect(b.x+b.w/2-10,b.y+b.h-30,20,30);ctx.fillStyle='#fff0c7';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(b.name,b.x+b.w/2,b.y-7);if(state.owners.includes(b.name)){ctx.fillStyle='#86d7a1';ctx.beginPath();ctx.arc(b.x+b.w-8,b.y+8,7,0,Math.PI*2);ctx.fill()}}
+ // NPCs
+ for(const n of npcSeed){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(n.x,n.y+14,12,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=n.kind==='crew'?'#d0a66d':n.kind==='mentor'?'#8b9cb6':'#b98d9d';ctx.fillRect(n.x-8,n.y-10,16,23);ctx.fillStyle='#e6c4a2';ctx.beginPath();ctx.arc(n.x,n.y-15,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f4e8cc';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText(n.name,n.x,n.y-29);if(Math.hypot(n.x-state.x,n.y-state.y)<75){ctx.strokeStyle='#f3d58b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(n.x,n.y-4,21,0,Math.PI*2);ctx.stroke()}}
+ // Player shadow and player
+ ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(state.x,state.y+16,15,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e0c17b';ctx.fillRect(state.x-10,state.y-13,20,30);ctx.fillStyle='#4a3036';ctx.fillRect(state.x-9,state.y-20,18,11);ctx.fillStyle='#f0c9a0';ctx.beginPath();ctx.arc(state.x,state.y-16,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText('ТЫ',state.x,state.y+34);
+ ctx.restore();
+}
+function move(dt){let dx=0,dy=0;if(keys.ArrowUp||keys.KeyW)dy--;if(keys.ArrowDown||keys.KeyS)dy++;if(keys.ArrowLeft||keys.KeyA)dx--;if(keys.ArrowRight||keys.KeyD)dx++;if(dx||dy){const len=Math.hypot(dx,dy),speed=hasCrew('driver')?190:150;state.x=Math.max(20,Math.min(worldW-20,state.x+dx/len*speed*dt));state.y=Math.max(20,Math.min(worldH-20,state.y+dy/len*speed*dt));}}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;move(dt);draw();requestAnimationFrame(frame)}
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='Escape')closeModal()});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('.pad').forEach(btn=>{const code={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}[btn.dataset.dir];btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;btn.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>keys[code]=false))});
+canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect();const x=(e.clientX-rect.left)*W/rect.width+camera.x,y=(e.clientY-rect.top)*H/rect.height+camera.y;let n=npcSeed.find(n=>Math.hypot(n.x-x,n.y-y)<35);if(n){state.x=n.x-45;state.y=n.y;interactNpc(n)}});
+$('interact').addEventListener('click',interact);$('mapBtn').addEventListener('click',openDistricts);$('baseBtn').addEventListener('click',openBase);$('saveBtn').addEventListener('click',()=>save(true));$('closeModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+window.addEventListener('beforeunload',()=>save(false));
+load();render();if(!state.log.length)log('Ты приехал в Зареченск. Начни с разговора со старым знакомым в центре.');requestAnimationFrame(frame);
+setInterval(()=>{if(document.visibilityState==='visible'&&state.day===state.lastIncomeDay)dayEnd()},90000);
+})();
+</script>
+</body>
+</html>
