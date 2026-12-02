@@ -1,0 +1,173 @@
+from functools import wraps
+from itertools import chain
+
+from django import forms
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.crypto import constant_time_compare
+from django.views.decorators.http import require_http_methods
+
+from .models import (
+    Article, ChatRoomMessage, CommunityReport, ControlAuditLog, DirectMessage,
+    Game, PlayerProfile, SiteSettings,
+)
+
+
+def pixel_owner_required(view):
+    @wraps(view)
+    @login_required(login_url='/auth/google/')
+    def wrapped(request, *args, **kwargs):
+        owner_email = (getattr(settings, 'PIXEL_ADMIN_EMAIL', '') or '').strip().lower()
+        try:
+            profile = request.user.player_profile
+        except PlayerProfile.DoesNotExist:
+            raise PermissionDenied
+        verified_sub = request.session.get('pixel_google_verified_sub', '')
+        if (
+            not owner_email
+            or request.user.email.strip().lower() != owner_email
+            or not verified_sub
+            or not constant_time_compare(str(verified_sub), str(profile.google_sub))
+        ):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def _audit(request, action, target_type='', target_id='', details=None):
+    ControlAuditLog.objects.create(
+        admin_user=request.user,
+        action=action,
+        target_type=target_type,
+        target_id=str(target_id or ''),
+        details=details or {},
+    )
+
+
+class GameForm(forms.ModelForm):
+    class Meta:
+        model = Game
+        fields = ('name', 'slug', 'description', 'category', 'sort_order',
+                  'is_visible', 'is_enabled', 'is_new', 'game_data')
+
+
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        fields = ('title', 'slug', 'category', 'description', 'cover',
+                  'content', 'is_published')
+
+
+@pixel_owner_required
+def control_dashboard(request):
+    context = {
+        'games_count': Game.objects.count(),
+        'users_count': User.objects.count(),
+        'articles_count': Article.objects.count(),
+        'reports_count': CommunityReport.objects.filter(is_reviewed=False).count(),
+        'direct_count': DirectMessage.objects.count(),
+        'room_count': ChatRoomMessage.objects.count(),
+        'owner_email': settings.PIXEL_ADMIN_EMAIL,
+    }
+    return render(request, 'games/control/dashboard.html', context)
+
+
+@pixel_owner_required
+def control_games(request):
+    query = request.GET.get('q', '').strip()[:100]
+    games = Game.objects.all()
+    if query:
+        games = games.filter(Q(name__icontains=query) | Q(slug__icontains=query))
+    return render(request, 'games/control/games.html', {'games': games, 'query': query})
+
+
+@pixel_owner_required
+@require_http_methods(['GET', 'POST'])
+def control_game_edit(request, pk=None):
+    instance = get_object_or_404(Game, pk=pk) if pk else None
+    form = GameForm(request.POST or None, request.FILES or None, instance=instance)
+    if request.method == 'POST' and form.is_valid():
+        game = form.save()
+        _audit(request, 'game_saved', 'game', game.pk, {'slug': game.slug})
+        return redirect('pixel_control_games')
+    return render(request, 'games/control/form.html', {
+        'form': form, 'heading': 'Новая игра' if instance is None else 'Редактирование игры',
+        'back_url': '/control-room/games/',
+    })
+
+
+@pixel_owner_required
+def control_users(request):
+    query = request.GET.get('q', '').strip()[:100]
+    profiles = PlayerProfile.objects.select_related('user').all()
+    if query:
+        profiles = profiles.filter(
+            Q(nickname__icontains=query) | Q(user__email__icontains=query) |
+            Q(user__username__icontains=query)
+        )
+    return render(request, 'games/control/users.html', {'profiles': profiles[:250], 'query': query})
+
+
+@pixel_owner_required
+def control_messages(request):
+    direct = list(DirectMessage.objects.select_related('sender', 'recipient').order_by('-created_at')[:200])
+    group = list(ChatRoomMessage.objects.select_related('sender', 'room').order_by('-created_at')[:200])
+    items = sorted(chain(
+        ({'kind': 'Личное сообщение', 'created_at': m.created_at, 'sender': m.sender,
+          'recipient': m.recipient, 'room': None, 'body': m.body, 'pk': m.pk} for m in direct),
+        ({'kind': 'Общий чат', 'created_at': m.created_at, 'sender': m.sender,
+          'recipient': None, 'room': m.room, 'body': m.body, 'pk': m.pk} for m in group),
+    ), key=lambda item: item['created_at'], reverse=True)[:250]
+    _audit(request, 'messages_viewed', 'messages', '', {'shown': len(items)})
+    return render(request, 'games/control/messages.html', {'items': items})
+
+
+@pixel_owner_required
+def control_articles(request):
+    return render(request, 'games/control/articles.html', {
+        'articles': Article.objects.all(),
+    })
+
+
+@pixel_owner_required
+@require_http_methods(['GET', 'POST'])
+def control_article_edit(request, pk=None):
+    instance = get_object_or_404(Article, pk=pk) if pk else None
+    form = ArticleForm(request.POST or None, request.FILES or None, instance=instance)
+    if request.method == 'POST' and form.is_valid():
+        article = form.save()
+        _audit(request, 'article_saved', 'article', article.pk, {'slug': article.slug})
+        return redirect('pixel_control_articles')
+    return render(request, 'games/control/form.html', {
+        'form': form, 'heading': 'Новая статья' if instance is None else 'Редактирование статьи',
+        'back_url': '/control-room/articles/',
+    })
+
+
+@pixel_owner_required
+@require_http_methods(['GET', 'POST'])
+def control_settings(request):
+    site_settings, _ = SiteSettings.objects.get_or_create(pk=1)
+    if request.method == 'POST':
+        site_settings.christmas_mode = request.POST.get('christmas_mode') == 'on'
+        site_settings.save()
+        _audit(request, 'site_settings_saved', 'site_settings', 1,
+               {'christmas_mode': site_settings.christmas_mode})
+        return redirect('pixel_control_settings')
+    return render(request, 'games/control/settings.html', {'site_settings': site_settings})
+
+
+@pixel_owner_required
+def control_reports(request):
+    reports = CommunityReport.objects.select_related('reporter', 'reported_user').all()[:250]
+    return render(request, 'games/control/reports.html', {'reports': reports})
+
+
+@pixel_owner_required
+def control_logs(request):
+    logs = ControlAuditLog.objects.select_related('admin_user').all()[:250]
+    return render(request, 'games/control/logs.html', {'logs': logs})
