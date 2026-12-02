@@ -29,6 +29,23 @@
       {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
     </section>
     <section class="form">
+      <h2>🎨 Оформление главной страницы</h2>
+      {% if has_premium %}
+      <form method="post">
+        {% csrf_token %}
+        <label for="homepage_theme">Тема PIXEL</label>
+        <select id="homepage_theme" name="homepage_theme" style="width:100%;padding:13px;border:1px solid #494365;border-radius:11px;background:#0e0d20;color:#fff;font-size:16px">
+          <option value="classic" {% if profile.homepage_theme == 'classic' %}selected{% endif %}>Классическая</option>
+          <option value="midnight" {% if profile.homepage_theme == 'midnight' %}selected{% endif %}>Полночь — фиолетовая</option>
+          <option value="ocean" {% if profile.homepage_theme == 'ocean' %}selected{% endif %}>Океан — синяя</option>
+          <option value="forest" {% if profile.homepage_theme == 'forest' %}selected{% endif %}>Лес — зелёная</option>
+          <option value="sunset" {% if profile.homepage_theme == 'sunset' %}selected{% endif %}>Закат — бордовая</option>
+        </select>
+        <button class="save" type="submit">Применить оформление</button>
+      </form>
+      {% else %}<p class="hint">Выбор персональной темы главной страницы — привилегия PIXEL PREMIUM.</p>{% endif %}
+    </section>
+    <section class="form">
       <form method="post">
         {% csrf_token %}
         <label for="bio">О себе (видно другим игрокам)</label>
