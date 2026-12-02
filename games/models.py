@@ -211,6 +211,23 @@ class CommunityReport(models.Model):
         return 'Жалоба #%s' % self.pk
 
 
+class ControlAuditLog(models.Model):
+    admin_user = models.ForeignKey('auth.User', on_delete=models.PROTECT, related_name='pixel_control_actions')
+    action = models.CharField(max_length=80)
+    target_type = models.CharField(max_length=50, blank=True)
+    target_id = models.CharField(max_length=80, blank=True)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Запись журнала панели'
+        verbose_name_plural = 'Журнал панели управления'
+
+    def __str__(self):
+        return '%s — %s' % (self.action, self.created_at)
+
+
 class PlayerGameSave(models.Model):
     """A per-player save slot shared by PIXEL games and devices."""
     user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='pixel_game_saves')
