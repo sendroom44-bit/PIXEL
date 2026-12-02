@@ -103,7 +103,7 @@ const chapters=[
  {title:'8. Выбор стороны',objective:'Войди в особняк и поговори со вторым авторитетом',desc:'Ты знаешь, кто стоял за событиями. Пришло время закончить расследование.',notes:'Ты выходишь на второго авторитета. После последнего противостояния герой принимает решение присоединиться к банде первого нанимателя.'}
 ];
 const fresh=()=>({scene:'street',x:130,y:FLOOR,vx:0,vy:0,story:0,flags:{},log:['1996 год. Ты приехал в Зареченск.'],returnX:130,returnScene:'street'});
-let s=fresh(),keys={},cam=0,last=0,dialogOpen=false,near=null,toastTimer=0;
+let s=fresh(),keys={},cam=0,last=0,dialogOpen=false,near=null,toastTimer=0,banquetEvent=null;
 function save(show){try{localStorage.setItem(STORE,JSON.stringify(s));if(show)toast('Игра сохранена.')}catch(e){if(show)toast('Не удалось сохранить игру.')}}
 function load(){try{const d=JSON.parse(localStorage.getItem(STORE)||'null');if(d&&typeof d.story==='number')s=Object.assign(fresh(),d)}catch(e){s=fresh()}}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100)}
@@ -122,7 +122,7 @@ function complete(id){
  if(id==='boss'){progress(1,'Авторитет нанял тебя расследовать покушение.');}
  if(id==='watchman'||id==='vendor'){log(id==='watchman'?'Дворник рассказал о человеке в маске.':'Продавщица вспомнила подозрительного незнакомца.');if(s.flags.watchman&&s.flags.vendor&&s.flags.mask_clue){progress(2,'Собраны свидетельства и улика. Наниматель назначил встречу на банкете.');}}
  if(id==='mask_clue'){log('Найдена улика: обрывок тёмной ткани.');if(s.flags.watchman&&s.flags.vendor){progress(2,'Собраны свидетельства и улика. Наниматель назначил встречу на банкете.');}}
- if(id==='banquet'){progress(3,'На банкете произошло новое нападение. Ты заслонил нанимателя и очнулся в больнице спустя неделю.');enter('hospital',{ });}
+ if(id==='banquet'){startBanquetEvent();return;}
  if(id==='doctor'){progress(4,'Врач сообщил о признаках отравления. Ты решил проверить подозрения, связанные с майором Жуковым.');}
  if(id==='flowerpot'){log('Получена запись из кабинета Жукова. На ней упоминается Маратин.');if(s.flags.zhukov){progress(5,'Запись вывела тебя на Сергея Георгиевича Маратина и его фирму.');}}
  if(id==='zhukov'){log('Жуков уклоняется от прямых ответов.');if(s.flags.flowerpot){progress(5,'Запись вывела тебя на Сергея Георгиевича Маратина и его фирму.');}}
@@ -201,10 +201,26 @@ function draw(){
  for(const it of currentItems()){if(it.min>s.story||s.flags[it.id])continue;const x=it.x-cam;ctx.fillStyle='#d6b86d';ctx.fillRect(x-11,FLOOR-14,22,14);ctx.fillStyle='#f5e2a7';ctx.fillRect(x-4,FLOOR-22,8,8);ctx.fillStyle='#17141a';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText('УЛИКА',x,FLOOR-30);ctx.textAlign='left'}
  currentPeople().forEach((n,i)=>drawPerson(n.x,n.y||FLOOR,n.name,false,i));
  drawPerson(s.x,s.y,'',true,0);
+ if(s.scene==='banquet'&&banquetEvent){
+  const e=banquetEvent,attackerX=850-Math.min(145,e.time*52),ax=attackerX-cam;
+  if(!e.done){
+   ctx.fillStyle='#17151c';ctx.fillRect(ax-12,FLOOR-52,24,46);ctx.fillStyle='#26232b';ctx.fillRect(ax-10,FLOOR-72,20,22);ctx.fillStyle='#101015';ctx.fillRect(ax-11,FLOOR-72,22,15);ctx.fillStyle='#b8b2a8';ctx.fillRect(ax-6,FLOOR-65,4,3);ctx.fillRect(ax+2,FLOOR-65,4,3);
+   ctx.fillStyle='#e6d2ad';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText('ЧЕЛОВЕК В МАСКЕ',ax,FLOOR-88);ctx.textAlign='left';
+   ctx.fillStyle='#24212a';ctx.fillRect(350-cam-12,FLOOR-54,24,48);ctx.fillStyle='#cda783';ctx.fillRect(350-cam-9,FLOOR-72,18,18);ctx.fillStyle='#34303a';ctx.fillRect(350-cam-11,FLOOR-76,22,8);ctx.fillStyle='#f0d49a';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText('АВТОРИТЕТ',350-cam,FLOOR-85);ctx.textAlign='left';
+   ctx.fillStyle='#fff1c9';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText(e.time<2.1?'ТРЕВОГА! ПОДБЕГИ К НАНИМАТЕЛЮ':'ПРЫГАЙ И ЗАКРОЙ ЕГО!',W/2,92);ctx.textAlign='left';
+  }else{
+   ctx.fillStyle='rgba(255,239,190,.72)';ctx.fillRect(0,0,W,H);
+   ctx.fillStyle='#211b25';ctx.font='bold 25px Arial';ctx.textAlign='center';ctx.fillText('ТЫ УСПЕЛ ЗАСЛОНИТЬ НАНИМАТЕЛЯ!',W/2,115);ctx.textAlign='left';
+  }
+ }
  const n=nearestThing();if(n){ctx.fillStyle='#f0d49a';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText('E — '+n.label,W/2,58);ctx.textAlign='left'}
 }
 function nearestThing(){let best=null,dist=85;for(const n of currentPeople()){let d=Math.abs(n.x-s.x);if(d<dist){dist=d;best={label:n.name}}}for(const it of currentItems()){if(it.min<=s.story&&!s.flags[it.id]){let d=Math.abs(it.x-s.x);if(d<dist){dist=d;best={label:it.name}}}}for(const dr of scene().doors){let d=Math.abs(dr.x-s.x);if(d<dist){dist=d;best={label:dr.label}}}return best}
-function tick(t){const dt=Math.min(.032,(t-last)/1000||0);last=t;if(!dialogOpen){let dir=(keys.right?1:0)-(keys.left?1:0);s.vx=dir*245;if(dir)s.x+=s.vx*dt;if(keys.jump&&s.y>=FLOOR)s.vy=-540;s.vy+=1450*dt;s.y+=s.vy*dt;if(s.y>FLOOR){s.y=FLOOR;s.vy=0}const max=scene().width-28;s.x=Math.max(25,Math.min(max,s.x));}draw();requestAnimationFrame(tick)}
+function finishBanquetProtection(){banquetEvent=null;progress(3,'Ты успел закрыть нанимателя собой. Нападавший скрылся, а ты очнулся в больнице спустя неделю.');enter('hospital',{});}
+function startBanquetEvent(){s.scene='banquet';s.x=500;s.y=FLOOR;s.vx=0;s.vy=0;banquetEvent={time:0,done:false,successTime:0};toast('В зале замечено движение. Подбеги к нанимателю и приготовься прыгнуть!');save(false);}
+function tick(t){const dt=Math.min(.032,(t-last)/1000||0);last=t;if(!dialogOpen){let dir=(keys.right?1:0)-(keys.left?1:0);s.vx=dir*245;if(dir)s.x+=s.vx*dt;if(keys.jump&&s.y>=FLOOR)s.vy=-540;s.vy+=1450*dt;s.y+=s.vy*dt;if(s.y>FLOOR){s.y=FLOOR;s.vy=0}const max=scene().width-28;s.x=Math.max(25,Math.min(max,s.x));}
+ if(banquetEvent&&!dialogOpen){const e=banquetEvent;if(e.done){e.successTime+=dt;if(e.successTime>1.15)finishBanquetProtection();}else{e.time+=dt;if(keys.jump&&e.time>=2.1&&e.time<=4.2&&Math.abs(s.x-390)<125&&s.y<FLOOR-18){e.done=true;e.successTime=0;s.vy=-160;toast('Успех! Ты заслонил авторитета.');}else if(e.time>4.5){e.time=0;toast('Не успел! Попробуй ещё раз: подойди ближе и прыгни по сигналу.');}}}
+ draw();requestAnimationFrame(tick)}
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright',' ','arrowup'].includes(k))e.preventDefault();if(k==='a'||k==='arrowleft')keys.left=true;if(k==='d'||k==='arrowright')keys.right=true;if(k===' '||k==='w'||k==='arrowup')keys.jump=true;if(k==='e'||k==='enter')interact()});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')keys.left=false;if(k==='d'||k==='arrowright')keys.right=false;if(k===' '||k==='w'||k==='arrowup')keys.jump=false});
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k==='left'?'left':k==='right'?'right':'jump']=true};const up=e=>{e.preventDefault();keys[k==='left'?'left':k==='right'?'right':'jump']=false};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up)});
