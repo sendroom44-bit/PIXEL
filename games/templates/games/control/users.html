@@ -1,4 +1,55 @@
-{% extends "games/control/base.html" %}{% block title %}Игроки — PIXEL CONTROL{% endblock %}{% block content %}
-<h1>Игроки</h1><div class="toolbar"><form method="get"><input type="search" name="q" value="{{ query }}" placeholder="Ник, email или логин"><button>Найти</button></form></div>
-<table><thead><tr><th>Никнейм</th><th>Email</th><th>Логин</th><th>Premium</th><th>Регистрация</th></tr></thead><tbody>{% for profile in profiles %}<tr><td><b>{{ profile.nickname }}</b></td><td>{{ profile.user.email }}</td><td>{{ profile.user.username }}</td><td>{{ profile.is_premium|yesno:"Да,Нет" }}</td><td>{{ profile.created_at|date:"d.m.Y H:i" }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">Игроков нет.</td></tr>{% endfor %}</tbody></table><p class="muted">Показаны максимум 250 профилей. Здесь нет кнопок для изменения паролей или входа от имени игрока.</p>
+{% extends "games/control/base.html" %}
+{% block title %}Игроки — PIXEL CONTROL{% endblock %}
+{% block content %}
+<h1>Зарегистрированные пользователи</h1>
+<p class="muted">Всего аккаунтов: {{ players.paginator.count }}. Список включает всех пользователей, в том числе аккаунты без заполненного профиля.</p>
+<div class="toolbar">
+  <form method="get"><input type="search" name="q" value="{{ query }}" placeholder="Ник, email или логин"><button>Найти</button></form>
+</div>
+<table>
+<thead><tr><th>Игрок</th><th>Email</th><th>Логин</th><th>Регистрация</th><th>Premium</th><th>Управление</th></tr></thead>
+<tbody>
+{% for player in players %}
+<tr>
+<td><b>{{ player.player_profile.nickname|default:player.username }}</b><br><span class="muted">ID: {{ player.id }}</span></td>
+<td>{{ player.email|default:"—" }}</td>
+<td>{{ player.username }}</td>
+<td>{{ player.date_joined|date:"d.m.Y H:i" }}</td>
+<td>
+{% if player.player_profile.is_premium_active %}
+  <span class="pill">👑 PREMIUM</span>
+  <br><span class="muted">{% if player.player_profile.premium_until %}до {{ player.player_profile.premium_until|date:"d.m.Y H:i" }}{% else %}бессрочно{% endif %}</span>
+{% else %}
+  <span class="pill">Обычный</span>
+{% endif %}
+</td>
+<td>
+{% if player.id != request.user.id %}
+<form method="post" action="{% url 'pixel_control_user_premium' player.id %}" class="actions">
+  {% csrf_token %}
+  <select name="days" aria-label="Срок Premium">
+    <option value="30">30 дней</option>
+    <option value="90">90 дней</option>
+    <option value="365">1 год</option>
+    <option value="0">Бессрочно</option>
+  </select>
+  <button type="submit" name="action" value="enable">Выдать Premium</button>
+  {% if player.player_profile.is_premium %}
+  <button type="submit" name="action" value="disable" style="background:#713d50">Снять</button>
+  {% endif %}
+</form>
+{% else %}<span class="muted">Владелец сайта</span>{% endif %}
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="6" class="empty">Пользователи не найдены.</td></tr>
+{% endfor %}
+</tbody></table>
+{% if players.has_other_pages %}
+<div class="toolbar">
+{% if players.has_previous %}<a class="btn" href="?q={{ query|urlencode }}&page={{ players.previous_page_number }}">← Назад</a>{% endif %}
+<span class="muted">Страница {{ players.number }} из {{ players.paginator.num_pages }}</span>
+{% if players.has_next %}<a class="btn" href="?q={{ query|urlencode }}&page={{ players.next_page_number }}">Дальше →</a>{% endif %}
+</div>
+{% endif %}
 {% endblock %}
