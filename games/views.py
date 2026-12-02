@@ -11,7 +11,7 @@ from urllib.error import URLError, HTTPError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
@@ -721,3 +721,90 @@ def mechanism_lab(request):
 
 def connect_dots(request):
     return render(request, 'games/connect_dots.html')
+
+
+# --- PIXEL WORLD EDITOR -------------------------------------------------------
+from django.utils.text import slugify
+from django.views.decorators.csrf import ensure_csrf_cookie
+
+
+def _is_pixel_admin(user):
+    return user.is_authenticated and user.is_staff
+
+
+@user_passes_test(_is_pixel_admin)
+@ensure_csrf_cookie
+def world_editor(request):
+    """Visual editor for data-driven PIXEL games. Staff only."""
+    if request.method == 'POST':
+        try:
+            payload = json.loads(request.body.decode('utf-8'))
+            name = str(payload.get('name', '')).strip()[:100]
+            slug = slugify(str(payload.get('slug', '')).strip())[:100]
+            description = str(payload.get('description', '')).strip()[:500]
+            world = payload.get('world', {})
+            if not isinstance(world, dict):
+                raise ValueError('Некорректные данные мира')
+            objects = world.get('objects', [])
+            if not name or not slug:
+                return JsonResponse({'ok': False, 'error': 'Укажи название и адрес игры.'}, status=400)
+            if not isinstance(objects, list) or len(objects) > 500:
+                return JsonResponse({'ok': False, 'error': 'Допускается не более 500 объектов.'}, status=400)
+            clean_objects = []
+            allowed = {'item', 'npc', 'wall', 'decoration'}
+            for obj in objects:
+                if not isinstance(obj, dict) or obj.get('type') not in allowed:
+                    continue
+                clean_objects.append({
+                    'id': str(obj.get('id', secrets.token_hex(5)))[:32],
+                    'type': obj['type'],
+                    'x': max(0, min(960, int(obj.get('x', 100)))),
+                    'y': max(0, min(540, int(obj.get('y', 100)))),
+                    'label': str(obj.get('label', ''))[:60],
+                    'color': str(obj.get('color', '#d9a441'))[:20],
+                    'dialogue': str(obj.get('dialogue', ''))[:500],
+                })
+            spawn_data = world.get('spawn', {})
+            if not isinstance(spawn_data, dict):
+                spawn_data = {}
+            world_data = {
+                'width': 960, 'height': 540,
+                'background': str(world.get('background', '#172638'))[:20],
+                'spawn': {
+                    'x': max(0, min(960, int(spawn_data.get('x', 80)))),
+                    'y': max(0, min(540, int(spawn_data.get('y', 270)))),
+                },
+                'objects': clean_objects,
+            }
+            existing = Game.objects.filter(slug=slug).first()
+            if existing and not existing.game_data:
+                return JsonResponse({'ok': False, 'error': 'Этот адрес уже занят существующей игрой PIXEL. Выбери другой.'}, status=409)
+            game, created = Game.objects.update_or_create(
+                slug=slug,
+                defaults={
+                    'name': name,
+                    'description': description,
+                    'category': payload.get('category', 'other') if payload.get('category') in ('arcade', 'sports', 'logic', 'other') else 'other',
+                    'game_data': world_data,
+                    'is_visible': bool(payload.get('is_visible', True)),
+                    'is_enabled': True,
+                    'is_new': bool(payload.get('is_new', True)),
+                },
+            )
+            return JsonResponse({'ok': True, 'created': created, 'slug': game.slug, 'url': '/world/%s/' % game.slug})
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+            return JsonResponse({'ok': False, 'error': 'Проверь заполнение полей: %s' % str(exc)[:120]}, status=400)
+    custom_games = Game.objects.filter(game_data__isnull=False).exclude(game_data={}).order_by('name')
+    selected_game = custom_games.filter(slug=request.GET.get('game', '')).first()
+    editor_payload = {}
+    if selected_game:
+        editor_payload = {'name': selected_game.name, 'slug': selected_game.slug, 'description': selected_game.description, 'category': selected_game.category, 'is_visible': selected_game.is_visible, 'is_new': selected_game.is_new, 'world': selected_game.game_data}
+    return render(request, 'games/world_editor.html', {'custom_games': custom_games, 'selected_game': selected_game, 'editor_payload': editor_payload})
+
+
+def custom_world(request, slug):
+    game = get_object_or_404(Game, slug=slug, is_enabled=True)
+    if not isinstance(game.game_data, dict) or not game.game_data:
+        from django.http import Http404
+        raise Http404()
+    return render(request, 'games/custom_world.html', {'game': game, 'world': game.game_data})

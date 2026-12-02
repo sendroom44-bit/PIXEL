@@ -19,6 +19,7 @@ class Game(models.Model):
     is_visible = models.BooleanField(default=True, verbose_name="Показывать в каталоге")
     is_enabled = models.BooleanField(default=True, verbose_name="Игра доступна")
     is_new = models.BooleanField(default=False, verbose_name="Показывать NEW")
+    game_data = models.JSONField(default=dict, blank=True, verbose_name="Данные конструктора PIXEL")
 
     class Meta:
         ordering = ['sort_order', 'name']
