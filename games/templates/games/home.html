@@ -62,7 +62,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
     <p class="section-subtitle">Отдельный уголок с браузерными играми. Скоро появятся новинки!</p>
     <div class="game-grid" id="gameCards">
     {% for game in games %}
-      <article class="game-card{% if game.is_new or game.slug == 'authority-3d' %} has-new{% endif %}" data-name="{{ game.name|lower }}">
+      <article class="game-card{% if game.is_new or game.slug == 'authority_3d' %} has-new{% endif %}" data-name="{{ game.name|lower }}">
         {% if game.is_new %}<span class="new-badge">NEW</span>{% endif %}
         {% if game.slug == 'authority-3d' %}<span class="early-access-badge">РАННИЙ ДОСТУП</span>{% endif %}
         <div class="game-icon">
@@ -79,12 +79,11 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           {% elif game.slug == "postal-service" %}📦
           {% elif game.slug == "mechanism-lab" %}⚙️
           {% elif game.slug == "connect-dots" %}🔵
-          {% elif game.slug == "authority-3d" %}🏙️
+          {% elif game.slug == "authority_3d" %}🏙️
           {% elif game.slug == "car-chase" %}🚔
           {% else %}🎮{% endif %}
         </div>
-        <h3>{{ game.name }}</h3>
-        <p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>
+        {% if game.slug == 'authority_3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
         {% if game.game_data %}
           <a class="game-open" href="{% url 'custom_world' game.slug %}">Играть</a>
         {% elif game.slug == "prison-pacman-2" %}
@@ -113,8 +112,8 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           <a class="game-open" href="{% url 'mechanism_lab' %}">Играть</a>
         {% elif game.slug == "connect-dots" %}
           <a class="game-open" href="{% url 'connect_dots' %}">Играть</a>
-        {% elif game.slug == "authority-3d" %}
-          <a class="game-open" href="{% url 'authority_3d' %}">Открыть ранний доступ</a>
+        {% elif game.slug == "authority_3d" %}
+          <a class="game-open" href="{% url 'authority_3d' %}">Играть в 2D</a>
         {% elif game.slug == "car-chase" %}
           <a class="game-open" href="{% url 'car_chase' %}">Играть бесплатно</a>
         {% elif game.slug == "neon_runner" %}
