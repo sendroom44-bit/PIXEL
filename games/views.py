@@ -85,7 +85,10 @@ def home(request):
     )
     profile = PlayerProfile.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     homepage_theme = profile.homepage_theme if profile and has_premium_access(request) else 'classic'
-    return render(request, 'games/home.html', {'games': games, 'homepage_theme': homepage_theme})
+    return render(request, 'games/home.html', {
+        'games': games, 'homepage_theme': homepage_theme,
+        'premium_preview': bool(request.session.get('pixel_premium_preview')),
+    })
 
 
 def login_page(request):
