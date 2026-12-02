@@ -268,7 +268,7 @@ function loop(){
    document.getElementById('gameInfo').textContent='Раунд '+waveNumber+' · '+mapName+' · Союзники: '+allies.length+' · Противники: '+bots.length;
    msg('Раунд '+(waveNumber-1)+' пройден! Новая карта: '+mapName+'. Врагов стало больше.');
   }
- }else if(mode==='online'){onlineTick()}
+ }else if(mode==='online'){advanceOnlineShots();onlineTick()}
  draw();
  if(mode==='bots'&&respawnAt){
   ctx.fillStyle='#080b13cc';ctx.fillRect(250,275,460,90);
