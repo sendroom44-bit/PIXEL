@@ -9,6 +9,8 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from datetime import timedelta
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods
 
@@ -105,13 +107,56 @@ def control_game_edit(request, pk=None):
 @pixel_owner_required
 def control_users(request):
     query = request.GET.get('q', '').strip()[:100]
-    profiles = PlayerProfile.objects.select_related('user').all()
+    players = User.objects.select_related('player_profile').all().order_by('-date_joined')
     if query:
-        profiles = profiles.filter(
-            Q(nickname__icontains=query) | Q(user__email__icontains=query) |
-            Q(user__username__icontains=query)
+        players = players.filter(
+            Q(player_profile__nickname__icontains=query) |
+            Q(email__icontains=query) | Q(username__icontains=query)
         )
-    return render(request, 'games/control/users.html', {'profiles': profiles[:250], 'query': query})
+    page = Paginator(players, 50).get_page(request.GET.get('page'))
+    return render(request, 'games/control/users.html', {
+        'players': page, 'query': query,
+    })
+
+
+@pixel_owner_required
+@require_http_methods(['POST'])
+def control_user_premium(request, user_id):
+    target = get_object_or_404(User, pk=user_id)
+    if target.pk == request.user.pk:
+        return redirect('/control-room/users/')
+    profile = PlayerProfile.objects.filter(user=target).first()
+    if profile is None:
+        base = (target.first_name or target.username or 'Игрок').strip()[:32]
+        nickname = base
+        suffix = 1
+        while PlayerProfile.objects.filter(nickname__iexact=nickname).exists():
+            ending = ' (' + str(suffix) + ')'
+            nickname = base[:32 - len(ending)] + ending
+            suffix += 1
+        profile = PlayerProfile.objects.create(
+            user=target, google_sub='legacy_' + str(target.pk), nickname=nickname,
+        )
+    action = request.POST.get('action', 'enable')
+    if action == 'disable':
+        profile.is_premium = False
+        profile.premium_until = None
+        profile.save(update_fields=['is_premium', 'premium_until'])
+        _audit(request, 'premium_revoked', 'user', target.pk, {'nickname': profile.nickname})
+    else:
+        try:
+            days = int(request.POST.get('days', '30'))
+        except (TypeError, ValueError):
+            days = 30
+        if days not in (30, 90, 365, 0):
+            days = 30
+        profile.is_premium = True
+        profile.premium_until = timezone.now() + timedelta(days=days) if days else None
+        profile.save(update_fields=['is_premium', 'premium_until'])
+        _audit(request, 'premium_granted', 'user', target.pk, {
+            'nickname': profile.nickname, 'days': days,
+        })
+    return redirect('/control-room/users/')
 
 
 @pixel_owner_required
