@@ -87,6 +87,7 @@ def home(request):
     homepage_theme = profile.homepage_theme if profile and has_premium_access(request) else 'classic'
     return render(request, 'games/home.html', {
         'games': games, 'homepage_theme': homepage_theme,
+        'has_premium': has_premium_access(request),
         'premium_preview': bool(request.session.get('pixel_premium_preview')),
     })
 
@@ -264,6 +265,8 @@ def account(request):
                 profile.homepage_theme = theme
                 profile.save(update_fields=['homepage_theme'])
                 messages.success(request, 'Оформление главной страницы сохранено.')
+            if request.POST.get('next') == 'home':
+                return redirect('home')
             return redirect('account')
         if 'bio' in request.POST:
             bio = request.POST.get('bio', '').strip()[:240]
