@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.crypto import constant_time_compare
@@ -114,17 +115,20 @@ def control_users(request):
 
 @pixel_owner_required
 def control_messages(request):
-    direct = list(DirectMessage.objects.select_related('sender', 'recipient').order_by('-created_at')[:200])
-    group = list(ChatRoomMessage.objects.select_related('sender', 'room').order_by('-created_at')[:200])
-    items = sorted(chain(
-        ({'kind': 'Личное сообщение', 'created_at': m.created_at, 'sender': m.sender,
-          'recipient': m.recipient, 'room': None, 'body': m.body, 'pk': m.pk} for m in direct),
-        ({'kind': 'Общий чат', 'created_at': m.created_at, 'sender': m.sender,
-          'recipient': None, 'room': m.room, 'body': m.body, 'pk': m.pk} for m in group),
-    ), key=lambda item: item['created_at'], reverse=True)[:250]
-    _audit(request, 'messages_viewed', 'messages', '', {'shown': len(items)})
-    return render(request, 'games/control/messages.html', {'items': items})
-
+    direct_page = Paginator(
+        DirectMessage.objects.select_related('sender', 'recipient').order_by('-created_at'), 100
+    ).get_page(request.GET.get('direct_page'))
+    group_page = Paginator(
+        ChatRoomMessage.objects.select_related('sender', 'room').order_by('-created_at'), 100
+    ).get_page(request.GET.get('group_page'))
+    _audit(request, 'messages_viewed', 'messages', '', {
+        'direct_page': direct_page.number,
+        'group_page': group_page.number,
+    })
+    return render(request, 'games/control/messages.html', {
+        'direct_page': direct_page,
+        'group_page': group_page,
+    })
 
 @pixel_owner_required
 def control_articles(request):
