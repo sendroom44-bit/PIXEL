@@ -725,6 +725,7 @@ def connect_dots(request):
 
 # --- PIXEL WORLD EDITOR -------------------------------------------------------
 from django.utils.text import slugify
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 
 def _is_pixel_admin(user):
@@ -732,6 +733,7 @@ def _is_pixel_admin(user):
 
 
 @user_passes_test(_is_pixel_admin)
+@ensure_csrf_cookie
 def world_editor(request):
     """Visual editor for data-driven PIXEL games. Staff only."""
     if request.method == 'POST':
@@ -774,6 +776,9 @@ def world_editor(request):
                 },
                 'objects': clean_objects,
             }
+            existing = Game.objects.filter(slug=slug).first()
+            if existing and not existing.game_data:
+                return JsonResponse({'ok': False, 'error': 'Этот адрес уже занят существующей игрой PIXEL. Выбери другой.'}, status=409)
             game, created = Game.objects.update_or_create(
                 slug=slug,
                 defaults={
