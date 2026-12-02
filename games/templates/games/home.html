@@ -64,7 +64,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
     {% for game in games %}
       <article class="game-card{% if game.is_new or game.slug == 'authority_3d' %} has-new{% endif %}" data-name="{{ game.name|lower }}">
         {% if game.is_new %}<span class="new-badge">NEW</span>{% endif %}
-        {% if game.slug == 'authority-3d' %}<span class="early-access-badge">РАННИЙ ДОСТУП</span>{% endif %}
+        {% if game.slug == 'authority_3d' %}<span class="early-access-badge">2D · НОВИНКА</span>{% endif %}
         <div class="game-icon">
           {% if game.slug == "football" %}⚽
           {% elif game.slug == "basketball" %}🏀
