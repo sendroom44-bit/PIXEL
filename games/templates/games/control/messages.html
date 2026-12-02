@@ -1,0 +1,4 @@
+{% extends "games/control/base.html" %}{% block title %}Переписки — PIXEL CONTROL{% endblock %}{% block content %}
+<h1>Переписки PIXEL</h1><p class="muted">Раздел содержит сообщения, отправленные внутри PIXEL. Пользователи должны быть уведомлены в правилах сайта о возможности проверки сообщений администрацией для безопасности и рассмотрения жалоб. Просмотр этого раздела записывается в журнал.</p>
+{% for item in items %}<article class="message"><div class="actions"><span class="pill">{{ item.kind }}</span><span class="muted">#{{ item.pk }} · {{ item.created_at|date:"d.m.Y H:i:s" }}</span></div><div><b>{{ item.sender.player_profile.nickname|default:item.sender.username }}</b>{% if item.recipient %} → <b>{{ item.recipient.player_profile.nickname|default:item.recipient.username }}</b>{% else %} · {{ item.room.title }}{% endif %}</div><p>{{ item.body|linebreaksbr }}</p></article>{% empty %}<div class="empty">Сообщений пока нет.</div>{% endfor %}
+{% endblock %}
