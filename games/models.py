@@ -104,6 +104,22 @@ class TankRoom(models.Model):
         return 'Танки — ' + self.code
 
 
+class TankGarage(models.Model):
+    user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='tank_garage')
+    coins = models.PositiveIntegerField(default=120)
+    engine_level = models.PositiveSmallIntegerField(default=0)
+    armor_level = models.PositiveSmallIntegerField(default=0)
+    cannon_level = models.PositiveSmallIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Танковый ангар'
+        verbose_name_plural = 'Танковые ангары'
+
+    def __str__(self):
+        return 'Танковый ангар — ' + self.user.username
+
+
 class SitePresence(models.Model):
     session_key = models.CharField(max_length=40, unique=True, db_index=True)
     user = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL)

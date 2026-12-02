@@ -18,11 +18,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 from django.db import transaction
-from django.db.models import Case, When, IntegerField, Q
+from django.db.models import Case, When, IntegerField, Q, F
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
+from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
 from .premium_access import has_premium_access
 
 logger = logging.getLogger(__name__)
@@ -528,6 +528,45 @@ def _tank_player_name(user):
         return user.first_name or user.username
 
 
+def _tank_hp_for(user):
+    garage, _ = TankGarage.objects.get_or_create(user=user)
+    return 3 + min(3, garage.armor_level)
+
+
+@login_required(login_url='login')
+@require_http_methods(['GET', 'POST'])
+def tanks_garage(request):
+    garage, _ = TankGarage.objects.get_or_create(user=request.user)
+    costs = {'engine': [100, 200, 350], 'armor': [120, 240, 400], 'cannon': [100, 220, 380]}
+    levels = {'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'error': 'Некорректный запрос'}, status=400)
+        upgrade = data.get('upgrade')
+        if upgrade not in costs:
+            return JsonResponse({'error': 'Неизвестное улучшение'}, status=400)
+        level = levels[upgrade]
+        if level >= 3:
+            return JsonResponse({'error': 'Это улучшение уже максимального уровня'}, status=400)
+        cost = costs[upgrade][level]
+        with transaction.atomic():
+            garage = TankGarage.objects.select_for_update().get(pk=garage.pk)
+            level_field = upgrade + '_level'
+            level = getattr(garage, level_field)
+            if level >= 3:
+                return JsonResponse({'error': 'Это улучшение уже максимального уровня'}, status=400)
+            cost = costs[upgrade][level]
+            if garage.coins < cost:
+                return JsonResponse({'error': 'Недостаточно монет. Зарабатывай их за победы в онлайн-боях.'}, status=400)
+            garage.coins -= cost
+            setattr(garage, level_field, level + 1)
+            garage.save(update_fields=['coins', level_field, 'updated_at'])
+        return JsonResponse({'ok': True, 'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}})
+    return JsonResponse({'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}, 'costs': costs})
+
+
 @login_required(login_url='login')
 @require_http_methods(['GET', 'POST'])
 def tanks_rooms(request):
@@ -581,7 +620,7 @@ def tanks_rooms(request):
         return JsonResponse({'error': 'Увеличь вместимость комнаты для всех приглашённых'}, status=400)
     code = get_random_string(6, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
     player = {'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
-              'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80, 'angle': 0, 'hp': 3}
+              'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0}
     room = TankRoom.objects.create(code=code, host=request.user, state={'players': [player], 'bullets': [], 'map': 1, 'max_players': max_players, 'invited_ids': invited_ids, 'invite_only': bool(invited_ids)})
     return JsonResponse({'ok': True, 'code': room.code, 'state': room.state})
 
@@ -663,7 +702,7 @@ def tanks_join(request, code):
             existing['team'] = team
         else:
             players.append({'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
-                            'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': 3})
+                            'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0})
         room.state['players'] = players
         room.state['invited_ids'] = [uid for uid in room.state.get('invited_ids', []) if uid != request.user.pk]
         room.save(update_fields=['state', 'updated_at'])
@@ -673,46 +712,74 @@ def tanks_join(request, code):
 @login_required(login_url='login')
 @require_http_methods(['GET', 'POST'])
 def tanks_room_state(request, code):
-    room = TankRoom.objects.filter(code=code.upper(), is_active=True).first()
-    if not room:
-        return JsonResponse({'error': 'Комната не найдена'}, status=404)
-    players = room.state.get('players', [])
-    me = next((p for p in players if p.get('id') == request.user.pk), None)
-    if not me:
-        return JsonResponse({'error': 'Ты не участник этой комнаты'}, status=403)
-    if request.method == 'GET':
-        return JsonResponse({'state': room.state, 'me': request.user.pk})
     try:
-        data = json.loads(request.body.decode('utf-8') or '{}')
+        data = json.loads(request.body.decode('utf-8') or '{}') if request.method == 'POST' else {}
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({'error': 'Некорректный запрос'}, status=400)
-    me['x'] = max(28, min(932, int(data.get('x', me.get('x', 80)))))
-    me['y'] = max(28, min(612, int(data.get('y', me.get('y', 80)))))
-    me['angle'] = int(data.get('angle', me.get('angle', 0))) % 360
-    now = timezone.now().timestamp()
-    bullets = []
-    for bullet in room.state.get('bullets', []):
-        elapsed = min(0.5, max(0, now - bullet.get('t', now)))
-        angle = bullet.get('angle', 0) * 3.141592653589793 / 180
-        bullet['x'] += __import__('math').cos(angle) * 5 * elapsed * 60
-        bullet['y'] += __import__('math').sin(angle) * 5 * elapsed * 60
-        bullet['t'] = now
-        hit = False
-        if bullet['x'] < 0 or bullet['x'] > 960 or bullet['y'] < 0 or bullet['y'] > 640:
-            hit = True
-        for target in players:
-            if target.get('id') != bullet.get('owner') and target.get('team') != bullet.get('team') and target.get('hp', 3) > 0:
-                if (target['x'] - bullet['x']) ** 2 + (target['y'] - bullet['y']) ** 2 < 18 ** 2:
-                    target['hp'] = max(0, target.get('hp', 3) - 1)
-                    hit = True
-        if not hit:
-            bullets.append(bullet)
-    if data.get('fire'):
-        bullets.append({'x': me['x'], 'y': me['y'], 'angle': me['angle'],
-                        'team': me['team'], 'owner': request.user.pk, 't': now})
-    room.state['bullets'] = bullets[-30:]
-    room.state['players'] = players
-    room.save(update_fields=['state', 'updated_at'])
+    with transaction.atomic():
+        room = TankRoom.objects.select_for_update().filter(code=code.upper(), is_active=True).first()
+        if not room:
+            return JsonResponse({'error': 'Комната не найдена'}, status=404)
+        state = room.state or {}
+        players = state.get('players', [])
+        me = next((p for p in players if p.get('id') == request.user.pk), None)
+        if not me:
+            return JsonResponse({'error': 'Ты не участник этой комнаты'}, status=403)
+        if request.method == 'GET':
+            return JsonResponse({'state': state, 'me': request.user.pk})
+        me['x'] = max(28, min(932, int(data.get('x', me.get('x', 80)))))
+        me['y'] = max(28, min(612, int(data.get('y', me.get('y', 80)))))
+        me['angle'] = int(data.get('angle', me.get('angle', 0))) % 360
+        now = timezone.now().timestamp()
+        import math
+        # Сервер двигает снаряды и удаляет их по времени, границам арены и укрытиям.
+        arena_walls = [
+            (170, 95, 105, 34), (420, 95, 120, 34), (700, 95, 105, 34),
+            (310, 235, 125, 38), (555, 235, 125, 38), (90, 330, 115, 38),
+            (755, 330, 115, 38), (170, 500, 105, 34), (420, 500, 120, 34),
+            (700, 500, 105, 34),
+        ]
+        bullets = []
+        for bullet in state.get('bullets', []):
+            born = bullet.get('born', bullet.get('t', now))
+            if now - born > 2.4:
+                continue
+            elapsed = min(0.25, max(0, now - bullet.get('t', now)))
+            angle = bullet.get('angle', 0) * math.pi / 180
+            bullet['x'] += math.cos(angle) * 5 * elapsed * 60
+            bullet['y'] += math.sin(angle) * 5 * elapsed * 60
+            bullet['t'] = now
+            bx, by = bullet['x'], bullet['y']
+            hit = bx < 0 or bx > 960 or by < 0 or by > 640
+            if not hit:
+                hit = any(x <= bx <= x + w and y <= by <= y + h for x, y, w, h in arena_walls)
+            if not hit:
+                for target in players:
+                    if target.get('id') != bullet.get('owner') and target.get('team') != bullet.get('team') and target.get('hp', 3) > 0:
+                        if (target['x'] - bx) ** 2 + (target['y'] - by) ** 2 < 18 ** 2:
+                            target['hp'] = max(0, target.get('hp', 3) - 1)
+                            hit = True
+                            if target['hp'] == 0 and bullet.get('owner'):
+                                reward, _ = TankGarage.objects.get_or_create(user_id=bullet['owner'])
+                                reward.coins = F('coins') + 25
+                                reward.save(update_fields=['coins', 'updated_at'])
+                                reward.refresh_from_db(fields=['coins'])
+                            break
+            if not hit:
+                bullets.append(bullet)
+        if data.get('fire'):
+            garage, _ = TankGarage.objects.get_or_create(user=request.user)
+            fire_delay = max(0.24, 0.48 - garage.cannon_level * 0.06)
+            if now - float(me.get('last_fire', 0)) >= fire_delay:
+                bullets.append({'x': me['x'] + math.cos(me['angle'] * math.pi / 180) * 22,
+                                'y': me['y'] + math.sin(me['angle'] * math.pi / 180) * 22,
+                                'angle': me['angle'], 'team': me['team'], 'owner': request.user.pk,
+                                't': now, 'born': now})
+                me['last_fire'] = now
+        state['bullets'] = bullets[-40:]
+        state['players'] = players
+        room.state = state
+        room.save(update_fields=['state', 'updated_at'])
     return JsonResponse({'ok': True})
 
 
