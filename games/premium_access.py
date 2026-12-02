@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from .models import PlayerProfile
+
 
 def has_premium_access(request):
     if not request.user.is_authenticated:
@@ -9,6 +11,7 @@ def has_premium_access(request):
             and request.user.email.strip().lower() == owner_email):
         return True
     try:
-        return request.user.player_profile.is_premium_active
-    except Exception:
+        profile = request.user.player_profile
+    except PlayerProfile.DoesNotExist:
         return False
+    return profile.is_premium_active
