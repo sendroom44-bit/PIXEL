@@ -143,7 +143,7 @@ function openModal(html){$('dialogContent').innerHTML=html;$('modal').classList.
 function closeModal(){$('modal').classList.remove('open')}
 function addReward(cash,inf,rep){state.cash+=cash;state.influence+=inf;state.rep=Math.max(0,Math.min(100,state.rep+rep));updateLevel();render();save(false)}
 function updateLevel(){const lv=1+Math.floor(state.influence/50);$('missionCount').textContent=missions.filter(m=>m.done||state.missions.includes(m.id)).length+'/'+missions.length}
-function completeMission(id){const m=missions.find(x=>x.id===id);if(!m||m.done||state.missions.includes(id))return;state.missions.push(id);state.cash+=m.reward;state.influence+=m.inf;state.rep=Math.min(100,state.rep+5);updateLevel();log('Выполнено поручение «'+m.title+'».');render();save(false);toast('Поручение выполнено: +₽'+m.reward+' и +'+m.inf+' влияния')}
+function completeMission(id){const m=missions.find(x=>x.id===id);if(!m||m.done||state.missions.includes(id))return;state.missions.push(id);const reward=Math.round(m.reward*(hasCrew('organizer')?1.1:1));state.cash+=reward;state.influence+=m.inf+(state.upgrades.includes('radio')?5:0);state.rep=Math.min(100,state.rep+5+(hasCrew('negotiator')?2:0));updateLevel();log('Выполнено поручение «'+m.title+'».');render();save(false);toast('Поручение выполнено: +₽'+reward+' и влияние увеличено')}
 function interactNpc(n){
  const idx=npcSeed.indexOf(n),d=districtAt(n.x,n.y);
  let body='<h2>'+n.name+'</h2><div class="muted">'+n.role+' · '+districtName(d)+'</div><p>'+n.line+'</p>';
@@ -165,7 +165,7 @@ function interactNpc(n){
   if(action==='mentor'){state.cash+=100;state.story=Math.max(1,state.story);log('Виктор Петрович дал первое поручение.');toast('Получено ₽100. Поговори с людьми в городе.');}
   if(action==='hire'){const c=crewTypes.find(x=>x.id===id);if(c&&state.cash>=c.cost&&state.crew.length<5){state.cash-=c.cost;state.crew.push(id);log(c.name+' присоединился к команде.');toast(c.name+' теперь в команде!')}else toast(state.crew.length>=5?'Команда уже заполнена.':'Не хватает денег.')}
   if(action==='mission')completeMission(id);
-  if(action==='talk'){state.rep=Math.min(100,state.rep+2);log('Хорошая беседа с '+n.name+'.');toast('Репутация +2.')}
+  if(action==='talk'){state.rep=Math.min(100,state.rep+(hasCrew('negotiator')?4:2));log('Хорошая беседа с '+n.name+'.');toast('Репутация +2.')}
   closeModal();render();save(false);
  }));
  $('dialogClose').addEventListener('click',closeModal);
@@ -195,11 +195,12 @@ function openDistricts(){
 function openBase(){
  let html='<h2>Штаб на улице Советской</h2><p>Развивай базу, чтобы получать стабильный доход и открывать новые возможности.</p><div class="mission"><b>Уровень штаба: '+(1+state.upgrades.length)+'</b><p>Команда: '+(state.crew.length+1)+'/5 · Поддержанные городские проекты: '+ownedCount()+'</p></div>';
  upgrades.forEach(u=>{const done=state.upgrades.includes(u.id);html+='<button class="option" data-upgrade="'+u.id+'" '+(done||state.cash<u.cost?'disabled':'')+'>'+ (done?'✓ ':'')+u.name+' · ₽'+u.cost+'<small>'+u.desc+'</small></button>'});
- html+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';openModal(html);
+ if(state.upgrades.includes('garage')){html+='<div class="mission"><b>Быстрые поездки</b><p>Гараж готов. Выбери район для поездки.</p>';districts.forEach((d,i)=>{html+='<button class="option" data-travel="'+i+'">'+d.name+'<small>Переместиться к центру района</small></button>'});html+='</div>';}html+='<div class="dialog-actions"><button class="btn" id="dialogClose">Закрыть</button></div>';openModal(html);
+ $('dialogContent').querySelectorAll('[data-travel]').forEach(btn=>btn.addEventListener('click',()=>{const d=districts[Number(btn.dataset.travel)];if(!d)return;state.x=d.x+d.w/2;state.y=d.y+d.h/2;closeModal();render();save(false);toast('Ты приехал: '+d.name)}));
  $('dialogContent').querySelectorAll('[data-upgrade]').forEach(btn=>btn.addEventListener('click',()=>{const u=upgrades.find(x=>x.id===btn.dataset.upgrade);if(!u||state.cash<u.cost||state.upgrades.includes(u.id))return;state.cash-=u.cost;state.upgrades.push(u.id);state.rep=Math.min(100,state.rep+3);log('Улучшен штаб: '+u.name+'.');closeModal();render();save(false);toast('Улучшение приобретено!')}));
  $('dialogClose').addEventListener('click',closeModal);
 }
-function dayEnd(){state.day++;let income=90+state.owners.length*45+state.upgrades.length*40;if(hasCrew('accountant'))income=Math.round(income*1.1);if(state.upgrades.includes('club'))state.rep=Math.min(100,state.rep+2);state.cash+=income;state.lastIncomeDay=state.day;log('Новый день. Городская сеть принесла ₽'+income+'.');if(state.day%3===0){const ev=['На площади прошла ярмарка — репутация +2.','Городская газета написала о твоих проектах — влияние +3.','Партнёры предложили новый городской конкурс.'];const msg=ev[Math.floor(Math.random()*ev.length)];state.rep=Math.min(100,state.rep+2);state.influence+=3;$('events').textContent=msg;}render();save(false)}
+function dayEnd(){state.day++;let income=90+state.owners.length*45;if(state.upgrades.includes('office'))income+=80;if(state.upgrades.includes('garage'))income+=35;if(state.upgrades.includes('club'))income+=120;if(state.upgrades.includes('radio'))income+=40;if(hasCrew('mechanic'))income+=Math.round(state.owners.length*15);if(hasCrew('accountant'))income=Math.round(income*1.1);if(state.upgrades.includes('club'))state.rep=Math.min(100,state.rep+2);state.cash+=income;state.lastIncomeDay=state.day;log('Новый день. Городская сеть принесла ₽'+income+'.');if(state.day%3===0){const ev=['На площади прошла ярмарка — репутация +2.','Городская газета написала о твоих проектах — влияние +3.','Партнёры предложили новый городской конкурс.'];const msg=ev[Math.floor(Math.random()*ev.length)];state.rep=Math.min(100,state.rep+2);state.influence+=3;$('events').textContent=msg;}render();save(false)}
 function render(){
  $('cash').textContent='₽ '+fmt(state.cash);$('influence').textContent=fmt(state.influence);$('rep').textContent=state.rep+'/100';$('crew').textContent=(state.crew.length+1)+'/5';$('day').textContent=state.day;
  $('districts').innerHTML=districts.map((d,i)=>'<div class="district"><b>'+d.name+'</b><span>'+(state.influence>=d.need*10?'Доступен':'Нужно '+(d.need*10))+'</span></div>').join('');
