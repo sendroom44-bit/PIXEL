@@ -17,7 +17,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
-from django.db import transaction
+from django.db import transaction, DatabaseError
 from django.db.models import Case, When, IntegerField, Q, F
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
@@ -217,6 +217,8 @@ def google_callback(request):
         )
 
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    # Explicitly issue a persistent player session (not a browser-session cookie).
+    request.session.set_expiry(settings.SESSION_COOKIE_AGE)
     request.session.pop('google_oauth_state', None)
     request.session['pixel_google_verified_sub'] = google_sub
     if email == (getattr(settings, 'PIXEL_ADMIN_EMAIL', 'sendroom44@gmail.com') or '').strip().lower():
@@ -292,7 +294,14 @@ def account(request):
                 profile.save(update_fields=['nickname', 'nickname_changed_at'])
                 messages.success(request, 'Никнейм обновлён: ' + new_nickname)
         return redirect('account')
-    game_saves = PlayerGameSave.objects.filter(user=request.user).order_by('-updated_at')
+    # The profile must remain usable even if an older deployment is missing
+    # the optional cloud-save table; log the database issue instead of turning
+    # the entire account page into HTTP 500.
+    try:
+        game_saves = list(PlayerGameSave.objects.filter(user=request.user).order_by('-updated_at'))
+    except DatabaseError:
+        logger.exception('Could not load cloud game saves for PIXEL user_id=%s', request.user.pk)
+        game_saves = []
     return render(request, 'games/account.html', {
         'profile': profile, 'game_saves': game_saves,
         'has_premium': has_premium_access(request),
