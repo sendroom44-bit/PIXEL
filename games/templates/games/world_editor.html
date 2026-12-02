@@ -1,0 +1,53 @@
+{% load static %}
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PIXEL CONTROL — World Editor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b14;color:#f4f2ff;font:14px Arial}.top{padding:16px 22px;background:#111426;border-bottom:1px solid #303654;display:flex;justify-content:space-between;align-items:center}.top a,.btn{color:#fff;text-decoration:none;background:#252d4c;border:1px solid #46547e;border-radius:9px;padding:10px 13px;cursor:pointer}.wrap{max-width:1450px;margin:auto;padding:18px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.head h1{margin:4px 0;font-size:27px}.muted{color:#a7aec9}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:16px}.panel{background:#121729;border:1px solid #303b5c;border-radius:14px;padding:14px}.stage{background:#080e1a;border-radius:10px;overflow:hidden}.stage canvas{display:block;width:100%;height:auto;touch-action:manipulation}.tools{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tools button.active{background:#6855bd;border-color:#a18cff}.fields label{display:block;color:#b7bfd9;margin:12px 0 5px}.fields input,.fields textarea,.fields select{width:100%;padding:10px;background:#090f1d;border:1px solid #394666;border-radius:8px;color:#fff}.fields textarea{min-height:80px;resize:vertical}.primary{background:#6551bb}.status{min-height:22px;color:#88e0b7;margin-top:10px}.objlist{max-height:210px;overflow:auto;margin-top:10px}.obj{padding:8px;border-bottom:1px solid #303854;cursor:pointer}.obj.sel{background:#29254a}.hint{font-size:12px;line-height:1.5;color:#9da8c5;margin-top:12px}@media(max-width:850px){.layout{grid-template-columns:1fr}.wrap{padding:10px}.top{padding:12px}.side{order:-1}}
+</style></head><body><header class="top"><b>PIXEL / CONTROL ROOM</b><a href="/">← На сайт</a></header><main class="wrap">
+<div class="head"><div><div class="muted">КОНСТРУКТОР ИГРОВЫХ МИРОВ</div><h1>World Editor</h1><div class="muted">Создавай локации, предметы, NPC и препятствия визуально</div></div><button class="btn primary" id="save">СОХРАНИТЬ ИГРУ</button></div>
+<div class="layout"><section class="panel"><div class="stage"><canvas id="world" width="960" height="540"></canvas></div>
+<div class="tools" id="tools"><button class="btn active" data-tool="select">↖ Выбор</button><button class="btn" data-tool="spawn">Старт игрока</button><button class="btn" data-tool="item">💎 Предмет</button><button class="btn" data-tool="npc">🧍 NPC</button><button class="btn" data-tool="wall">▰ Стена</button><button class="btn" data-tool="decoration">✦ Декор</button><button class="btn" id="delete">Удалить</button></div>
+<div class="hint">Клик по полю — разместить объект. Режим «Выбор» позволяет выбрать и перетаскивать объекты. NPC можно снабдить репликой, предметы — названием. Старт игрока задаётся отдельно.</div></section>
+<aside class="panel side"><div class="fields">
+<label>Название игры</label><input id="name" maxlength="100" placeholder="Например, Тайна старого города">
+<label>Адрес (латиницей)</label><input id="slug" maxlength="100" placeholder="old-city-mystery">
+<label>Описание</label><textarea id="description" maxlength="500" placeholder="Краткое описание игры"></textarea>
+<label>Категория</label><select id="category"><option value="other">Другое</option><option value="arcade">Аркады</option><option value="logic">Логика</option><option value="sports">Спорт</option></select>
+<label>Фон локации</label><input id="background" type="color" value="#172638">
+<hr style="border-color:#303854">
+<div id="objectFields" style="display:none"><b>Выбранный объект</b><label>Название</label><input id="objLabel" maxlength="60"><label>Цвет</label><input id="objColor" type="color" value="#d9a441"><label>Диалог NPC</label><textarea id="objDialogue" maxlength="500" placeholder="Реплика персонажа..."></textarea></div>
+<div class="objlist" id="objects"></div>
+<label><input type="checkbox" id="visible" checked> Показывать в каталоге</label><label><input type="checkbox" id="isNew" checked> Отметить NEW</label>
+<div class="status" id="status"></div></div></aside></div></main>
+<script>
+(function(){
+const c=document.getElementById('world'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
+let tool='select',selected=null,drag=false,objects=[],spawn={x:80,y:270};
+function uid(){return Math.random().toString(36).slice(2,10)}
+function draw(){
+ ctx.fillStyle=$('background').value;ctx.fillRect(0,0,960,540);
+ ctx.strokeStyle='rgba(255,255,255,.055)';for(let x=0;x<960;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,540);ctx.stroke()}for(let y=0;y<540;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(960,y);ctx.stroke()}
+ objects.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);ctx.fillStyle=o.color;ctx.strokeStyle=selected===o.id?'#fff':'#101522';ctx.lineWidth=selected===o.id?4:2;
+ if(o.type==='wall'){ctx.fillRect(-24,-18,48,36);ctx.strokeRect(-24,-18,48,36)}
+ else if(o.type==='npc'){ctx.beginPath();ctx.arc(0,-8,13,0,Math.PI*2);ctx.fill();ctx.fillRect(-10,7,20,23);ctx.stroke()}
+ else if(o.type==='item'){ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(15,0);ctx.lineTo(0,18);ctx.lineTo(-15,0);ctx.closePath();ctx.fill();ctx.stroke()}
+ else{ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ ctx.fillStyle='#fff';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(o.label||o.type,0,34);ctx.restore()});
+ ctx.fillStyle='#68e0b4';ctx.beginPath();ctx.arc(spawn.x,spawn.y,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#092018';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('P',spawn.x,spawn.y+5);
+}
+function list(){ $('objects').innerHTML='';objects.forEach(o=>{let d=document.createElement('div');d.className='obj'+(selected===o.id?' sel':'');d.textContent=(o.type==='npc'?'🧍 ':o.type==='item'?'💎 ':o.type==='wall'?'▰ ':'✦ ')+(o.label||'Без названия');d.onclick=()=>{selected=o.id;sync();draw();list()};$('objects').appendChild(d)})}
+function sync(){let o=objects.find(x=>x.id===selected);$('objectFields').style.display=o?'block':'none';if(o){$('objLabel').value=o.label;$('objColor').value=o.color;$('objDialogue').value=o.dialogue||''}}
+function coords(e){let r=c.getBoundingClientRect();return{x:Math.round((e.clientX-r.left)*960/r.width),y:Math.round((e.clientY-r.top)*540/r.height)}}
+c.addEventListener('pointerdown',e=>{let p=coords(e);if(tool==='spawn'){spawn=p;draw();return}if(tool==='select'){let hit=[...objects].reverse().find(o=>Math.abs(o.x-p.x)<28&&Math.abs(o.y-p.y)<28);selected=hit?hit.id:null;drag=!!hit;sync();list();draw();return}objects.push({id:uid(),type:tool,x:p.x,y:p.y,label:tool==='npc'?'Житель':tool==='item'?'Предмет':tool==='wall'?'Стена':'Декор',color:tool==='npc'?'#72b6dc':tool==='wall'?'#7c879d':'#d9a441',dialogue:''});selected=objects[objects.length-1].id;sync();list();draw()});
+c.addEventListener('pointermove',e=>{if(!drag)return;let p=coords(e),o=objects.find(x=>x.id===selected);if(o){o.x=p.x;o.y=p.y;draw()}});
+c.addEventListener('pointerup',()=>drag=false);
+$('tools').addEventListener('click',e=>{let b=e.target.closest('[data-tool]');if(!b)return;tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
+$('delete').onclick=()=>{objects=objects.filter(o=>o.id!==selected);selected=null;sync();list();draw()};
+$('objLabel').oninput=e=>{let o=objects.find(x=>x.id===selected);if(o){o.label=e.target.value;list();draw()}};
+$('objColor').oninput=e=>{let o=objects.find(x=>x.id===selected);if(o){o.color=e.target.value;draw()}};
+$('objDialogue').oninput=e=>{let o=objects.find(x=>x.id===selected);if(o)o.dialogue=e.target.value};
+$('save').onclick=async()=>{let slug=$('slug').value.trim().toLowerCase();if(!slug){$('status').textContent='Укажи адрес игры.';return}
+ const data={name:$('name').value,slug,description:$('description').value,category:$('category').value,is_visible:$('visible').checked,is_new:$('isNew').checked,world:{background:$('background').value,spawn,objects}};
+ $('status').textContent='Сохраняем...';try{let r=await fetch('/pixel-editor/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=')[1]||'')},body:JSON.stringify(data)});let d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ошибка сохранения');$('status').textContent='Сохранено! '+d.url; if(confirm('Игра сохранена. Открыть её?'))location.href=d.url}catch(e){$('status').textContent=e.message}};
+draw();
+})();
+</script></body></html>
