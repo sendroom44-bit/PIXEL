@@ -5,7 +5,7 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
     dependencies = [
-        ('games', '0014_control_audit_log'),
+        ('games', '0015_playerprofile_homepage_theme'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
