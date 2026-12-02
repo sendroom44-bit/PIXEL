@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.conf import settings
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -12,6 +13,7 @@ from .models import (
     PlayerProfile, FriendRequest, UserBlock, DirectMessage,
     ChatRoom, ChatRoomMessage, CommunityReport,
 )
+from .premium_access import has_premium_access
 
 
 ROOMS = [
@@ -212,4 +214,81 @@ def group_chat(request, slug):
     return render(request, 'games/group_chat.html', {
         'room': room,
         'chat_messages': chat_messages,
+    })
+
+
+
+@login_required(login_url='login')
+def premium_developer_chat(request):
+    owner_email = (getattr(settings, 'PIXEL_ADMIN_EMAIL', '') or '').strip().lower()
+    is_developer = bool(owner_email and request.user.email.strip().lower() == owner_email)
+    if not is_developer and not has_premium_access(request):
+        messages.error(request, 'Индивидуальный чат с разработчиком доступен участникам PIXEL PREMIUM.')
+        return redirect('premium')
+
+    developer = User.objects.filter(email__iexact=owner_email).first() if owner_email else None
+    if developer is None:
+        messages.error(request, 'Чат разработчика пока не настроен.')
+        return redirect('premium')
+
+    target = None
+    conversations = []
+    if is_developer:
+        user_id = request.GET.get('user_id') or request.POST.get('user_id')
+        if user_id:
+            target = get_object_or_404(User, pk=user_id)
+            if target.pk == developer.pk:
+                return redirect('control-room')
+            try:
+                if not target.player_profile.is_premium_active:
+                    messages.error(request, 'Этот пользователь сейчас не имеет активного Premium.')
+                    return redirect('premium_chat')
+            except PlayerProfile.DoesNotExist:
+                messages.error(request, 'У пользователя нет профиля PIXEL.')
+                return redirect('premium_chat')
+        else:
+            senders = User.objects.filter(
+                pixel_messages_sent__recipient=developer,
+            ).distinct().order_by('username')
+            for sender in senders:
+                try:
+                    active = sender.player_profile.is_premium_active
+                except PlayerProfile.DoesNotExist:
+                    active = False
+                if active:
+                    conversations.append({'user': sender, 'nickname': _nickname(sender)})
+            return render(request, 'games/premium_chat.html', {
+                'is_developer': True, 'conversations': conversations,
+            })
+    else:
+        target = developer
+
+    if request.method == 'POST':
+        body = request.POST.get('body', '').strip()
+        recent_count = DirectMessage.objects.filter(
+            sender=request.user,
+            recipient=target,
+            created_at__gte=timezone.now() - timedelta(minutes=1),
+        ).count()
+        if not body:
+            messages.error(request, 'Сообщение пустое.')
+        elif len(body) > 2000:
+            messages.error(request, 'Максимум 2000 символов.')
+        elif recent_count >= 5:
+            messages.error(request, 'Подожди минуту перед следующим сообщением.')
+        else:
+            DirectMessage.objects.create(sender=request.user, recipient=target, body=body)
+        if is_developer:
+            return redirect('/premium/chat/?user_id=%s' % target.pk)
+        return redirect('premium_chat')
+
+    DirectMessage.objects.filter(sender=target, recipient=request.user, is_read=False).update(is_read=True)
+    chat_messages = DirectMessage.objects.filter(
+        Q(sender=request.user, recipient=target) | Q(sender=target, recipient=request.user)
+    ).select_related('sender', 'recipient').order_by('-created_at')[:80]
+    return render(request, 'games/premium_chat.html', {
+        'is_developer': is_developer,
+        'target': target,
+        'target_nickname': _nickname(target),
+        'chat_messages': reversed(list(chat_messages)),
     })
