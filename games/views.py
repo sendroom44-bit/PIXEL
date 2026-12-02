@@ -209,6 +209,10 @@ def google_callback(request):
 
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     request.session.pop('google_oauth_state', None)
+    request.session['pixel_google_verified_sub'] = google_sub
+    if email == (getattr(settings, 'PIXEL_ADMIN_EMAIL', 'sendroom44@gmail.com') or '').strip().lower():
+        return redirect('/control-room/')
+    request.session.pop('pixel_google_verified_sub', None)
     return redirect('account')
 
 

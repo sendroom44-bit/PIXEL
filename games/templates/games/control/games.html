@@ -1,0 +1,4 @@
+{% extends "games/control/base.html" %}{% block title %}Игры — PIXEL CONTROL{% endblock %}{% block content %}
+<h1>Игры</h1><div class="toolbar"><form method="get"><input type="search" name="q" value="{{ query }}" placeholder="Название или адрес игры"><button>Найти</button></form><a class="btn" href="/control-room/games/new/">+ Добавить игру</a></div>
+<table><thead><tr><th>Название</th><th>Адрес</th><th>Категория</th><th>В каталоге</th><th>Доступна</th><th></th></tr></thead><tbody>{% for game in games %}<tr><td><b>{{ game.name }}</b></td><td>{{ game.slug }}</td><td>{{ game.get_category_display }}</td><td>{{ game.is_visible|yesno:"Да,Нет" }}</td><td>{{ game.is_enabled|yesno:"Да,Нет" }}</td><td><a href="/control-room/games/{{ game.pk }}/">Изменить</a></td></tr>{% empty %}<tr><td colspan="6" class="empty">Игры не найдены.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

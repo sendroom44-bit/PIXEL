@@ -29,7 +29,6 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'games.middleware.AdminSecondFactorMiddleware',
     'games.middleware.GameAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -88,7 +87,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Email-based second factor for the PIXEL control panel. Disabled by default;
 # enable explicitly only after SMTP delivery has been verified.
 PIXEL_ADMIN_OTP_ENABLED = os.environ.get('PIXEL_ADMIN_OTP_ENABLED', 'False').lower() == 'true'
-PIXEL_ADMIN_EMAIL = os.environ.get('PIXEL_ADMIN_EMAIL', 'sendroom44@gmail.com')
+PIXEL_ADMIN_EMAIL = os.environ.get('PIXEL_ADMIN_EMAIL', 'sendroom44@gmail.com').strip().lower()
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend' if os.environ.get('EMAIL_HOST') else 'django.core.mail.backends.console.EmailBackend'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))

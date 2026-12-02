@@ -1,0 +1,4 @@
+{% extends "games/control/base.html" %}{% block title %}Игроки — PIXEL CONTROL{% endblock %}{% block content %}
+<h1>Игроки</h1><div class="toolbar"><form method="get"><input type="search" name="q" value="{{ query }}" placeholder="Ник, email или логин"><button>Найти</button></form></div>
+<table><thead><tr><th>Никнейм</th><th>Email</th><th>Логин</th><th>Premium</th><th>Регистрация</th></tr></thead><tbody>{% for profile in profiles %}<tr><td><b>{{ profile.nickname }}</b></td><td>{{ profile.user.email }}</td><td>{{ profile.user.username }}</td><td>{{ profile.is_premium|yesno:"Да,Нет" }}</td><td>{{ profile.created_at|date:"d.m.Y H:i" }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">Игроков нет.</td></tr>{% endfor %}</tbody></table><p class="muted">Показаны максимум 250 профилей. Здесь нет кнопок для изменения паролей или входа от имени игрока.</p>
+{% endblock %}
