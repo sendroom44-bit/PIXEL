@@ -238,7 +238,7 @@ def premium_developer_chat(request):
         if user_id:
             target = get_object_or_404(User, pk=user_id)
             if target.pk == developer.pk:
-                return redirect('control-room')
+                return redirect('/control-room/')
             try:
                 if not target.player_profile.is_premium_active:
                     messages.error(request, 'Этот пользователь сейчас не имеет активного Premium.')
