@@ -16,6 +16,7 @@ body[data-premium-theme="midnight"] .hero,body[data-premium-theme="midnight"] .g
 body[data-premium-theme="ocean"] .hero,body[data-premium-theme="ocean"] .game-card{border-color:#367d9c}
 body[data-premium-theme="forest"] .hero,body[data-premium-theme="forest"] .game-card{border-color:#477e5b}
 body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-card{border-color:#a65c6c}
+.premium-theme-box{max-width:680px;margin:18px auto 0;padding:16px 18px;border:1px solid #7657b9;border-radius:16px;background:linear-gradient(120deg,#211936,#12101f);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:#eee3ff}.premium-theme-box select{min-width:190px;padding:11px;border:1px solid #655184;border-radius:9px;background:#0d0b17;color:#fff}.premium-theme-box button{padding:11px 16px;border:0;border-radius:9px;background:linear-gradient(120deg,#8051d5,#bd83ff);color:#fff;font-weight:800;cursor:pointer}.premium-theme-box a{color:#c9adff}.premium-theme-box label{font-weight:700}@media(max-width:560px){.premium-theme-box{margin:14px 8px}.premium-theme-box select,.premium-theme-box button{width:100%}}
 .site-online{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:0 12px;border:1px solid #315d48;border-radius:999px;background:#10251c;color:#8ce6aa;font-size:12px;font-weight:800;white-space:nowrap}.site-online:first-letter{color:#62e18b}@media(max-width:760px){.site-online{margin:8px 0;order:3}}</style>
 </head>
 <body id="top" data-premium-theme="{{ homepage_theme|default:'classic' }}">
@@ -39,6 +40,21 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
     <p class="tagline">Мир игр — без границ.</p>
     <div class="controller" aria-hidden="true">🎮</div>
     <a class="hero-button" href="{% url 'articles' %}"><span>▣</span> Статьи</a>
+    {% if has_premium %}
+    <form class="premium-theme-box" method="post" action="{% url 'account' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="home">
+      <label for="homeThemePicker">🎨 Цветовая гамма:</label>
+      <select id="homeThemePicker" name="homepage_theme">
+        <option value="classic" {% if homepage_theme == 'classic' %}selected{% endif %}>Классическая</option>
+        <option value="midnight" {% if homepage_theme == 'midnight' %}selected{% endif %}>Полночь — фиолетовая</option>
+        <option value="ocean" {% if homepage_theme == 'ocean' %}selected{% endif %}>Океан — синяя</option>
+        <option value="forest" {% if homepage_theme == 'forest' %}selected{% endif %}>Лес — зелёная</option>
+        <option value="sunset" {% if homepage_theme == 'sunset' %}selected{% endif %}>Закат — бордовая</option>
+      </select>
+      <button type="submit">Сменить цветовую гамму</button>
+    </form>
+    {% elif user.is_authenticated %}<p style="margin:16px auto 0;color:#c7b8df">🎨 Персональные цветовые темы доступны в PIXEL PREMIUM.</p>{% endif %}
   </section>
 
   <section class="collection" id="games">
