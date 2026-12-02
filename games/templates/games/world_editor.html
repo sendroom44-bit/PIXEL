@@ -18,10 +18,13 @@
 <div class="objlist" id="objects"></div>
 <label><input type="checkbox" id="visible" checked> Показывать в каталоге</label><label><input type="checkbox" id="isNew" checked> Отметить NEW</label>
 <div class="status" id="status"></div></div></aside></div></main>
+{{ editor_payload|json_script:"editor-payload" }}
 <script>
 (function(){
 const c=document.getElementById('world'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
-let tool='select',selected=null,drag=false,objects=[],spawn={x:80,y:270};\nconst initial=JSON.parse(document.getElementById('editor-payload').textContent||'{}');if(initial.name){$('name').value=initial.name;$('slug').value=initial.slug;$('description').value=initial.description||'';$('category').value=initial.category||'other';$('visible').checked=initial.is_visible;$('isNew').checked=initial.is_new;$('background').value=initial.world.background||'#172638';objects=initial.world.objects||[];spawn=initial.world.spawn||spawn;}
+let tool='select',selected=null,drag=false,objects=[],spawn={x:80,y:270};
+const initial=JSON.parse(document.getElementById('editor-payload').textContent||'{}');
+if(initial.name){$('name').value=initial.name;$('slug').value=initial.slug;$('description').value=initial.description||'';$('category').value=initial.category||'other';$('visible').checked=initial.is_visible;$('isNew').checked=initial.is_new;$('background').value=initial.world.background||'#172638';objects=initial.world.objects||[];spawn=initial.world.spawn||spawn;}\nconst initial=JSON.parse(document.getElementById('editor-payload').textContent||'{}');if(initial.name){$('name').value=initial.name;$('slug').value=initial.slug;$('description').value=initial.description||'';$('category').value=initial.category||'other';$('visible').checked=initial.is_visible;$('isNew').checked=initial.is_new;$('background').value=initial.world.background||'#172638';objects=initial.world.objects||[];spawn=initial.world.spawn||spawn;}
 function uid(){return Math.random().toString(36).slice(2,10)}
 function draw(){
  ctx.fillStyle=$('background').value;ctx.fillRect(0,0,960,540);
@@ -48,6 +51,6 @@ $('objDialogue').oninput=e=>{let o=objects.find(x=>x.id===selected);if(o)o.dialo
 $('save').onclick=async()=>{let slug=$('slug').value.trim().toLowerCase();if(!slug){$('status').textContent='Укажи адрес игры.';return}
  const data={name:$('name').value,slug,description:$('description').value,category:$('category').value,is_visible:$('visible').checked,is_new:$('isNew').checked,world:{background:$('background').value,spawn,objects}};
  $('status').textContent='Сохраняем...';try{let r=await fetch('/pixel-editor/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=')[1]||'')},body:JSON.stringify(data)});let d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ошибка сохранения');$('status').textContent='Сохранено! '+d.url; if(confirm('Игра сохранена. Открыть её?'))location.href=d.url}catch(e){$('status').textContent=e.message}};
-draw();
+list();draw();
 })();
 </script></body></html>
