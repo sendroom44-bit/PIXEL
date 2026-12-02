@@ -28,12 +28,13 @@ def pixel_owner_required(view):
         except PlayerProfile.DoesNotExist:
             raise PermissionDenied
         verified_sub = request.session.get('pixel_google_verified_sub', '')
-        if (
-            not owner_email
-            or request.user.email.strip().lower() != owner_email
-            or not verified_sub
-            or not constant_time_compare(str(verified_sub), str(profile.google_sub))
-        ):
+        if not owner_email or request.user.email.strip().lower() != owner_email:
+            raise PermissionDenied
+        # Existing browser sessions predate the Google-sub check. Re-authenticate
+        # the owner once instead of showing a confusing 403 page.
+        if not verified_sub:
+            return redirect('/auth/google/')
+        if not constant_time_compare(str(verified_sub), str(profile.google_sub)):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return wrapped
