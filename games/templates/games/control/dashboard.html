@@ -1,0 +1,12 @@
+{% extends "games/control/base.html" %}{% block title %}Обзор — PIXEL CONTROL{% endblock %}{% block content %}
+<h1>Центр управления</h1><div class="muted">Вы вошли как владелец. Управление доступно только подтверждённому Google-аккаунту {{ owner_email }}.</div>
+<div class="grid">
+<div class="card"><div class="num">{{ games_count }}</div><div class="label">Игр в каталоге</div><p><a href="/control-room/games/">Управление играми →</a></p></div>
+<div class="card"><div class="num">{{ users_count }}</div><div class="label">Аккаунтов</div><p><a href="/control-room/users/">Список игроков →</a></p></div>
+<div class="card"><div class="num">{{ articles_count }}</div><div class="label">Статей</div><p><a href="/control-room/articles/">Публикации →</a></p></div>
+<div class="card"><div class="num">{{ reports_count }}</div><div class="label">Непросмотренных жалоб</div><p><a href="/control-room/reports/">Открыть жалобы →</a></p></div>
+<div class="card"><div class="num">{{ direct_count }}</div><div class="label">Личных сообщений</div><p><a href="/control-room/messages/">Просмотр переписок →</a></p></div>
+<div class="card"><div class="num">{{ room_count }}</div><div class="label">Сообщений в общих чатах</div><p><a href="/control-room/messages/">Просмотр чатов →</a></p></div>
+</div>
+<div class="card"><h2>Журналирование и переписки</h2><p class="muted">При открытии раздела переписок в журнал записывается факт просмотра. История сообщений показывается в режиме чтения: панель не предоставляет скрытого редактирования или удаления сообщений.</p><a href="/control-room/logs/">Открыть журнал действий →</a></div>
+{% endblock %}
