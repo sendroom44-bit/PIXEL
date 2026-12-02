@@ -106,7 +106,10 @@ GOOGLE_REDIRECT_URI = os.environ.get(
 )
 
 # Admin authentication is intentionally short-lived.
-SESSION_COOKIE_AGE = 1800
+# Keep player accounts signed in across browser restarts. The rolling expiry
+# extends the session while the player continues using PIXEL.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
