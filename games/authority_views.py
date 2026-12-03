@@ -25,3 +25,11 @@ def authority_game(request):
     if denied:
         return denied
     return render(request, 'games/authority_2d.html')
+
+ 
+def authority_game_two(request):
+    """Serve the premium sequel to the 2D story platformer."""
+    denied = _premium_authority_required(request)
+    if denied:
+        return denied
+    return render(request, 'games/authority_2.html')
