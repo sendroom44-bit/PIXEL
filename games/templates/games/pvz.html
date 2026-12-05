@@ -1,0 +1,102 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a16">
+<title>Садовая оборона — PIXEL</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#1c2921;--line:#405c46;--gold:#ffd66b;--text:#f2f6e9;--muted:#b8c7b4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#31533b 0,#17251c 48%,#0c120f 100%);color:var(--text);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+header{max-width:1240px;margin:auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}a{color:#d5eab9;text-decoration:none}.brand{font-weight:1000;letter-spacing:3px;font-size:23px}.back{border:1px solid #58705b;background:#1c2b21;border-radius:10px;padding:9px 13px}
+main{max-width:1240px;margin:auto;padding:4px 18px 40px}.intro{text-align:center;margin:4px auto 17px}.intro h1{font-size:clamp(27px,4vw,43px);margin:0;color:#f7f2cf;text-shadow:0 4px 0 #3c5b35}.intro p{margin:5px 0;color:#c7d6c1}
+.game-shell{background:linear-gradient(145deg,#263a2b,#17251d);border:1px solid #55704e;border-radius:20px;padding:14px;box-shadow:0 20px 60px #0008}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}.sun-count{background:#111d16;border:1px solid #657b4d;border-radius:12px;padding:10px 14px;font-weight:900;color:var(--gold);font-size:18px;min-width:108px;text-align:center}
+.seed{border:1px solid #5c7851;background:linear-gradient(#38553a,#263b2b);color:#f4f7e8;border-radius:11px;min-width:91px;min-height:65px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative}
+.seed .emoji{font-size:25px;line-height:1.15}.seed small{font-size:11px;color:#e5eacb}.seed strong{font-size:12px}.seed.selected{outline:3px solid var(--gold);border-color:#fff1b5;transform:translateY(-2px)}.seed:disabled{opacity:.38;cursor:not-allowed}
+.tool{margin-left:auto;border:1px solid #60765a;background:#202f25;color:#f5f6e9;border-radius:10px;padding:10px 13px;cursor:pointer;min-height:44px}.tool.active{outline:2px solid #f2d17a}
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#d3dfca;font-size:13px;margin:0 2px 10px}.status b{color:#fff1ae}
+.board-wrap{overflow:hidden;border-radius:14px;border:4px solid #8a6940;background:#a47a48;position:relative}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair;background:#7caa50}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07110dc9;padding:18px;text-align:center}.overlay.hidden{display:none}.dialog{width:min(440px,100%);background:linear-gradient(145deg,#304b35,#1b2b20);border:1px solid #9ab16c;border-radius:18px;padding:23px;box-shadow:0 18px 50px #0009}.dialog h2{font-size:27px;margin:0 0 8px;color:#fff0b2}.dialog p{color:#d5e2cf}.primary{border:0;border-radius:11px;padding:12px 22px;background:linear-gradient(120deg,#f2c85d,#a8d56d);color:#24351e;font-weight:950;font-size:16px;cursor:pointer;min-height:46px}
+.help{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:13px}.help div{background:#15231a;border:1px solid #3a543c;border-radius:12px;padding:10px;color:#c9d7c3;font-size:12px}.help b{display:block;color:#f3edc8;margin-bottom:3px}
+footer{text-align:center;color:#a9b9a4;font-size:12px;padding:18px}
+@media(max-width:720px){header{padding:12px}.game-shell{padding:8px;border-radius:14px}.toolbar{gap:6px}.seed{min-width:calc(25% - 5px);flex:1;min-height:60px;padding:4px}.seed .emoji{font-size:21px}.tool{margin-left:0;flex:1}.sun-count{min-width:90px;padding:8px}.help{grid-template-columns:1fr}.status{font-size:12px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">PIXEL</a><a class="back" href="/">← К каталогу игр</a></header>
+<main>
+<section class="intro"><h1>🌿 САДОВАЯ ОБОРОНА</h1><p>Собери защиту, выращивай полезные растения и не дай существам добраться до домика!</p></section>
+<section class="game-shell">
+<div class="toolbar" id="seedBar">
+<div class="sun-count">☀ <span id="sunCount">150</span></div>
+<button class="seed selected" data-plant="sunflower"><span class="emoji">🌻</span><strong>Подсолнух</strong><small>50 ☀</small></button>
+<button class="seed" data-plant="shooter"><span class="emoji">🌱</span><strong>Горошник</strong><small>100 ☀</small></button>
+<button class="seed" data-plant="wall"><span class="emoji">🥬</span><strong>Капустный щит</strong><small>75 ☀</small></button>
+<button class="seed" data-plant="bomb"><span class="emoji">🍄</span><strong>Гриб-бум</strong><small>125 ☀</small></button>
+<button class="tool" id="shovel">🪴 Убрать</button>
+</div>
+<div class="status"><span>Уровень: <b id="level">1</b></span><span>Волна: <b id="wave">Подготовка</b></span><span>Защитники: <b id="plantCount">0</b></span><span id="hint">Выбери растение и клетку</span></div>
+<div class="board-wrap">
+<canvas id="board" width="1080" height="600" aria-label="Игровое поле: пять дорожек и девять колонок"></canvas>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogTitle">Защити свой сад!</h2><p id="dialogText">Собирай солнечные жетоны, ставь растения на клетки и останови три волны садовых захватчиков.</p><button class="primary" id="startBtn">Начать игру</button></div></div>
+</div>
+<div class="help"><div><b>☀ Энергия</b>Нажимай на падающие солнечные жетоны и собирай урожай подсолнухов.</div><div><b>🌱 Защита</b>Горошник атакует по своей дорожке, капустный щит задерживает врагов.</div><div><b>🧟 Волны</b>Противники идут справа налево. Не пропускай их к домику!</div></div>
+</section>
+</main>
+<footer>PIXEL © 2026 · Садовая оборона</footer>
+<script>
+(function(){
+'use strict';
+var canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+var sunEl=document.getElementById('sunCount'),levelEl=document.getElementById('level'),waveEl=document.getElementById('wave'),countEl=document.getElementById('plantCount'),hint=document.getElementById('hint');
+var overlay=document.getElementById('overlay'),dialogTitle=document.getElementById('dialogTitle'),dialogText=document.getElementById('dialogText'),startBtn=document.getElementById('startBtn');
+var W=1080,H=600,cols=9,rows=5,cw=120,ch=120,plants=[],zombies=[],shots=[],suns=[],mowers=[],selected='sunflower',shovel=false;
+var sun=150,level=1,kills=0,spawned=0,total=12,lastSpawn=0,lastSun=0,lastTime=0,running=false,finished=false,frame=0;
+var defs={sunflower:{cost:50,emoji:'🌻',hp:90},shooter:{cost:100,emoji:'🌱',hp:110},wall:{cost:75,emoji:'🥬',hp:520},bomb:{cost:125,emoji:'🍄',hp:50}};
+function resetLevel(){plants=[];zombies=[];shots=[];suns=[];mowers=[];for(var r=0;r<rows;r++)mowers.push({row:r,used:false});sun=150;kills=0;spawned=0;total=10+level*3;lastSpawn=performance.now();lastSun=performance.now();finished=false;running=true;overlay.classList.add('hidden');updateUI();}
+function updateUI(){sunEl.textContent=sun;levelEl.textContent=level;waveEl.textContent=spawned>=total?(zombies.length?'Последние враги':'Завершена'):(spawned<3?'Подготовка':(spawned<Math.ceil(total/2)?'I':'II'));countEl.textContent=plants.length;document.querySelectorAll('.seed').forEach(function(b){var d=defs[b.dataset.plant];b.disabled=sun<d.cost;b.classList.toggle('selected',!shovel&&selected===b.dataset.plant);});document.getElementById('shovel').classList.toggle('active',shovel);}
+function showDialog(title,text,button){dialogTitle.textContent=title;dialogText.textContent=text;startBtn.textContent=button;overlay.classList.remove('hidden');}
+function addSun(x,y,value){suns.push({x:x,y:y,value:value||25,life:9,age:0,fall:0});}
+function spawnZombie(){var row=Math.floor(Math.random()*rows),heavy=(level>=2&&spawned%4===3);zombies.push({row:row,x:W+30,hp:heavy?210:100,max:heavy?210:100,speed:(heavy?12:17)+level*2,attack:0,emoji:heavy?'🧟‍♀️':'🧟',heavy:heavy});spawned++;}
+function cellPlant(row,col){return plants.find(function(p){return p.row===row&&p.col===col;});}
+function plantAt(row,col){var x=col*cw+cw/2,y=row*ch+ch/2;if(shovel){var old=cellPlant(row,col);if(old){plants=plants.filter(function(p){return p!==old;});hint.textContent='Клетка освобождена';}shovel=false;updateUI();return;}var d=defs[selected];if(cellPlant(row,col)){hint.textContent='Клетка уже занята';return;}if(sun<d.cost){hint.textContent='Не хватает солнечной энергии';return;}sun-=d.cost;plants.push({row:row,col:col,x:x,y:y,type:selected,hp:d.hp,max:d.hp,fire:0,produce:0,bomb:0});hint.textContent='Растение посажено';updateUI();}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ for(var r=0;r<rows;r++){for(var c=0;c<cols;c++){ctx.fillStyle=(r+c)%2?'#83b95c':'#91c767';ctx.fillRect(c*cw,r*ch,cw,ch);ctx.strokeStyle='#65964b';ctx.lineWidth=2;ctx.strokeRect(c*cw,r*ch,cw,ch);}}
+ ctx.fillStyle='#d7c39a';ctx.fillRect(0,0,34,H);ctx.fillStyle='#785b3d';ctx.fillRect(0,0,12,H);
+ for(var r=0;r<rows;r++){var mower=mowers[r];if(!mower.used){ctx.font='37px serif';ctx.fillText('🚜',2,r*ch+75);}}
+ plants.forEach(function(p){ctx.font='54px serif';ctx.textAlign='center';ctx.fillText(defs[p.type].emoji,p.x,p.y+18);if(p.hp<p.max){ctx.fillStyle='#25321d';ctx.fillRect(p.x-31,p.y+27,62,6);ctx.fillStyle='#7de071';ctx.fillRect(p.x-31,p.y+27,62*p.hp/p.max,6);}});
+ shots.forEach(function(s){ctx.fillStyle=s.slow?'#9de9f4':'#c5f36e';ctx.beginPath();ctx.arc(s.x,s.y,s.slow?9:7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#477c39';ctx.stroke();});
+ zombies.forEach(function(z){ctx.font=z.heavy?'53px serif':'48px serif';ctx.textAlign='center';ctx.fillText(z.emoji,z.x,z.row*ch+76);ctx.fillStyle='#243126';ctx.fillRect(z.x-26,z.row*ch+89,52,6);ctx.fillStyle='#e16e62';ctx.fillRect(z.x-26,z.row*ch+89,52*z.hp/z.max,6);});
+ suns.forEach(function(s){ctx.font='30px serif';ctx.textAlign='center';ctx.fillText('☀️',s.x,s.y);});
+ ctx.textAlign='left';
+}
+function update(dt,now){
+ frame+=dt;
+ if(now-lastSun>8500){addSun(110+Math.random()*850,35+Math.random()*460,25);lastSun=now;}
+ plants.forEach(function(p){if(p.type==='sunflower'){p.produce+=dt;if(p.produce>8){p.produce=0;addSun(p.x,p.y-34,25);}}
+ if(p.type==='shooter'){p.fire+=dt;var target=zombies.some(function(z){return z.row===p.row&&z.x>p.x+10;});if(target&&p.fire>1.25){shots.push({x:p.x+32,y:p.y-12,row:p.row,speed:330,damage:25});p.fire=0;}}
+ if(p.type==='bomb'){p.bomb+=dt;if(p.bomb>0.9){zombies.forEach(function(z){if(z.row===p.row&&Math.abs(z.x-p.x)<155)z.hp-=180;});p.hp=0;}}
+ });
+ plants=plants.filter(function(p){return p.hp>0;});
+ shots.forEach(function(s){s.x+=s.speed*dt;var z=zombies.find(function(z){return z.row===s.row&&Math.abs(z.x-s.x)<27;});if(z){z.hp-=s.damage;s.hit=true;}});shots=shots.filter(function(s){return !s.hit&&s.x<W+20;});
+ zombies.forEach(function(z){var target=plants.filter(function(p){return p.row===z.row&&p.x<z.x+38&&p.x>z.x-100;}).sort(function(a,b){return b.x-a.x;})[0];if(target){z.attack+=dt;if(z.attack>0.8){target.hp-=z.heavy?20:14;z.attack=0;}}else{z.x-=z.speed*dt;}});
+ zombies=zombies.filter(function(z){if(z.hp<=0){kills++;if(Math.random()<.45)addSun(z.x,z.row*ch+45,25);return false;}if(z.x<38){var m=mowers[z.row];if(!m.used){m.used=true;zombies.forEach(function(other){if(other.row===z.row)other.hp=0;});}else{running=false;finished=true;showDialog('Сад захвачен','Один из противников добрался до домика. Попробуй изменить расстановку растений.','Повторить уровень');}return false;}return true;});
+ suns.forEach(function(s){s.age+=dt;s.y+=s.fall*dt;s.fall=Math.min(22,s.fall+12*dt);});suns=suns.filter(function(s){return s.age<s.life;});
+ if(spawned<total&&now-lastSpawn>Math.max(2100,4200-level*380)){spawnZombie();lastSpawn=now;}
+ if(spawned>=total&&zombies.length===0&&!finished){running=false;finished=true;if(level<3)showDialog('Уровень пройден!','Отличная защита. В следующем уровне появятся более крепкие противники.','Следующий уровень');else showDialog('Сад спасён!','Ты выдержал все три уровня. Можно сыграть ещё раз и попробовать набрать больше очков.','Играть заново');}
+ updateUI();
+}
+function loop(now){if(!lastTime)lastTime=now;var dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;if(running)update(dt,now);draw();requestAnimationFrame(loop);}
+canvas.addEventListener('click',function(e){var rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;var sunHit=suns.find(function(s){return Math.hypot(s.x-x,s.y-y)<35;});if(sunHit){sun+=sunHit.value;suns=suns.filter(function(s){return s!==sunHit;});updateUI();return;}if(!running)return;var col=Math.max(0,Math.min(cols-1,Math.floor(x/cw))),row=Math.max(0,Math.min(rows-1,Math.floor(y/ch)));plantAt(row,col);});
+document.querySelectorAll('.seed').forEach(function(b){b.addEventListener('click',function(){selected=b.dataset.plant;shovel=false;updateUI();hint.textContent='Выбрано: '+b.querySelector('strong').textContent;});});
+document.getElementById('shovel').addEventListener('click',function(){shovel=!shovel;updateUI();hint.textContent=shovel?'Нажми на растение, чтобы убрать его':'Выбери растение и клетку';});
+startBtn.addEventListener('click',function(){if(finished&&level<3&&spawned>=total&&zombies.length===0)level++;else if(finished&&level>=3)level=1;resetLevel();});
+updateUI();draw();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
