@@ -1,5 +1,6 @@
 from django.urls import path
 from .authority_views import authority_3d, authority_game, authority_game_two
+from .pvz_views import garden_defense
 from .views import (
     home, car_chase, premium, site_presence, game_save_api, login_page, google_login, google_callback, account, logout_view, world_editor, custom_world,
     mahjong, football, basketball, tictactoe, simpsons, chess, breakout,
@@ -16,6 +17,7 @@ urlpatterns = [
     path('authority-3d/game/', authority_game, name='authority_game'),
     path('authority-2/', authority_game_two, name='authority_game_two'),
     path('car-chase/', car_chase, name='car_chase'),
+    path('garden-defense/', garden_defense, name='garden_defense'),
     path('premium/', premium, name='premium'),
     path('api/presence/', site_presence, name='site_presence'),
     path('api/saves/<slug:game_slug>/', game_save_api, name='game_save_api'),
