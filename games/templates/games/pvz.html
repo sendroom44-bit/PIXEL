@@ -83,7 +83,7 @@ function update(dt,now){
  });
  plants=plants.filter(function(p){return p.hp>0;});
  shots.forEach(function(s){s.x+=s.speed*dt;var z=zombies.find(function(z){return z.row===s.row&&Math.abs(z.x-s.x)<27;});if(z){z.hp-=s.damage;s.hit=true;}});shots=shots.filter(function(s){return !s.hit&&s.x<W+20;});
- zombies.forEach(function(z){var target=plants.filter(function(p){return p.row===z.row&&p.x>z.x-38;}).sort(function(a,b){return a.x-b.x;})[0];if(target){z.attack+=dt;if(z.attack>0.8){target.hp-=z.heavy?20:14;z.attack=0;}}else{z.x-=z.speed*dt;}});
+ zombies.forEach(function(z){var target=plants.filter(function(p){return p.row===z.row&&p.x<z.x+38&&p.x>z.x-100;}).sort(function(a,b){return b.x-a.x;})[0];if(target){z.attack+=dt;if(z.attack>0.8){target.hp-=z.heavy?20:14;z.attack=0;}}else{z.x-=z.speed*dt;}});
  zombies=zombies.filter(function(z){if(z.hp<=0){kills++;if(Math.random()<.45)addSun(z.x,z.row*ch+45,25);return false;}if(z.x<38){var m=mowers[z.row];if(!m.used){m.used=true;zombies.forEach(function(other){if(other.row===z.row)other.hp=0;});}else{running=false;finished=true;showDialog('Сад захвачен','Один из противников добрался до домика. Попробуй изменить расстановку растений.','Повторить уровень');}return false;}return true;});
  suns.forEach(function(s){s.age+=dt;s.y+=s.fall*dt;s.fall=Math.min(22,s.fall+12*dt);});suns=suns.filter(function(s){return s.age<s.life;});
  if(spawned<total&&now-lastSpawn>Math.max(2100,4200-level*380)){spawnZombie();lastSpawn=now;}
