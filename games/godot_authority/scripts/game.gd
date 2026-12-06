@@ -373,6 +373,13 @@ func _draw_world_hint() -> void:
 
 func _people_here() -> Array:
 	var result: Array = PEOPLE.get(scene_id, []).duplicate(true)
+	# В конторе показываем нужного хозяина города для текущей части.
+	# Иначе два персонажа на одной точке перекрывают взаимодействие.
+	if scene_id == "office":
+		if part == 1:
+			result = result.filter(func(person): return str(person.get("id", "")) != "oldboss")
+		else:
+			result = result.filter(func(person): return str(person.get("id", "")) != "boss")
 	if part == 2 and scene_id == "avenue":
 		result.append({"id":"courier","x":590.0,"name":"Курьер","role":"Местный житель","text":"Говорят, второй авторитет собирает вокруг себя половину города."})
 	if part == 2 and scene_id == "police":
