@@ -10,7 +10,7 @@ from .views import (
 )
 
 urlpatterns = [
-    path('', home, name='home'),
+    path('games/', home, name='games_home'),
     path('pixel-editor/', world_editor, name='world_editor'),
     path('world/<slug:slug>/', custom_world, name='custom_world'),
     path('authority-3d/', authority_3d, name='authority_3d'),
