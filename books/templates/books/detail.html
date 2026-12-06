@@ -1,0 +1,42 @@
+{% extends 'books/base.html' %}
+{% block title %}{{ book.title }} — Pixel Bibliopostum{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{% url 'home' %}">Библиотека</a> / {{ book.title }}</div>
+<section class="book-detail">
+  <div class="detail-cover">
+    {% if book.cover %}<img src="{{ book.cover.url }}" alt="Обложка {{ book.title }}">{% else %}<div class="cover-placeholder"><span>PIXEL EDITION</span><strong>{{ book.title }}</strong><small>АВТОРСКАЯ КНИГА</small></div>{% endif %}
+  </div>
+  <div class="detail-copy">
+    <span class="eyebrow">КНИГА АВТОРА</span><h1>{{ book.title }}</h1>
+    {% if book.subtitle %}<p class="subtitle">{{ book.subtitle }}</p>{% endif %}
+    <p class="description">{{ book.description }}</p>
+    <div class="rating-summary"><strong>{% if rating.average %}{{ rating.average|floatformat:1 }} / 5{% else %}Пока нет оценок{% endif %}</strong><span>{{ rating.count }} оценок</span></div>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'toggle_favorite' book.slug %}">{% csrf_token %}<button class="button secondary" type="submit">{% if is_favorite %}♥ В избранном — убрать{% else %}♡ В избранное{% endif %}</button></form>
+    {% else %}<a class="button secondary" href="{% url 'login' %}">Войти, чтобы добавить в избранное</a>{% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><div><span class="eyebrow">СОДЕРЖАНИЕ</span><h2>Главы</h2></div><span class="muted">{{ chapters|length }} глав</span></div>
+  {% if progress and progress.chapter %}<a class="continue-card" href="{% url 'read_chapter' book.slug progress.chapter.slug %}">↗ Продолжить с главы «{{ progress.chapter.title }}»</a>{% endif %}
+  <div class="chapter-list">
+    {% for chapter in chapters %}<a class="chapter-row" href="{% url 'read_chapter' book.slug chapter.slug %}"><span class="chapter-number">{{ forloop.counter|stringformat:"02d" }}</span><span>{{ chapter.title }}</span><span class="chapter-arrow">→</span></a>
+    {% empty %}<div class="empty">Главы этой книги пока не опубликованы. Автор сможет добавлять их через панель управления PIXEL.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="section discussion">
+  <div class="section-heading"><div><span class="eyebrow">ЧИТАТЕЛЬСКИЙ КЛУБ</span><h2>Оценки и обсуждение</h2></div></div>
+  {% if user.is_authenticated %}
+  <div class="discussion-actions">
+    <form method="post" action="{% url 'rate_book' book.slug %}" class="rating-form">{% csrf_token %}<label for="rating">Твоя оценка</label><select name="rating" id="rating"><option value="5">5 — отлично</option><option value="4">4 — хорошо</option><option value="3">3 — нормально</option><option value="2">2 — не понравилось</option><option value="1">1 — плохо</option></select><button class="button" type="submit">Оценить</button></form>
+    <form method="post" action="{% url 'add_comment' book.slug %}" class="comment-form">{% csrf_token %}<label for="body">Оставить комментарий</label><textarea id="body" name="body" maxlength="2000" rows="3" required placeholder="Поделись впечатлением о книге…"></textarea><button class="button" type="submit">Опубликовать</button></form>
+  </div>
+  {% else %}<p class="muted">Чтобы ставить оценки и участвовать в обсуждении, <a class="text-link" href="{% url 'login' %}">войдите в PIXEL</a>.</p>{% endif %}
+  <div class="comments">
+    {% for comment in comments %}<article class="comment"><div><b>{{ comment.user.player_profile.nickname|default:comment.user.username }}</b><time>{{ comment.created_at|date:"d.m.Y H:i" }}</time></div>{% if comment.chapter %}<small>Глава: {{ comment.chapter.title }}</small>{% endif %}<p>{{ comment.body|linebreaksbr }}</p></article>
+    {% empty %}<p class="muted">Пока нет комментариев. Будь первым читателем, который начнёт обсуждение.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

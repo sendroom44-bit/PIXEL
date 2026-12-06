@@ -1,0 +1,64 @@
+{% extends 'books/base.html' %}
+{% block title %}Pixel Bibliopostum — книги автора{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">АВТОРСКИЙ ЛИТЕРАТУРНЫЙ ПОРТАЛ</div>
+  <h1>PIXEL <span>BIBLIOPOSTUM</span></h1>
+  <p>Место, где живут истории. Читай книги, сохраняй любимые главы и обсуждай прочитанное.</p>
+  <a class="button" href="#catalog">Открыть библиотеку</a>
+</section>
+
+{% if reading_progress %}
+<section class="section">
+  <div class="section-heading"><div><span class="eyebrow">ТВОЯ ИСТОРИЯ</span><h2>Продолжить чтение</h2></div><a class="text-link" href="{% url 'my_library' %}">Вся библиотека →</a></div>
+  <div class="resume-grid">
+    {% for item in reading_progress %}
+    <a class="resume-card" href="{% if item.chapter %}{% url 'read_chapter' item.book.slug item.chapter.slug %}{% else %}{% url 'book_detail' item.book.slug %}{% endif %}">
+      <span class="resume-icon">▤</span><span><b>{{ item.book.title }}</b><small>{% if item.chapter %}{{ item.chapter.title }}{% else %}Открыть книгу{% endif %}</small></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if featured %}
+<section class="featured">
+  <div class="featured-copy">
+    <span class="eyebrow">ГЛАВНАЯ КНИГА</span>
+    <h2>{{ featured.title }}</h2>
+    {% if featured.subtitle %}<p class="subtitle">{{ featured.subtitle }}</p>{% endif %}
+    <p>{{ featured.description }}</p>
+    <a class="button" href="{% url 'book_detail' featured.slug %}">Страница книги <span>↗</span></a>
+  </div>
+  <div class="book-art">
+    {% if featured.cover %}<img src="{{ featured.cover.url }}" alt="Обложка книги {{ featured.title }}">{% else %}
+    <div class="cover-placeholder"><span>PIXEL<br>EDITION</span><strong>{{ featured.title }}</strong><small>АВТОРСКАЯ КНИГА</small></div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="catalog">
+  <div class="section-heading"><div><span class="eyebrow">КАТАЛОГ</span><h2>Книги автора</h2></div><span class="muted">{{ books|length }} в каталоге</span></div>
+  <div class="book-grid">
+  {% for book in books %}
+    <article class="book-card">
+      <a class="book-cover" href="{% url 'book_detail' book.slug %}">
+        {% if book.cover %}<img src="{{ book.cover.url }}" alt="Обложка {{ book.title }}">{% else %}<div class="cover-placeholder small-cover"><span>PIXEL EDITION</span><strong>{{ book.title }}</strong><small>КНИГА</small></div>{% endif %}
+      </a>
+      <div class="book-info"><span class="eyebrow">КНИГА</span><h3><a href="{% url 'book_detail' book.slug %}">{{ book.title }}</a></h3><p>{{ book.subtitle|default:book.description|truncatechars:110 }}</p><a class="text-link" href="{% url 'book_detail' book.slug %}">Подробнее →</a></div>
+    </article>
+  {% empty %}
+    <div class="empty">Каталог пока пуст. Добавь книги через панель администратора.</div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="games-section" id="games">
+  <div><span class="eyebrow">НЕБОЛЬШОЕ ДОПОЛНЕНИЕ</span><h2>Игровая комната</h2><p>Игры остаются на PIXEL, но теперь они дополняют литературный портал, а не занимают его главное место.</p></div>
+  <div class="game-mini-grid">
+    {% for game in games %}<a href="/games/" class="game-mini"><span>🎮</span><b>{{ game.name }}</b><small>{{ game.description|truncatechars:65 }}</small></a>{% empty %}<a href="/games/" class="game-mini"><span>🎮</span><b>Коллекция игр</b><small>Перейти к играм PIXEL</small></a>{% endfor %}
+  </div>
+  <a class="text-link" href="/games/">Все игры PIXEL →</a>
+</section>
+{% endblock %}
