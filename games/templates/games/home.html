@@ -84,7 +84,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           {% elif game.slug == "garden-defense" %}🌿
           {% else %}🎮{% endif %}
         </div>
-        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ 2</h3><p>Открытая война, городские задания, милиция, документы и Андрей Жуков. PIXEL PREMIUM.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
+        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Обе сюжетные части: городские задания, расследование, документы и тайна Андрея Жукова. Полностью бесплатно, без Premium.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
         {% if game.game_data %}
           <a class="game-open" href="{% url 'custom_world' game.slug %}">Играть</a>
         {% elif game.slug == "prison-pacman-2" %}
