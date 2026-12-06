@@ -3,8 +3,12 @@
   "short_name": "Bibliopostum",
   "lang": "ru",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#090510",
   "theme_color": "#090510",
-  "description": "Авторская библиотека Pixel Bibliopostum"
+  "description": "Авторская библиотека Pixel Bibliopostum",
+  "icons": [
+    {"src": "/static/books/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
 }
