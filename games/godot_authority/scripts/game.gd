@@ -369,6 +369,11 @@ func _nearest_interaction() -> Dictionary:
 			best_dist = d
 			best = {"type":"person","id":str(person["id"]),"label":str(person["name"]),"data":person}
 	for task in _current_tasks():
+		if task["type"] == "start" and str(task["scene"]) == scene_id and not _is_task_done(str(task["id"])):
+			var start_dist := absf(float(task["x"])-player_x)
+			if start_dist < best_dist:
+				best_dist = start_dist
+				best = {"type":"start","id":str(task["id"]),"label":"Начать историю","data":task}
 		if task["type"] == "item" and str(task["scene"]) == scene_id and not _is_task_done(str(task["id"])):
 			var d := absf(float(task["x"])-player_x)
 			if d < best_dist:
@@ -388,6 +393,8 @@ func _interact() -> void:
 		return
 	if target["type"] == "door":
 		_enter_location(target["data"])
+	elif target["type"] == "start":
+		_complete_task(str(target["id"]))
 	elif target["type"] == "person":
 		var p: Dictionary = target["data"]
 		_open_task_dialog(str(p["id"]),str(p["name"]),str(p["role"]),str(p["text"]))
@@ -398,10 +405,12 @@ func _interact() -> void:
 func _open_task_dialog(id: String, title: String, role: String, text_value: String) -> void:
 	var task := _active_task()
 	var expected := str(task.get("id",""))
-	var accepted := id == expected
+	var accepted := id == expected or (id == "oldboss" and expected == "oldboss_return")
 	var final_text := text_value
 	if part == 2 and id == "andrey_zhukov":
 		final_text = "— Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."
+	if part == 2 and id == "oldboss" and expected == "oldboss_return":
+		final_text = "— Город меняется. Теперь ты знаешь, кто стоит за второй стороной. Но эта история ещё не закончена."
 	_show_dialogue(title,role,final_text, "Продолжить", func():
 		if accepted:
 			_complete_task(id)
