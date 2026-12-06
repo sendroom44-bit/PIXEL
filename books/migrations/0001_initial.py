@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
                 ('is_published', models.BooleanField(default=False, verbose_name='Опубликована')),
                 ('book', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='chapters', to='books.book')),
             ],
-            options={'ordering': ['order', 'id'], 'unique_together': {('book', 'slug')}, 'verbose_name': 'Глава', 'verbose_name_plural': 'Главы'},
+            options={'ordering': ['order', 'id'], 'unique_together': [('book', 'slug')], 'verbose_name': 'Глава', 'verbose_name_plural': 'Главы'},
         ),
         migrations.CreateModel(
             name='ReadingProgress',
@@ -66,7 +66,7 @@ class Migration(migrations.Migration):
                 ('chapter', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='books.chapter')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='book_reading_progress', to=settings.AUTH_USER_MODEL)),
             ],
-            options={'ordering': ['-updated_at'], 'unique_together': {('user', 'book')}, 'verbose_name': 'Прогресс чтения', 'verbose_name_plural': 'Прогресс чтения'},
+            options={'ordering': ['-updated_at'], 'unique_together': [('user', 'book')], 'verbose_name': 'Прогресс чтения', 'verbose_name_plural': 'Прогресс чтения'},
         ),
         migrations.CreateModel(
             name='Favorite',
@@ -76,7 +76,7 @@ class Migration(migrations.Migration):
                 ('book', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='favorited_by', to='books.book')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='book_favorites', to=settings.AUTH_USER_MODEL)),
             ],
-            options={'unique_together': {('user', 'book')}, 'verbose_name': 'Избранная книга', 'verbose_name_plural': 'Избранные книги'},
+            options={'unique_together': [('user', 'book')], 'verbose_name': 'Избранная книга', 'verbose_name_plural': 'Избранные книги'},
         ),
         migrations.CreateModel(
             name='BookRating',
@@ -87,7 +87,7 @@ class Migration(migrations.Migration):
                 ('book', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ratings', to='books.book')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
-            options={'unique_together': {('user', 'book')}, 'verbose_name': 'Оценка книги', 'verbose_name_plural': 'Оценки книг'},
+            options={'unique_together': [('user', 'book')], 'verbose_name': 'Оценка книги', 'verbose_name_plural': 'Оценки книг'},
         ),
         migrations.CreateModel(
             name='BookComment',
