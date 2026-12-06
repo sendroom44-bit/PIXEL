@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090510">
+<meta name="description" content="Pixel Bibliopostum — авторские книги, чтение и игры как дополнение.">
+<title>{% block title %}Pixel Bibliopostum — мир книг{% endblock %}</title>
+<link rel="manifest" href="{% static 'books/manifest.json' %}">
+<link rel="stylesheet" href="{% static 'books/library.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark">P</span><span>PIXEL <small>BIBLIOPOSTUM</small></span></a>
+  <nav class="nav">
+    <a href="{% url 'home' %}">Книги</a>
+    <a href="{% url 'home' %}#games">Игры</a>
+    {% if user.is_authenticated %}<a href="{% url 'my_library' %}">Моя библиотека</a><a href="{% url 'account' %}">Профиль</a>{% else %}<a href="{% url 'login' %}">Войти</a>{% endif %}
+  </nav>
+</header>
+<main class="page">
+{% block content %}{% endblock %}
+<footer class="footer"><span>PIXEL BIBLIOPOSTUM © 2026</span><span>Мир книг. Игры — дополнение.</span></footer>
+</main>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register("{% static 'books/service-worker.js' %}").catch(function () {});
+  });
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
