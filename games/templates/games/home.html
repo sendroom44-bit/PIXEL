@@ -84,7 +84,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           {% elif game.slug == "garden-defense" %}🌿
           {% else %}🎮{% endif %}
         </div>
-        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ 2</h3><p>Открытая война, городские задания, милиция, документы и Андрей Жуков. PIXEL PREMIUM.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
+        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Обе сюжетные части: городские задания, расследование, документы и тайна Андрея Жукова. Полностью бесплатно, без Premium.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
         {% if game.game_data %}
           <a class="game-open" href="{% url 'custom_world' game.slug %}">Играть</a>
         {% elif game.slug == "prison-pacman-2" %}
@@ -116,7 +116,10 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
         {% elif game.slug == "authority-3d" %}
           <a class="game-open" href="{% url 'authority_3d' %}">Играть в 2D</a>
         {% elif game.slug == "authority-2" %}
-          <a class="game-open" href="{% url 'authority_game_two' %}">Играть · PREMIUM</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="game-open" href="{% url 'authority_game' %}">Часть 1 · бесплатно</a>
+            <a class="game-open" href="{% url 'authority_game_two' %}">Часть 2 · бесплатно</a>
+          </div>
         {% elif game.slug == "car-chase" %}
           <a class="game-open" href="{% url 'car_chase' %}">Играть бесплатно</a>
         {% elif game.slug == "garden-defense" %}

@@ -1,0 +1,595 @@
+extends Node2D
+
+const VIEW := Vector2(960, 540)
+const FLOOR_Y := 430.0
+const PLAYER_SPEED := 235.0
+const SAVE_PATH := "user://authority_godot_save.json"
+
+var part := 1
+var chapter := 0
+var scene_id := "street"
+var player_x := 130.0
+var player_y := FLOOR_Y
+var velocity_y := 0.0
+var on_ground := true
+var facing := 1.0
+var touch_left := false
+var touch_right := false
+var touch_jump := false
+var camera_x := 0.0
+var dialogue_open := false
+var completed: Dictionary = {}
+var history: Array[String] = ["1996 год. Зареченск."]
+var toast_text := ""
+var toast_left := 0.0
+var ui_layer: CanvasLayer
+var hud_label: Label
+var objective_label: Label
+var details_label: Label
+var log_label: RichTextLabel
+var dialogue_panel: PanelContainer
+var dialogue_title: Label
+var dialogue_text: Label
+var dialogue_buttons: VBoxContainer
+var part_button: Button
+
+const LOCATIONS := {
+	"street": {"name":"Улица Горького", "width":3900.0, "kind":"city", "doors":[
+		{"x":260.0,"label":"Контора авторитета","to":"office","exit":280.0},
+		{"x":2050.0,"label":"Ресторан «Метрополь»","to":"banquet","exit":2050.0},
+		{"x":2440.0,"label":"Городская больница","to":"hospital","exit":2440.0},
+		{"x":2780.0,"label":"Отдел милиции","to":"police","exit":2780.0},
+		{"x":3130.0,"label":"ГрузЛохТранс","to":"company","exit":3130.0},
+		{"x":3420.0,"label":"Старый склад","to":"warehouse","exit":3420.0},
+		{"x":3700.0,"label":"Особняк","to":"mansion","exit":3700.0}]},
+	"avenue": {"name":"Улица Горького", "width":2300.0, "kind":"city", "doors":[
+		{"x":260.0,"label":"Контора первого авторитета","to":"office","exit":300.0},
+		{"x":850.0,"label":"Ресторан «Метрополь»","to":"restaurant","exit":900.0},
+		{"x":1430.0,"label":"Отдел милиции","to":"police","exit":1500.0},
+		{"x":1650.0,"label":"Городская больница","to":"hospital","exit":1700.0},
+		{"x":1960.0,"label":"Городская площадь","to":"square","exit":100.0},
+		{"x":2180.0,"label":"Старый склад","to":"warehouse","exit":100.0}]},
+	"office":{"name":"Контора авторитета","width":1100.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":280.0}]},
+	"banquet":{"name":"Ресторан «Метрополь»","width":1250.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":2050.0}]},
+	"hospital":{"name":"Городская больница","width":1100.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":2440.0}]},
+	"police":{"name":"Отдел милиции","width":1250.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":2780.0}]},
+	"company":{"name":"ГрузЛохТранс","width":1250.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":3130.0}]},
+	"warehouse":{"name":"Старый склад","width":1500.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":3420.0}]},
+	"mansion":{"name":"Особняк","width":1300.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":3700.0}]},
+	"restaurant":{"name":"Ресторан «Метрополь»","width":1300.0,"kind":"inside","doors":[{"x":80.0,"label":"На улицу","to":"avenue","exit":900.0}]},
+	"square":{"name":"Городская площадь","width":2100.0,"kind":"city","doors":[
+		{"x":100.0,"label":"На улицу Горького","to":"avenue","exit":1900.0},
+		{"x":900.0,"label":"Архив администрации","to":"archive","exit":90.0},
+		{"x":1550.0,"label":"Старый вокзал","to":"station","exit":90.0}]},
+	"archive":{"name":"Архив администрации","width":1100.0,"kind":"inside","doors":[{"x":80.0,"label":"На площадь","to":"square","exit":1000.0}]},
+	"station":{"name":"Старый вокзал","width":1400.0,"kind":"inside","doors":[{"x":80.0,"label":"На площадь","to":"square","exit":1600.0}]}
+}
+
+const PEOPLE := {
+	"street":[
+		{"id":"watchman","x":1120.0,"name":"Дворник","role":"Работает у арки","text":"В ту ночь я видел человека в маске. Он выскочил из арки и бросил что-то у мусорных баков."},
+		{"id":"vendor","x":1570.0,"name":"Продавщица","role":"Киоск у остановки","text":"Незнакомец несколько дней спрашивал, когда хозяин конторы бывает один. Я запомнила его пальто."}],
+	"office":[
+		{"id":"boss","x":740.0,"name":"Первый авторитет","role":"Хозяин конторы","text":"Мне нужен человек, который умеет задавать вопросы. После покушения я никому не доверяю."},
+		{"id":"accountant","x":430.0,"name":"Бухгалтер","role":"Правая рука","text":"В документах появились странные переводы через фирмы-прокладки."},
+		{"id":"oldboss","x":760.0,"name":"Первый авторитет","role":"Старый хозяин города","text":"Город снова неспокоен. Мне нужны сведения о том, кто поддерживает вторую сторону."}],
+	"banquet":[
+		{"id":"boss_banquet","x":350.0,"name":"Первый авторитет","role":"Твой наниматель","text":"Сегодня здесь люди, с которыми мне приходится договариваться. Будь рядом."},
+		{"id":"second_boss","x":830.0,"name":"Второй авторитет","role":"Гость банкета","text":"Зареченск тесный город. Все рано или поздно встречаются."}],
+	"hospital":[{"id":"doctor","x":760.0,"name":"Дежурный врач","role":"Лечащий врач","text":"Вы пришли в себя. После банкета вы неделю были без сознания. Анализы показали признаки отравления."}],
+	"police":[
+		{"id":"zhukov","x":840.0,"name":"Виктор Жуков","role":"Майор милиции","text":"Маратин? Впервые слышу. Я занимаюсь совсем другими делами."},
+		{"id":"investigator","x":790.0,"name":"Следователь","role":"Ведёт дело о беспорядках","text":"Нам нужны документы, а не слухи. Если найдёшь подтверждения, передай их официально."}],
+	"company":[{"id":"maratin","x":850.0,"name":"Сергей Георгиевич Маратин","role":"Владелец «ГрузЛохТранс»","text":"У меня транспортная фирма, а не криминальная контора."}],
+	"warehouse":[
+		{"id":"maratin_final","x":830.0,"name":"Маратин","role":"На заброшенном складе","text":"Вы слишком далеко зашли. Думаете, одна старая запись объясняет всё, что происходило в городе?"},
+		{"id":"secondboss","x":950.0,"name":"Второй авторитет","role":"Соперник первого","text":"Ты не знаешь всей истории. За происходящим стоят люди, которых ты пока не видел."}],
+	"mansion":[{"id":"final_boss","x":900.0,"name":"Второй авторитет","role":"Хозяин особняка","text":"Тебя наняли искать исполнителя, а ты раскопал куда больше. Теперь решай, на чьей ты стороне."}],
+	"restaurant":[
+		{"id":"waiter","x":470.0,"name":"Официант","role":"Работает здесь","text":"Сегодня в ресторане необычно много важных гостей."},
+		{"id":"contact","x":900.0,"name":"Посредник","role":"Знакомый второго авторитета","text":"Второй авторитет уверен, что за ним есть серьёзная защита."}],
+	"square":[{"id":"journalist","x":650.0,"name":"Журналист","role":"Городская газета","text":"Я готовлю материал о закрытом заседании. Имя Жукова там звучало не один раз."}],
+	"archive":[{"id":"clerk","x":720.0,"name":"Архивариус","role":"Служащий","text":"Старые договоры лежат в папке у окна. Часть бумаг недавно перекладывали."}],
+	"station":[{"id":"informant","x":850.0,"name":"Знакомый","role":"Человек с новостями","text":"Второй авторитет давно не действует самостоятельно. Кто-то прикрывает его от неприятностей."}]
+}
+
+const PART1 := [
+	{"title":"1. Заказ","objective":"Найди кабинет авторитета","desc":"Войди в контору на улице Горького и поговори с человеком, который тебя нанимает.","notes":"После покушения на его жизнь авторитет ищет частного сыщика.","tasks":[{"id":"boss","scene":"office","x":740.0,"type":"person"}]},
+	{"title":"2. Следы","objective":"Опросить свидетелей и найти улику","desc":"Поговори с дворником и продавщицей, затем осмотри арку возле мусорных баков.","notes":"Свидетели видели человека в маске. Собери сведения и улику.","tasks":[{"id":"watchman","scene":"street","x":1120.0,"type":"person"},{"id":"vendor","scene":"street","x":1570.0,"type":"person"},{"id":"mask_clue","scene":"street","x":930.0,"type":"item","name":"Обрывок ткани","text":"У мусорных баков лежит кусок тёмной ткани. Возможно, он зацепился за ограду во время бегства."}]},
+	{"title":"3. Банкет","objective":"Войди в ресторан и поговори с обоими авторитетами","desc":"На банкете присутствует второй авторитет. Сначала поговори с нанимателем, затем подойди к его сопернику.","notes":"Встреча обрывается внезапным происшествием. Ты заслоняешь нанимателя и оказываешься в больнице.","tasks":[{"id":"boss_banquet","scene":"banquet","x":350.0,"type":"person"},{"id":"second_boss","scene":"banquet","x":830.0,"type":"person"}]},
+	{"title":"4. Больница","objective":"Поговори с дежурным врачом","desc":"Ты очнулся спустя неделю. Врач хочет сообщить тебе кое-что без свидетелей.","notes":"Врач сообщает о признаках отравления. Теперь расследование касается не только покушения.","tasks":[{"id":"doctor","scene":"hospital","x":760.0,"type":"person"}]},
+	{"title":"5. Запись","objective":"Найди запись в кабинете майора Жукова","desc":"В отделе милиции поговори с Жуковым и осмотри цветочный горшок.","notes":"Запись из кабинета указывает на Сергея Георгиевича Маратина.","tasks":[{"id":"zhukov","scene":"police","x":840.0,"type":"person"},{"id":"flowerpot","scene":"police","x":510.0,"type":"item","name":"Диктофон","text":"В цветочном горшке спрятан диктофон. На записи упоминается Маратин."}]},
+	{"title":"6. ГрузЛохТранс","objective":"Найди документы и поговори с Маратиным","desc":"В офисе транспортной фирмы осмотри бухгалтерскую книгу, затем поговори с владельцем.","notes":"Документы связывают Маратина со вторым авторитетом.","tasks":[{"id":"ledger","scene":"company","x":470.0,"type":"item","name":"Бухгалтерская книга","text":"В документах повторяются платежи, связанные с людьми второго авторитета."},{"id":"maratin","scene":"company","x":850.0,"type":"person"}]},
+	{"title":"7. Последний разговор","objective":"Встреться с Маратиным и забери папку","desc":"Маратин ждёт тебя на старом складе. После разговора осмотри оставленные документы.","notes":"На складе происходит трагическая схватка. Маратин погибает, а папка раскрывает имя заказчика. Сцена без графических подробностей.","tasks":[{"id":"maratin_final","scene":"warehouse","x":830.0,"type":"person"},{"id":"papers","scene":"warehouse","x":500.0,"type":"item","name":"Папка Маратина","text":"В папке лежит подтверждение связи Маратина со вторым авторитетом."}]},
+	{"title":"8. Выбор стороны","objective":"Войди в особняк и поговори со вторым авторитетом","desc":"Второй авторитет предлагает выбрать сторону. Ты пока не готов дать ответ.","notes":"«Подумаю», — отвечаешь ты и уходишь, не принимая решения.","tasks":[{"id":"final_boss","scene":"mansion","x":900.0,"type":"person"}]}
+]
+
+const PART2 := [
+	{"title":"Пролог · Вчера","objective":"Начни новую историю","desc":"Зареченск, 1997 год. Старые решения привели город к новой войне.","notes":"Вторая часть продолжает историю после событий 1996 года.","tasks":[{"id":"start_part2","scene":"avenue","x":100.0,"type":"start"}]},
+	{"title":"1 · Сторона","objective":"Встреться со старым авторитетом","desc":"Доберись до конторы и поговори с первым авторитетом.","notes":"Ты решаешь остаться со старым первым авторитетом. Это решение меняет весь город.","tasks":[{"id":"oldboss","scene":"office","x":760.0,"type":"person"}]},
+	{"title":"2 · Последствия","objective":"Поговори с бухгалтером и курьером","desc":"Собери первые сведения о расколе и возвращайся к нанимателю.","notes":"Деньги, документы и старые связи становятся не менее важными, чем события на улицах.","tasks":[{"id":"accountant","scene":"office","x":430.0,"type":"person"},{"id":"courier","scene":"avenue","x":590.0,"type":"person","name":"Курьер","text":"Говорят, второй авторитет собирает вокруг себя половину города."}]},
+	{"title":"3 · Город делится","objective":"Проверь ресторан и поговори с посредником","desc":"В ресторане назначена встреча. Узнай, кто поддерживает второго авторитета.","notes":"Заведения и знакомые начинают выбирать стороны.","tasks":[{"id":"contact","scene":"restaurant","x":900.0,"type":"person"}]},
+	{"title":"4 · Дело милиции","objective":"Посети отдел милиции","desc":"Следователь хочет задать вопросы о последних событиях.","notes":"Милиция начинает официальное расследование.","tasks":[{"id":"investigator","scene":"police","x":790.0,"type":"person"}]},
+	{"title":"5 · Бумажный след","objective":"Найди запись в городском архиве","desc":"На площади найди архивариуса и осмотри папку с договором.","notes":"Следы ведут к решениям администрации и фирмам, связанным с конфликтом.","tasks":[{"id":"clerk","scene":"archive","x":720.0,"type":"person"},{"id":"archive_doc","scene":"archive","x":450.0,"type":"item","name":"Папка с договором","text":"В старом договоре обнаруживается подпись Андрея Жукова."}]},
+	{"title":"6 · Старые связи","objective":"Поговори с журналистом и знакомым на вокзале","desc":"Собери две части одной истории.","notes":"Два независимых источника подтверждают существование покровителя второй стороны.","tasks":[{"id":"journalist","scene":"square","x":650.0,"type":"person"},{"id":"informant","scene":"station","x":850.0,"type":"person"}]},
+	{"title":"7 · Давление","objective":"Вернись к первому авторитету","desc":"Обсуди документы и новые проблемы города.","notes":"На фоне конфликта усиливается давление на обе стороны.","tasks":[{"id":"oldboss_return","scene":"office","x":760.0,"type":"person"}]},
+	{"title":"8 · Последняя цель","objective":"Найди второго авторитета на старом складе","desc":"Финальная встреча с соперником первого авторитета.","notes":"Кажется, что война подходит к концу. Но у второго авторитета есть покровитель.","tasks":[{"id":"secondboss","scene":"warehouse","x":950.0,"type":"person"}]},
+	{"title":"Финал · Жуков","objective":"Выслушай Андрея Жукова","desc":"Начальник милиции сам выходит на разговор.","notes":"Андрей Жуков раскрывает, что стоял за поддержкой второго авторитета и является отцом Виктора Жукова.","tasks":[{"id":"andrey_zhukov","scene":"police","x":1000.0,"type":"final"}]}
+]
+
+var active_tasks: Array = []
+
+func _ready() -> void:
+	_build_ui()
+	_load_game()
+	_refresh_hud()
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	if toast_left > 0.0:
+		toast_left -= delta
+		queue_redraw()
+	if dialogue_open:
+		return
+	var direction := Input.get_axis("ui_left", "ui_right")
+	if Input.is_key_pressed(KEY_A) or touch_left:
+		direction -= 1.0
+	if Input.is_key_pressed(KEY_D) or touch_right:
+		direction += 1.0
+	if touch_jump and on_ground:
+		velocity_y = -440.0
+		on_ground = false
+		touch_jump = false
+	direction = clampf(direction, -1.0, 1.0)
+	if direction != 0.0:
+		facing = signf(direction)
+		player_x += direction * PLAYER_SPEED * delta
+	player_x = clampf(player_x, 20.0, float(LOCATIONS[scene_id]["width"]) - 20.0)
+	if not on_ground:
+		velocity_y += 1100.0 * delta
+		player_y += velocity_y * delta
+		if player_y >= FLOOR_Y:
+			player_y = FLOOR_Y
+			velocity_y = 0.0
+			on_ground = true
+	camera_x = clampf(player_x - VIEW.x * 0.5, 0.0, float(LOCATIONS[scene_id]["width"]) - VIEW.x)
+	queue_redraw()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if dialogue_open:
+		return
+	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
+		_interact()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE and on_ground:
+		velocity_y = -440.0
+		on_ground = false
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
+		_save_game()
+		_toast("Сохранение записано.")
+
+func _draw() -> void:
+	_draw_background()
+	_draw_world_objects()
+	_draw_people()
+	_draw_player()
+	_draw_world_hint()
+	if toast_left > 0.0:
+		draw_rect(Rect2(270, 485, 420, 38), Color(0.08,0.07,0.09,0.94), true)
+		draw_string(ThemeDB.fallback_font, Vector2(290, 510), toast_text, HORIZONTAL_ALIGNMENT_CENTER, 380, 16, Color(0.96,0.85,0.65))
+
+func _build_ui() -> void:
+	ui_layer = CanvasLayer.new()
+	add_child(ui_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_layer.add_child(root)
+	var top := PanelContainer.new()
+	top.position = Vector2(12, 10)
+	top.size = Vector2(936, 80)
+	root.add_child(top)
+	var top_box := VBoxContainer.new()
+	top.add_child(top_box)
+	hud_label = Label.new()
+	hud_label.add_theme_font_size_override("font_size", 18)
+	top_box.add_child(hud_label)
+	objective_label = Label.new()
+	objective_label.add_theme_color_override("font_color", Color(0.95,0.83,0.62))
+	objective_label.add_theme_font_size_override("font_size", 15)
+	top_box.add_child(objective_label)
+	details_label = Label.new()
+	details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top_box.add_child(details_label)
+	var controls := HBoxContainer.new()
+	controls.position = Vector2(12, 98)
+	root.add_child(controls)
+	var interact_button := Button.new()
+	interact_button.text = "E · Действие"
+	interact_button.custom_minimum_size = Vector2(145, 42)
+	interact_button.pressed.connect(_interact)
+	controls.add_child(interact_button)
+	var journal_button := Button.new()
+	journal_button.text = "Дневник"
+	journal_button.custom_minimum_size = Vector2(110, 42)
+	journal_button.pressed.connect(_show_journal)
+	controls.add_child(journal_button)
+	var save_button := Button.new()
+	save_button.text = "Сохранить"
+	save_button.custom_minimum_size = Vector2(110, 42)
+	save_button.pressed.connect(func(): _save_game(); _toast("Сохранение записано."))
+	controls.add_child(save_button)
+	part_button = Button.new()
+	part_button.text = "Часть 2 →"
+	part_button.custom_minimum_size = Vector2(120, 42)
+	part_button.pressed.connect(_switch_part)
+	controls.add_child(part_button)
+	var help := Label.new()
+	help.text = "A/D или ← → — идти   ПРОБЕЛ — прыгать   E — говорить/осмотреть   F5 — сохранить"
+	help.position = Vector2(14, 150)
+	help.add_theme_color_override("font_color", Color(0.88,0.84,0.78))
+	root.add_child(help)
+	var touch_row := HBoxContainer.new()
+	touch_row.position = Vector2(610, 390)
+	touch_row.add_theme_constant_override("separation", 6)
+	root.add_child(touch_row)
+	var left_button := Button.new()
+	left_button.text = "←"
+	left_button.custom_minimum_size = Vector2(58, 48)
+	left_button.button_down.connect(func(): touch_left = true)
+	left_button.button_up.connect(func(): touch_left = false)
+	touch_row.add_child(left_button)
+	var right_button := Button.new()
+	right_button.text = "→"
+	right_button.custom_minimum_size = Vector2(58, 48)
+	right_button.button_down.connect(func(): touch_right = true)
+	right_button.button_up.connect(func(): touch_right = false)
+	touch_row.add_child(right_button)
+	var jump_button := Button.new()
+	jump_button.text = "↑"
+	jump_button.custom_minimum_size = Vector2(58, 48)
+	jump_button.button_down.connect(func(): touch_jump = true)
+	touch_row.add_child(jump_button)
+	var action_touch := Button.new()
+	action_touch.text = "E"
+	action_touch.custom_minimum_size = Vector2(58, 48)
+	action_touch.pressed.connect(_interact)
+	touch_row.add_child(action_touch)
+	var log_panel := PanelContainer.new()
+	log_panel.position = Vector2(12, 455)
+	log_panel.size = Vector2(936, 72)
+	root.add_child(log_panel)
+	log_label = RichTextLabel.new()
+	log_label.bbcode_enabled = true
+	log_label.fit_content = false
+	log_label.scroll_active = true
+	log_panel.add_child(log_label)
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.position = Vector2(170, 160)
+	dialogue_panel.size = Vector2(620, 300)
+	dialogue_panel.visible = false
+	root.add_child(dialogue_panel)
+	var dialog_box := VBoxContainer.new()
+	dialog_box.add_theme_constant_override("separation", 10)
+	dialogue_panel.add_child(dialog_box)
+	dialogue_title = Label.new()
+	dialogue_title.add_theme_font_size_override("font_size", 23)
+	dialog_box.add_child(dialogue_title)
+	dialogue_text = Label.new()
+	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_text.custom_minimum_size = Vector2(0, 120)
+	dialog_box.add_child(dialogue_text)
+	dialogue_buttons = VBoxContainer.new()
+	dialog_box.add_child(dialogue_buttons)
+	var close_button := Button.new()
+	close_button.text = "Закрыть"
+	close_button.pressed.connect(_close_dialogue)
+	dialog_box.add_child(close_button)
+
+func _draw_background() -> void:
+	var loc: Dictionary = LOCATIONS[scene_id]
+	if loc["kind"] == "city":
+		draw_rect(Rect2(0,0,960,430), Color("#a5a0a0"))
+		draw_rect(Rect2(0,100,960,285), Color("#77747a"))
+		for x in range(-1, 8):
+			var bx := float(x) * 330.0 - fmod(camera_x * 0.65, 330.0)
+			draw_rect(Rect2(bx+12,125,285,260), Color("#625d64"))
+			draw_rect(Rect2(bx+4,118,300,17), Color("#48434b"))
+			for wx in range(4):
+				for wy in range(3):
+					var p := Vector2(bx+34+wx*63, 150+wy*67)
+					draw_rect(Rect2(p,Vector2(34,40)), Color("#b9c2bd"))
+					draw_line(p+Vector2(17,0),p+Vector2(17,40),Color("#59555a"),2)
+					draw_line(p+Vector2(0,20),p+Vector2(34,20),Color("#59555a"),2)
+		draw_rect(Rect2(0,385,960,45), Color("#b5aaa0"))
+		draw_rect(Rect2(0,430,960,110), Color("#3d3d43"))
+		for x in range(0, 1100, 150):
+			draw_rect(Rect2(float(x)-fmod(camera_x,150.0),481,65,5), Color("#c8bca7"))
+		draw_string(ThemeDB.fallback_font, Vector2(22,35), "ЗАРЕЧЕНСК", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#eee0c9"))
+	else:
+		draw_rect(Rect2(0,0,960,390), Color("#aaa19b"))
+		draw_rect(Rect2(0,390,960,150), Color("#514941"))
+		for x in range(50, 1000, 210):
+			draw_rect(Rect2(x,70,130,4), Color("#81766e"))
+			draw_rect(Rect2(x,70,4,170), Color("#81766e"))
+			draw_rect(Rect2(x+126,70,4,170), Color("#81766e"))
+			draw_rect(Rect2(x+14,86,102,80), Color("#d0c9be"))
+		if scene_id == "office":
+			draw_rect(Rect2(100,290,270,100),Color("#60483a"))
+			draw_rect(Rect2(100,285,270,12),Color("#b08b5d"))
+		elif scene_id in ["banquet","restaurant"]:
+			draw_rect(Rect2(170,310,630,26),Color("#8d704e"))
+			draw_rect(Rect2(210,336,18,65),Color("#8d704e"))
+			draw_rect(Rect2(740,336,18,65),Color("#8d704e"))
+		elif scene_id == "hospital":
+			draw_rect(Rect2(150,280,340,95),Color("#e0dfd7"))
+			draw_rect(Rect2(170,265,300,20),Color("#8da3a2"))
+		elif scene_id == "warehouse":
+			for x in range(100, 920, 180):
+				draw_rect(Rect2(x,140,10,250),Color("#38383b"))
+			draw_rect(Rect2(180,270,180,120),Color("#806b50"))
+		elif scene_id == "mansion":
+			draw_rect(Rect2(620,100,260,290),Color("#594c48"))
+			draw_rect(Rect2(650,130,200,5),Color("#c7aa78"))
+
+func _draw_world_objects() -> void:
+	var doors: Array = LOCATIONS[scene_id]["doors"]
+	for door in doors:
+		var x := float(door["x"]) - camera_x
+		if x < -100 or x > 1060: continue
+		draw_rect(Rect2(x-38,320,76,110),Color("#39343a"))
+		draw_rect(Rect2(x-32,327,64,103),Color("#a78b66"))
+		draw_rect(Rect2(x-23,344,46,86),Color("#28252a"))
+		draw_string(ThemeDB.fallback_font,Vector2(x-75,310),str(door["label"]),HORIZONTAL_ALIGNMENT_CENTER,150,11,Color("#f2e1c2"))
+	var tasks := _current_tasks()
+	for task in tasks:
+		if _is_task_done(str(task["id"])): continue
+		if str(task["scene"]) != scene_id or task["type"] != "item": continue
+		var x := float(task["x"]) - camera_x
+		draw_rect(Rect2(x-12,FLOOR_Y-16,24,16),Color("#d6b86d"))
+		draw_rect(Rect2(x-5,FLOOR_Y-23,10,8),Color("#f5e2a7"))
+		draw_string(ThemeDB.fallback_font,Vector2(x-35,FLOOR_Y-32),str(task.get("name","УЛИКА")),HORIZONTAL_ALIGNMENT_CENTER,70,10,Color("#f5e2a7"))
+
+func _draw_people() -> void:
+	for person in _people_here():
+		var x := float(person["x"]) - camera_x
+		if x < -80 or x > 1040: continue
+		draw_rect(Rect2(x-11,FLOOR_Y-49,22,43),Color("#29242a"))
+		draw_rect(Rect2(x-8,FLOOR_Y-66,16,17),Color("#cda783"))
+		draw_rect(Rect2(x-10,FLOOR_Y-69,20,7),Color("#4c3d36"))
+		draw_string(ThemeDB.fallback_font,Vector2(x-70,FLOOR_Y-82),str(person["name"]),HORIZONTAL_ALIGNMENT_CENTER,140,11,Color("#17141a"))
+
+func _draw_player() -> void:
+	var x := player_x - camera_x
+	draw_rect(Rect2(x-12,player_y-54,24,48),Color("#24212a"))
+	draw_rect(Rect2(x-9,player_y-72,18,18),Color("#d2aa83"))
+	draw_rect(Rect2(x-10,player_y-75,20,8),Color("#302b30"))
+	draw_rect(Rect2(x-14,player_y-6,12,7),Color("#d0d0d0"))
+	draw_rect(Rect2(x+2,player_y-6,12,7),Color("#d0d0d0"))
+
+func _draw_world_hint() -> void:
+	var target := _nearest_interaction()
+	if not target.is_empty():
+		draw_rect(Rect2(340,115,280,34),Color(0.06,0.05,0.07,0.88))
+		draw_string(ThemeDB.fallback_font,Vector2(355,138),"E — "+str(target["label"]),HORIZONTAL_ALIGNMENT_LEFT,250,14,Color("#f0d49a"))
+
+func _people_here() -> Array:
+	var result: Array = PEOPLE.get(scene_id, []).duplicate(true)
+	# В конторе показываем нужного хозяина города для текущей части.
+	# Иначе два персонажа на одной точке перекрывают взаимодействие.
+	if scene_id == "office":
+		if part == 1:
+			result = result.filter(func(person): return str(person.get("id", "")) != "oldboss")
+		else:
+			result = result.filter(func(person): return str(person.get("id", "")) != "boss")
+	if part == 2 and scene_id == "avenue":
+		result.append({"id":"courier","x":590.0,"name":"Курьер","role":"Местный житель","text":"Говорят, второй авторитет собирает вокруг себя половину города."})
+	if part == 2 and scene_id == "police":
+		result.append({"id":"andrey_zhukov","x":1000.0,"name":"Андрей Жуков","role":"Начальник милиции","text":"Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."})
+	return result
+
+func _current_tasks() -> Array:
+	var chapters: Array = PART1 if part == 1 else PART2
+	if chapter >= chapters.size(): return []
+	return chapters[chapter]["tasks"]
+
+func _active_task() -> Dictionary:
+	for task in _current_tasks():
+		if not _is_task_done(str(task["id"])):
+			return task
+	return {}
+
+func _is_task_done(id: String) -> bool:
+	return bool(completed.get(str(part)+"_"+id,false))
+
+func _nearest_interaction() -> Dictionary:
+	var best: Dictionary = {}
+	var best_dist := 84.0
+	for person in _people_here():
+		var d := absf(float(person["x"])-player_x)
+		if d < best_dist:
+			best_dist = d
+			best = {"type":"person","id":str(person["id"]),"label":str(person["name"]),"data":person}
+	for task in _current_tasks():
+		if task["type"] == "start" and str(task["scene"]) == scene_id and not _is_task_done(str(task["id"])):
+			var start_dist := absf(float(task["x"])-player_x)
+			if start_dist < best_dist:
+				best_dist = start_dist
+				best = {"type":"start","id":str(task["id"]),"label":"Начать историю","data":task}
+		if task["type"] == "item" and str(task["scene"]) == scene_id and not _is_task_done(str(task["id"])):
+			var d := absf(float(task["x"])-player_x)
+			if d < best_dist:
+				best_dist = d
+				best = {"type":"item","id":str(task["id"]),"label":str(task.get("name","Осмотреть")),"data":task}
+	for door in LOCATIONS[scene_id]["doors"]:
+		var d := absf(float(door["x"])-player_x)
+		if d < best_dist:
+			best_dist = d
+			best = {"type":"door","id":str(door["to"]),"label":str(door["label"]),"data":door}
+	return best
+
+func _interact() -> void:
+	var target := _nearest_interaction()
+	if target.is_empty():
+		_toast("Подойди ближе к человеку, предмету или двери.")
+		return
+	if target["type"] == "door":
+		_enter_location(target["data"])
+	elif target["type"] == "start":
+		_complete_task(str(target["id"]))
+	elif target["type"] == "person":
+		var p: Dictionary = target["data"]
+		_open_task_dialog(str(p["id"]),str(p["name"]),str(p["role"]),str(p["text"]))
+	elif target["type"] == "item":
+		var it: Dictionary = target["data"]
+		_open_task_dialog(str(it["id"]),str(it.get("name","Улика")),"УЛИКА",str(it.get("text","Ты внимательно осматриваешь предмет.")))
+
+func _open_task_dialog(id: String, title: String, role: String, text_value: String) -> void:
+	var task := _active_task()
+	var expected := str(task.get("id",""))
+	var accepted := id == expected or (id == "oldboss" and expected == "oldboss_return")
+	var final_text := text_value
+	if part == 2 and id == "andrey_zhukov":
+		final_text = "— Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."
+	if part == 2 and id == "oldboss" and expected == "oldboss_return":
+		final_text = "— Город меняется. Теперь ты знаешь, кто стоит за второй стороной. Но эта история ещё не закончена."
+	_show_dialogue(title,role,final_text, "Продолжить", func():
+		if accepted:
+			_complete_task(id)
+		elif id == "start_part2" and part == 2:
+			_complete_task(id)
+		else:
+			_toast("Это интересно, но сейчас цель другая.")
+	)
+
+func _complete_task(id: String) -> void:
+	completed[str(part)+"_"+id] = true
+	_add_history("Выполнено: "+id.replace("_"," "))
+	var tasks := _current_tasks()
+	var all_done := true
+	for task in tasks:
+		if not _is_task_done(str(task["id"])):
+			all_done = false
+			break
+	if all_done:
+		chapter += 1
+		var chapters: Array = PART1 if part == 1 else PART2
+		if chapter >= chapters.size():
+			_show_ending()
+		else:
+			var ch: Dictionary = chapters[chapter]
+			_add_history("Новая глава: "+str(ch["title"]))
+			_toast("Глава завершена. Новая цель обновлена.")
+	_refresh_hud()
+	_save_game()
+	queue_redraw()
+
+func _enter_location(door: Dictionary) -> void:
+	var destination := str(door["to"])
+	if destination == "street" or destination == "avenue" or destination == "square":
+		scene_id = destination
+		player_x = float(door.get("exit",120.0))
+	else:
+		scene_id = destination
+		player_x = 110.0
+	player_y = FLOOR_Y
+	velocity_y = 0.0
+	on_ground = true
+	_add_history("Место: "+str(LOCATIONS[scene_id]["name"]))
+	_refresh_hud()
+	_save_game()
+	queue_redraw()
+
+func _show_dialogue(title: String, role: String, body: String, action_text: String, action: Callable) -> void:
+	dialogue_open = true
+	dialogue_panel.visible = true
+	dialogue_title.text = role+" · "+title
+	dialogue_text.text = body
+	for child in dialogue_buttons.get_children():
+		child.queue_free()
+	var button := Button.new()
+	button.text = action_text
+	button.custom_minimum_size = Vector2(0,44)
+	button.pressed.connect(func(): _close_dialogue(); action.call())
+	dialogue_buttons.add_child(button)
+
+func _close_dialogue() -> void:
+	dialogue_open = false
+	dialogue_panel.visible = false
+
+func _show_journal() -> void:
+	var chapters: Array = PART1 if part == 1 else PART2
+	var notes := "История завершена."
+	if chapter < chapters.size():
+		notes = str(chapters[chapter]["notes"])
+	_show_dialogue("Дневник дела","ЗАПИСИ",notes+"\n\nПоследние события:\n"+ "\n".join(history.slice(maxi(0,history.size()-6),history.size())), "Закрыть", func(): pass)
+
+func _show_ending() -> void:
+	var title := "Первая часть завершена" if part == 1 else "Вторая часть завершена"
+	_show_dialogue(title,"PIXEL · КРИМИНАЛЬНЫЙ АВТОРИТЕТ","История этой части закончена. Прогресс сохранён. Можно перейти к другой части игры.", "Продолжить", func(): pass)
+	_add_history(title)
+
+func _switch_part() -> void:
+	part = 2 if part == 1 else 1
+	chapter = 0
+	scene_id = "street" if part == 1 else "avenue"
+	player_x = 130.0
+	player_y = FLOOR_Y
+	_add_history("Начата часть "+str(part))
+	_refresh_hud()
+	_save_game()
+	queue_redraw()
+
+func _refresh_hud() -> void:
+	var chapters: Array = PART1 if part == 1 else PART2
+	var year := "1996" if part == 1 else "1997"
+	hud_label.text = "КРИМИНАЛЬНЫЙ АВТОРИТЕТ  ·  БЕСПЛАТНО  ·  ЧАСТЬ "+str(part)+"  ·  "+year+"  ·  "+str(LOCATIONS[scene_id]["name"])
+	if chapter >= chapters.size():
+		objective_label.text = "ИСТОРИЯ ЗАВЕРШЕНА"
+		details_label.text = "Можно начать другую часть игры."
+	else:
+		var ch: Dictionary = chapters[chapter]
+		var task := _active_task()
+		objective_label.text = str(ch["title"])+"  |  "+str(ch["objective"])
+		details_label.text = str(ch["desc"])+"   Следующий шаг: "+str(task.get("name",task.get("id","начало"))).replace("_"," ")
+	part_button.text = "Часть 2 →" if part == 1 else "← Часть 1"
+	log_label.clear()
+	for line in history.slice(maxi(0,history.size()-5),history.size()):
+		log_label.append_text("• "+line+"\n")
+
+func _add_history(line: String) -> void:
+	history.append(line)
+	if history.size() > 30:
+		history.pop_front()
+	_refresh_hud()
+
+func _toast(message: String) -> void:
+	toast_text = message
+	toast_left = 2.5
+	queue_redraw()
+
+func _save_game() -> void:
+	var data := {"part":part,"chapter":chapter,"scene":scene_id,"player_x":player_x,"completed":completed,"history":history}
+	var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+
+func _load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH,FileAccess.READ)
+	if not file:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	part = int(parsed.get("part",1))
+	chapter = int(parsed.get("chapter",0))
+	scene_id = str(parsed.get("scene","street"))
+	if not LOCATIONS.has(scene_id):
+		scene_id = "street"
+	player_x = float(parsed.get("player_x",130.0))
+	completed = parsed.get("completed",{})
+	history.assign(parsed.get("history",["Продолжение истории."]))
+	player_y = FLOOR_Y
+
+func _exit_tree() -> void:
+	_save_game()
