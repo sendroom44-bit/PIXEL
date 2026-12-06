@@ -48,14 +48,21 @@ def read_chapter(request, slug, chapter_slug):
     index = chapters.index(chapter)
     previous_chapter = chapters[index - 1] if index > 0 else None
     next_chapter = chapters[index + 1] if index + 1 < len(chapters) else None
+    saved_position = 0
     if request.user.is_authenticated:
-        ReadingProgress.objects.update_or_create(
+        progress, created = ReadingProgress.objects.get_or_create(
             user=request.user, book=book,
             defaults={'chapter': chapter, 'position': 0},
         )
+        if not created and progress.chapter_id != chapter.id:
+            progress.chapter = chapter
+            progress.position = 0
+            progress.save(update_fields=['chapter', 'position', 'updated_at'])
+        saved_position = progress.position
     return render(request, 'books/reader.html', {
         'book': book, 'chapter': chapter,
         'previous_chapter': previous_chapter, 'next_chapter': next_chapter,
+        'saved_position': saved_position,
     })
 
 
