@@ -20,7 +20,7 @@ CSRF_TRUSTED_ORIGINS = [f'https://{RENDER_HOST}'] if RENDER_HOST else []
 INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
-    'games', 'ckeditor', 'ckeditor_uploader',
+    'games', 'books', 'ckeditor', 'ckeditor_uploader',
 ]
 
 MIDDLEWARE = [
