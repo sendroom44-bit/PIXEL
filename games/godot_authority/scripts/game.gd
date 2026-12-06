@@ -13,6 +13,9 @@ var player_y := FLOOR_Y
 var velocity_y := 0.0
 var on_ground := true
 var facing := 1.0
+var touch_left := false
+var touch_right := false
+var touch_jump := false
 var camera_x := 0.0
 var dialogue_open := false
 var completed: Dictionary = {}
@@ -111,7 +114,7 @@ const PART2 := [
 	{"title":"6 · Старые связи","objective":"Поговори с журналистом и знакомым на вокзале","desc":"Собери две части одной истории.","notes":"Два независимых источника подтверждают существование покровителя второй стороны.","tasks":[{"id":"journalist","scene":"square","x":650.0,"type":"person"},{"id":"informant","scene":"station","x":850.0,"type":"person"}]},
 	{"title":"7 · Давление","objective":"Вернись к первому авторитету","desc":"Обсуди документы и новые проблемы города.","notes":"На фоне конфликта усиливается давление на обе стороны.","tasks":[{"id":"oldboss_return","scene":"office","x":760.0,"type":"person"}]},
 	{"title":"8 · Последняя цель","objective":"Найди второго авторитета на старом складе","desc":"Финальная встреча с соперником первого авторитета.","notes":"Кажется, что война подходит к концу. Но у второго авторитета есть покровитель.","tasks":[{"id":"secondboss","scene":"warehouse","x":950.0,"type":"person"}]},
-	{"title":"Финал · Жуков","objective":"Выслушай Андрея Жукова","desc":"Начальник милиции сам выходит на разговор.","notes":"Андрей Жуков раскрывает, что стоял за поддержкой второго авторитета и является отцом Виктора Жукова.","tasks":[{"id":"andrey_zhukov","scene":"police","x":840.0,"type":"final"}]}
+	{"title":"Финал · Жуков","objective":"Выслушай Андрея Жукова","desc":"Начальник милиции сам выходит на разговор.","notes":"Андрей Жуков раскрывает, что стоял за поддержкой второго авторитета и является отцом Виктора Жукова.","tasks":[{"id":"andrey_zhukov","scene":"police","x":1000.0,"type":"final"}]}
 ]
 
 var active_tasks: Array = []
@@ -129,10 +132,14 @@ func _process(delta: float) -> void:
 	if dialogue_open:
 		return
 	var direction := Input.get_axis("ui_left", "ui_right")
-	if Input.is_key_pressed(KEY_A):
+	if Input.is_key_pressed(KEY_A) or touch_left:
 		direction -= 1.0
-	if Input.is_key_pressed(KEY_D):
+	if Input.is_key_pressed(KEY_D) or touch_right:
 		direction += 1.0
+	if touch_jump and on_ground:
+		velocity_y = -440.0
+		on_ground = false
+		touch_jump = false
 	direction = clampf(direction, -1.0, 1.0)
 	if direction != 0.0:
 		facing = signf(direction)
@@ -220,6 +227,32 @@ func _build_ui() -> void:
 	help.position = Vector2(14, 150)
 	help.add_theme_color_override("font_color", Color(0.88,0.84,0.78))
 	root.add_child(help)
+	var touch_row := HBoxContainer.new()
+	touch_row.position = Vector2(610, 390)
+	touch_row.add_theme_constant_override("separation", 6)
+	root.add_child(touch_row)
+	var left_button := Button.new()
+	left_button.text = "←"
+	left_button.custom_minimum_size = Vector2(58, 48)
+	left_button.button_down.connect(func(): touch_left = true)
+	left_button.button_up.connect(func(): touch_left = false)
+	touch_row.add_child(left_button)
+	var right_button := Button.new()
+	right_button.text = "→"
+	right_button.custom_minimum_size = Vector2(58, 48)
+	right_button.button_down.connect(func(): touch_right = true)
+	right_button.button_up.connect(func(): touch_right = false)
+	touch_row.add_child(right_button)
+	var jump_button := Button.new()
+	jump_button.text = "↑"
+	jump_button.custom_minimum_size = Vector2(58, 48)
+	jump_button.button_down.connect(func(): touch_jump = true)
+	touch_row.add_child(jump_button)
+	var action_touch := Button.new()
+	action_touch.text = "E"
+	action_touch.custom_minimum_size = Vector2(58, 48)
+	action_touch.pressed.connect(_interact)
+	touch_row.add_child(action_touch)
 	var log_panel := PanelContainer.new()
 	log_panel.position = Vector2(12, 455)
 	log_panel.size = Vector2(936, 72)
@@ -343,7 +376,7 @@ func _people_here() -> Array:
 	if part == 2 and scene_id == "avenue":
 		result.append({"id":"courier","x":590.0,"name":"Курьер","role":"Местный житель","text":"Говорят, второй авторитет собирает вокруг себя половину города."})
 	if part == 2 and scene_id == "police":
-		result.append({"id":"andrey_zhukov","x":840.0,"name":"Андрей Жуков","role":"Начальник милиции","text":"Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."})
+		result.append({"id":"andrey_zhukov","x":1000.0,"name":"Андрей Жуков","role":"Начальник милиции","text":"Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."})
 	return result
 
 func _current_tasks() -> Array:
