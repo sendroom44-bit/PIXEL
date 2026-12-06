@@ -534,7 +534,7 @@ func _switch_part() -> void:
 func _refresh_hud() -> void:
 	var chapters: Array = PART1 if part == 1 else PART2
 	var year := "1996" if part == 1 else "1997"
-	hud_label.text = "КРИМИНАЛЬНЫЙ АВТОРИТЕТ  ·  ЧАСТЬ "+str(part)+"  ·  "+year+"  ·  "+str(LOCATIONS[scene_id]["name"])
+	hud_label.text = "КРИМИНАЛЬНЫЙ АВТОРИТЕТ  ·  БЕСПЛАТНО  ·  ЧАСТЬ "+str(part)+"  ·  "+year+"  ·  "+str(LOCATIONS[scene_id]["name"])
 	if chapter >= chapters.size():
 		objective_label.text = "ИСТОРИЯ ЗАВЕРШЕНА"
 		details_label.text = "Можно начать другую часть игры."
