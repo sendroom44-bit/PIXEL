@@ -57,7 +57,7 @@
 <section class="games-section" id="games">
   <div><span class="eyebrow">НЕБОЛЬШОЕ ДОПОЛНЕНИЕ</span><h2>Игровая комната</h2><p>Игры остаются на PIXEL, но теперь они дополняют литературный портал, а не занимают его главное место.</p></div>
   <div class="game-mini-grid">
-    {% for game in games %}<a href="/{{ game.slug }}/" class="game-mini"><span>🎮</span><b>{{ game.name }}</b><small>{{ game.description|truncatechars:65 }}</small></a>{% empty %}<a href="/games/" class="game-mini"><span>🎮</span><b>Коллекция игр</b><small>Перейти к играм PIXEL</small></a>{% endfor %}
+    {% for game in games %}<a href="/games/" class="game-mini"><span>🎮</span><b>{{ game.name }}</b><small>{{ game.description|truncatechars:65 }}</small></a>{% empty %}<a href="/games/" class="game-mini"><span>🎮</span><b>Коллекция игр</b><small>Перейти к играм PIXEL</small></a>{% endfor %}
   </div>
   <a class="text-link" href="/games/">Все игры PIXEL →</a>
 </section>
