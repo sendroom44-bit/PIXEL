@@ -137,6 +137,7 @@ func _draw() -> void:
 		BACKDROP_ATLAS,
 		Rect2(0, 0, 960, 540),
 		Rect2(0, source_y, 960, 540),
+		Color.WHITE,
 		false
 	)
 
