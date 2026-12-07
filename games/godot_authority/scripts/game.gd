@@ -33,6 +33,7 @@ var dialogue_text: Label
 var dialogue_buttons: VBoxContainer
 var part_button: Button
 var cinematic: CanvasItem
+var splash_screen: Control
 var ending_after_cutscene := false
 
 const LOCATIONS := {
@@ -157,11 +158,19 @@ var active_tasks: Array = []
 
 func _ready() -> void:
 	_build_ui()
+	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_load_game()
+	if not has_save:
+		part = 3
+		chapter = 0
+		scene_id = "conference"
+		player_x = 130.0
+		player_y = FLOOR_Y
+		completed = {}
+		history = ["1998 год. Зареченск. Начало новой истории."]
 	_refresh_hud()
 	queue_redraw()
-	if part == 3 and chapter == 0 and not _is_task_done("boss_meeting"):
-		_play_cutscene("intro")
+	_show_splash()
 
 func _process(delta: float) -> void:
 	if toast_left > 0.0:
@@ -191,7 +200,8 @@ func _process(delta: float) -> void:
 			velocity_y = 0.0
 			on_ground = true
 	camera_x = clampf(player_x - VIEW.x * 0.5, 0.0, float(LOCATIONS[scene_id]["width"]) - VIEW.x)
-	queue_redraw()
+	if direction != 0.0 or not on_ground or toast_left > 0.0:
+		queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dialogue_open or (cinematic != null and cinematic.visible):
@@ -324,6 +334,135 @@ func _build_ui() -> void:
 	cinematic = preload("res://scripts/cinematic.gd").new()
 	root.add_child(cinematic)
 	cinematic.connect("finished", Callable(self, "_on_cinematic_finished"))
+	_build_splash(root)
+
+
+func _build_splash(root: Control) -> void:
+	splash_screen = Control.new()
+	splash_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_screen.z_index = 100
+	root.add_child(splash_screen)
+
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("#08090e")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_screen.add_child(backdrop)
+
+	var top_line := ColorRect.new()
+	top_line.color = Color("#9b7548")
+	top_line.position = Vector2(0, 7)
+	top_line.size = Vector2(960, 2)
+	splash_screen.add_child(top_line)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_screen.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(600, 390)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#15151b")
+	panel_style.border_color = Color("#59452f")
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 38)
+	margin.add_theme_constant_override("margin_right", 38)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	panel.add_child(margin)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 13)
+	margin.add_child(column)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "PIXEL представляет"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_font_size_override("font_size", 14)
+	eyebrow.add_theme_color_override("font_color", Color("#c5a779"))
+	column.add_child(eyebrow)
+
+	var title := Label.new()
+	title.text = "КРИМИНАЛЬНЫЙ\nАВТОРИТЕТ"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_color_override("font_color", Color("#f0e5d2"))
+	column.add_child(title)
+
+	var part_title := Label.new()
+	part_title.text = "ЧАСТЬ III  ·  ЗАРЕЧЕНСК, 1998"
+	part_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	part_title.add_theme_font_size_override("font_size", 16)
+	part_title.add_theme_color_override("font_color", Color("#c79b61"))
+	column.add_child(part_title)
+
+	var separator := ColorRect.new()
+	separator.color = Color("#51402e")
+	separator.custom_minimum_size = Vector2(0, 1)
+	column.add_child(separator)
+
+	var description := Label.new()
+	description.text = "Предательство. Семейная тайна. Последняя война за город."
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 15)
+	description.add_theme_color_override("font_color", Color("#c8c0b4"))
+	column.add_child(description)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 8)
+	column.add_child(spacer)
+
+	var start_button := Button.new()
+	start_button.text = "НОВАЯ ИСТОРИЯ · ЧАСТЬ III"
+	start_button.custom_minimum_size = Vector2(0, 48)
+	start_button.pressed.connect(_start_part_three)
+	column.add_child(start_button)
+
+	var continue_button := Button.new()
+	continue_button.text = "Продолжить сохранение"
+	continue_button.custom_minimum_size = Vector2(0, 42)
+	continue_button.pressed.connect(_continue_from_splash)
+	column.add_child(continue_button)
+
+	var hint := Label.new()
+	hint.text = "A / D — движение     E — действие     ПРОБЕЛ — прыжок"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color("#82796d"))
+	column.add_child(hint)
+
+
+func _show_splash() -> void:
+	if splash_screen != null:
+		splash_screen.visible = true
+
+
+func _continue_from_splash() -> void:
+	splash_screen.visible = false
+	if part == 3 and chapter == 0 and not _is_task_done("boss_meeting"):
+		_play_cutscene("intro")
+
+
+func _start_part_three() -> void:
+	part = 3
+	chapter = 0
+	scene_id = "conference"
+	player_x = 130.0
+	player_y = FLOOR_Y
+	velocity_y = 0.0
+	on_ground = true
+	completed = {}
+	history = ["1998 год. Зареченск.", "Начата третья часть истории."]
+	_refresh_hud()
+	_save_game()
+	queue_redraw()
+	splash_screen.visible = false
+	_play_cutscene("intro")
 
 func _draw_background() -> void:
 	var loc: Dictionary = LOCATIONS[scene_id]
@@ -606,11 +745,13 @@ func _play_cutscene(kind: String) -> void:
 	var sequence: Array = []
 	if kind == "intro":
 		sequence = [
-			{"tone":"black","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"НОВАЯ ЧАСТЬ · НОВАЯ ВОЙНА","duration":2.8,"zoom":1.0,"shift":0.0,"people":[]},
-			{"tone":"office","chapter":"КАДРЫ ИЗ ПРЕДЫДУЩЕЙ ЧАСТИ","subtitle":"Зареченск. Переговоры Андрея Жукова и Первого авторитета.","zoom":1.12,"shift":-18.0,"people":[{"x":300,"y":340,"color":"#28242a"},{"x":680,"y":340,"color":"#3b3030"}]},
-			{"tone":"street","chapter":"ВОСПОМИНАНИЕ","subtitle":"Переговоры заканчиваются нападением. Камера остаётся на пустой улице.","zoom":1.16,"shift":30.0,"people":[{"x":470,"y":355,"color":"#15171d"}]},
-			{"tone":"hospital","chapter":"ПОСЛЕ ПЕРЕГОВОРОВ","subtitle":"Ты приходишь в себя. Впереди — разговор с Первым авторитетом.","zoom":1.08,"shift":-12.0,"people":[{"x":350,"y":345,"color":"#20272b"},{"x":700,"y":350,"color":"#37302b"}]},
-			{"tone":"office","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"— Люди Жукова отправляют моих людей в тюрьму. Надо с ним разобраться.","zoom":1.1,"shift":14.0,"people":[{"x":340,"y":340,"color":"#25232a"},{"x":680,"y":340,"color":"#302b30"}]}
+			{"tone":"black","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"ЗАРЕЧЕНСК. 1998 ГОД.\nГОРОД БОЛЬШЕ НЕ ПРИНАДЛЕЖИТ НИКОМУ.","duration":3.2,"zoom":1.0,"shift":0.0,"people":[]},
+			{"tone":"street","chapter":"ЗАРЕЧЕНСК · НОЧЬ","subtitle":"Дождь смывает следы, но не старые долги.","duration":4.2,"zoom":1.13,"shift":-26.0,"rain":true,"people":[{"x":250,"y":355,"color":"#171a21"},{"x":730,"y":355,"color":"#242128"}]},
+			{"tone":"office","chapter":"ПОСЛЕДНИЕ ПЕРЕГОВОРЫ","subtitle":"Первый авторитет: «Жуков решил, что может забрать у меня весь город».","duration":4.4,"zoom":1.16,"shift":-20.0,"people":[{"x":300,"y":350,"color":"#24232a"},{"x":680,"y":350,"color":"#3a3030"}]},
+			{"tone":"office","chapter":"ПРЕДАТЕЛЬСТВО","subtitle":"«Ты слишком много знаешь». В комнате становится тихо.","duration":3.2,"zoom":1.24,"shift":24.0,"people":[{"x":390,"y":350,"color":"#24232a"},{"x":650,"y":350,"color":"#3a3030"}]},
+			{"tone":"street","chapter":"ВЫСТРЕЛ","subtitle":"Резкая вспышка. Один выстрел — и прежняя жизнь заканчивается.","duration":2.1,"zoom":1.2,"shift":-12.0,"flash":true,"rain":true,"people":[{"x":420,"y":350,"color":"#202128"},{"x":610,"y":350,"color":"#3a3030","pose":"fallen"}]},
+			{"tone":"hospital","chapter":"ПОСЛЕ НАПАДЕНИЯ","subtitle":"Ты выжил. Третий авторитет оплатил лечение и ждёт разговора.","duration":4.0,"zoom":1.12,"shift":18.0,"people":[{"x":350,"y":345,"color":"#20272b"},{"x":700,"y":350,"color":"#37302b"}]},
+			{"tone":"office","chapter":"НОВАЯ ВОЙНА","subtitle":"— Люди Жукова отправляют моих людей в тюрьму. Надо с ним разобраться.","duration":4.2,"zoom":1.14,"shift":14.0,"people":[{"x":340,"y":340,"color":"#25232a"},{"x":680,"y":340,"color":"#302b30"}]}
 		]
 	elif kind == "lawyer":
 		sequence = [
