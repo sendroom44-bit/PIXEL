@@ -32,6 +32,8 @@ var dialogue_title: Label
 var dialogue_text: Label
 var dialogue_buttons: VBoxContainer
 var part_button: Button
+var cinematic: Control
+var ending_after_cutscene := false
 
 const LOCATIONS := {
 	"street": {"name":"Улица Горького", "width":3900.0, "kind":"city", "doors":[
@@ -62,7 +64,12 @@ const LOCATIONS := {
 		{"x":900.0,"label":"Архив администрации","to":"archive","exit":90.0},
 		{"x":1550.0,"label":"Старый вокзал","to":"station","exit":90.0}]},
 	"archive":{"name":"Архив администрации","width":1100.0,"kind":"inside","doors":[{"x":80.0,"label":"На площадь","to":"square","exit":1000.0}]},
-	"station":{"name":"Старый вокзал","width":1400.0,"kind":"inside","doors":[{"x":80.0,"label":"На площадь","to":"square","exit":1600.0}]}
+	"station":{"name":"Старый вокзал","width":1400.0,"kind":"inside","doors":[{"x":80.0,"label":"На площадь","to":"square","exit":1600.0}]},
+	"conference":{"name":"Переговорная","width":1200.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"avenue","exit":300.0}]},
+	"law_office":{"name":"Юридическая контора","width":1200.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"avenue","exit":700.0}]},
+	"clinic":{"name":"Частная клиника","width":1200.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"avenue","exit":1700.0}]},
+	"zhukov_office":{"name":"Кабинет Виктора Жукова","width":1200.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"avenue","exit":1500.0}]},
+	"hangar":{"name":"Промышленный ангар","width":1500.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"avenue","exit":2180.0}]}
 }
 
 const PEOPLE := {
@@ -90,7 +97,21 @@ const PEOPLE := {
 		{"id":"contact","x":900.0,"name":"Посредник","role":"Знакомый второго авторитета","text":"Второй авторитет уверен, что за ним есть серьёзная защита."}],
 	"square":[{"id":"journalist","x":650.0,"name":"Журналист","role":"Городская газета","text":"Я готовлю материал о закрытом заседании. Имя Жукова там звучало не один раз."}],
 	"archive":[{"id":"clerk","x":720.0,"name":"Архивариус","role":"Служащий","text":"Старые договоры лежат в папке у окна. Часть бумаг недавно перекладывали."}],
-	"station":[{"id":"informant","x":850.0,"name":"Знакомый","role":"Человек с новостями","text":"Второй авторитет давно не действует самостоятельно. Кто-то прикрывает его от неприятностей."}]
+	"station":[{"id":"informant","x":850.0,"name":"Знакомый","role":"Человек с новостями","text":"Второй авторитет давно не действует самостоятельно. Кто-то прикрывает его от неприятностей."}],
+	"conference":[
+		{"id":"boss_meeting","x":330.0,"name":"Первый авторитет","role":"Закрытые переговоры","text":"Люди Жукова начали отправлять моих людей за решётку. Теперь он пытается выбить меня через суд. Разберись с ним, но сначала подготовь юридический ответ."},
+		{"id":"zhukov_meeting","x":790.0,"name":"Андрей Жуков","role":"Сторона переговоров","text":"Ваши люди больше не смогут прикрываться старыми договорённостями. В этот раз всё решат документы."}
+	],
+	"law_office":[
+		{"id":"lawyer_team","x":390.0,"name":"Старший юрист","role":"Твоя юридическая команда","text":"Мы собрали сильную команду адвокатов. Теперь можно переходить к сбору доказательств."},
+		{"id":"lawyer","x":790.0,"name":"Адвокат Жукова","role":"Ключевой свидетель","text":"В компании Жукова прошёл перевод одного миллиона долларов без согласования с акционерами. Есть и другие нарушения, но этот документ пока не удалось убрать."}
+	],
+	"clinic":[{"id":"third_authority","x":720.0,"name":"Третий авторитет","role":"Неожиданный союзник","text":"Жуков предал и меня. Я помогу тебе: врачи, деньги, юристы и люди будут в твоём распоряжении."}],
+	"zhukov_office":[{"id":"viktor","x":760.0,"name":"Виктор Жуков","role":"Кабинет руководителя","text":"Вы пришли не по адресу. Я не собираюсь обсуждать с вами дела компании."}],
+	"hangar":[
+		{"id":"second_authority","x":470.0,"name":"Второй авторитет","role":"Нежданный гость","text":"Ты ожидал Андрея? За Виктором приехал я. Жуков снова использовал всех вокруг."},
+		{"id":"andrey_zhukov","x":890.0,"name":"Андрей Жуков","role":"Главный противник","text":"Ты хотел увидеть меня. Тогда выслушай правду: я твой биологический отец."}
+	]
 }
 
 const PART1 := [
@@ -117,6 +138,16 @@ const PART2 := [
 	{"title":"Финал · Жуков","objective":"Выслушай Андрея Жукова","desc":"Начальник милиции сам выходит на разговор.","notes":"Андрей Жуков раскрывает, что стоял за поддержкой второго авторитета и является отцом Виктора Жукова.","tasks":[{"id":"andrey_zhukov","scene":"police","x":1000.0,"type":"final"}]}
 ]
 
+const PART3 := [
+	{"title":"Пролог · Переговоры","objective":"Выслушай Первого авторитета","desc":"После неудачных переговоров с Андреем Жуковым конфликт выходит на новый уровень.","notes":"Видеокат-сцена воссоздаёт события прошлой части: переговоры, нападение и разговор в кабинете Первого авторитета.","tasks":[{"id":"boss_meeting","scene":"conference","x":330.0,"type":"person"}]},
+	{"title":"1 · Юридическая защита","objective":"Собери команду адвокатов","desc":"Первый авторитет хочет ответить Жукову через документы и суды. Найди старшего юриста.","notes":"Ты нанимаешь дорогих адвокатов и юристов. Это начало юридического противостояния.","tasks":[{"id":"lawyer_team","scene":"law_office","x":390.0,"type":"person"}]},
+	{"title":"2 · Чужой адвокат","objective":"Получи сведения о компании Жукова","desc":"Ключевой адвокат Жукова становится источником компромата. Найди его и изучи переданные документы.","notes":"В материалах обнаруживается перевод одного миллиона долларов без согласования с акционерами. Мелкие нарушения начинают устранять, но этот эпизод остаётся в деле.","tasks":[{"id":"lawyer","scene":"law_office","x":790.0,"type":"person"},{"id":"million_file","scene":"law_office","x":500.0,"type":"item","name":"Документы на миллион","text":"Документы подтверждают перевод одного миллиона долларов без согласования с акционерами. Это главный оставшийся компромат."}]},
+	{"title":"3 · Покушение","objective":"Встреться с Третьим авторитетом","desc":"После покушения ты приходишь в себя в частной клинике. Неожиданный союзник предлагает помощь.","notes":"Тебя спасает Третий авторитет, которого Жуков тоже предал. Он предоставляет врачей, деньги, юристов и поддержку.","tasks":[{"id":"third_authority","scene":"clinic","x":720.0,"type":"person"}]},
+	{"title":"4 · Виктор Жуков","objective":"Найди Виктора","desc":"Третий авторитет помогает добраться до кабинета Виктора Жукова. Теперь у тебя есть возможность потребовать встречу с Андреем.","notes":"Виктор оказывается в центре конфликта. Его доставляют в ангар; сцена показана постановочно, без подробностей насилия.","tasks":[{"id":"viktor","scene":"zhukov_office","x":760.0,"type":"person"}]},
+	{"title":"5 · Ангар","objective":"Встреться с Андреем Жуковым","desc":"За Виктором приезжает Второй авторитет, а затем появляется Андрей. Встреча заканчивается раскрытием семейной тайны.","notes":"Андрей Жуков оказывается твоим биологическим отцом. Виктор узнаёт правду слишком поздно.","tasks":[{"id":"second_authority","scene":"hangar","x":470.0,"type":"person"},{"id":"andrey_zhukov","scene":"hangar","x":890.0,"type":"person"}]},
+	{"title":"Финал · Предательство","objective":"Вернись к Первому авторитету","desc":"Компромат исчезает. Теперь Первый авторитет пытается избавиться и от тебя.","notes":"Первый авторитет уничтожает компромат и раскрывает своё истинное отношение к тебе. Финал оставляет вопрос о продолжении.","tasks":[{"id":"first_authority_final","scene":"office","x":940.0,"type":"person"}]}
+]
+
 var active_tasks: Array = []
 
 func _ready() -> void:
@@ -124,12 +155,14 @@ func _ready() -> void:
 	_load_game()
 	_refresh_hud()
 	queue_redraw()
+	if part == 3 and chapter == 0 and not _is_task_done("boss_meeting"):
+		_play_cutscene("intro")
 
 func _process(delta: float) -> void:
 	if toast_left > 0.0:
 		toast_left -= delta
 		queue_redraw()
-	if dialogue_open:
+	if dialogue_open or (cinematic != null and cinematic.visible):
 		return
 	var direction := Input.get_axis("ui_left", "ui_right")
 	if Input.is_key_pressed(KEY_A) or touch_left:
@@ -156,7 +189,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue_open:
+	if dialogue_open or (cinematic != null and cinematic.visible):
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
 		_interact()
@@ -283,6 +316,9 @@ func _build_ui() -> void:
 	close_button.text = "Закрыть"
 	close_button.pressed.connect(_close_dialogue)
 	dialog_box.add_child(close_button)
+	cinematic = preload("res://scripts/cinematic.gd").new()
+	root.add_child(cinematic)
+	cinematic.finished.connect(_on_cinematic_finished)
 
 func _draw_background() -> void:
 	var loc: Dictionary = LOCATIONS[scene_id]
@@ -384,10 +420,12 @@ func _people_here() -> Array:
 		result.append({"id":"courier","x":590.0,"name":"Курьер","role":"Местный житель","text":"Говорят, второй авторитет собирает вокруг себя половину города."})
 	if part == 2 and scene_id == "police":
 		result.append({"id":"andrey_zhukov","x":1000.0,"name":"Андрей Жуков","role":"Начальник милиции","text":"Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."})
+	if part == 3 and scene_id == "office":
+		result.append({"id":"first_authority_final","x":940.0,"name":"Первый авторитет","role":"Последняя встреча","text":"Ты слишком много узнал. Компромат больше никому не поможет."})
 	return result
 
 func _current_tasks() -> Array:
-	var chapters: Array = PART1 if part == 1 else PART2
+	var chapters: Array = _chapters_for_part()
 	if chapter >= chapters.size(): return []
 	return chapters[chapter]["tasks"]
 
@@ -451,6 +489,16 @@ func _open_task_dialog(id: String, title: String, role: String, text_value: Stri
 		final_text = "— Я поддерживал второго авторитета. Виктор Жуков — мой сын. Ты наконец добрался до настоящей причины происходящего."
 	if part == 2 and id == "oldboss" and expected == "oldboss_return":
 		final_text = "— Город меняется. Теперь ты знаешь, кто стоит за второй стороной. Но эта история ещё не закончена."
+	if part == 3 and id == "lawyer":
+		final_text = "— В компании Жукова провели перевод одного миллиона долларов без согласования с акционерами. Мелкие нарушения сейчас подчищают, но этот перевод остаётся в документах."
+	if part == 3 and id == "third_authority":
+		final_text = "— Жуков предал и меня. Я помогу тебе врачами, деньгами, юристами и людьми. Теперь у тебя есть союзник."
+	if part == 3 and id == "second_authority":
+		final_text = "— Ты ждал Андрея? За Виктором приехал я. Он снова всех использовал. Уезжай, пока ещё можешь."
+	if part == 3 and id == "andrey_zhukov":
+		final_text = "— Ты хотел увидеть меня. Тогда выслушай правду: я твой биологический отец."
+	if part == 3 and id == "first_authority_final":
+		final_text = "— Ты выполнил свою работу. Но теперь компромат уничтожен, а ты знаешь слишком много. На этом наша история заканчивается."
 	_show_dialogue(title,role,final_text, "Продолжить", func():
 		if accepted:
 			_complete_task(id)
@@ -471,7 +519,11 @@ func _complete_task(id: String) -> void:
 			break
 	if all_done:
 		chapter += 1
-		var chapters: Array = PART1 if part == 1 else PART2
+		var chapters: Array = _chapters_for_part()
+		if part == 3 and chapter == 3:
+			_play_cutscene("attack")
+		elif part == 3 and chapter == 6:
+			_play_cutscene("reveal")
 		if chapter >= chapters.size():
 			_show_ending()
 		else:
@@ -516,31 +568,85 @@ func _close_dialogue() -> void:
 	dialogue_panel.visible = false
 
 func _show_journal() -> void:
-	var chapters: Array = PART1 if part == 1 else PART2
+	var chapters: Array = _chapters_for_part()
 	var notes := "История завершена."
 	if chapter < chapters.size():
 		notes = str(chapters[chapter]["notes"])
 	_show_dialogue("Дневник дела","ЗАПИСИ",notes+"\n\nПоследние события:\n"+ "\n".join(history.slice(maxi(0,history.size()-6),history.size())), "Закрыть", func(): pass)
 
 func _show_ending() -> void:
+	if part == 3:
+		ending_after_cutscene = true
+		_play_cutscene("ending")
+		_add_history("Третья часть завершена")
+		return
 	var title := "Первая часть завершена" if part == 1 else "Вторая часть завершена"
 	_show_dialogue(title,"PIXEL · КРИМИНАЛЬНЫЙ АВТОРИТЕТ","История этой части закончена. Прогресс сохранён. Можно перейти к другой части игры.", "Продолжить", func(): pass)
 	_add_history(title)
 
+func _chapters_for_part() -> Array:
+	if part == 1:
+		return PART1
+	if part == 2:
+		return PART2
+	return PART3
+
+func _play_cutscene(kind: String) -> void:
+	if cinematic == null:
+		return
+	var sequence: Array = []
+	if kind == "intro":
+		sequence = [
+			{"tone":"office","chapter":"КАДРЫ ИЗ ПРЕДЫДУЩЕЙ ЧАСТИ","subtitle":"Зареченск. Переговоры Андрея Жукова и Первого авторитета.","zoom":1.12,"shift":-18.0,"people":[{"x":300,"y":340,"color":"#28242a"},{"x":680,"y":340,"color":"#3b3030"}]},
+			{"tone":"street","chapter":"ВОСПОМИНАНИЕ","subtitle":"Переговоры заканчиваются нападением. Камера остаётся на пустой улице.","zoom":1.16,"shift":30.0,"people":[{"x":470,"y":355,"color":"#15171d"}]},
+			{"tone":"hospital","chapter":"ПОСЛЕ ПЕРЕГОВОРОВ","subtitle":"Ты приходишь в себя. Впереди — разговор с Первым авторитетом.","zoom":1.08,"shift":-12.0,"people":[{"x":350,"y":345,"color":"#20272b"},{"x":700,"y":350,"color":"#37302b"}]},
+			{"tone":"office","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"— Люди Жукова отправляют моих людей в тюрьму. Надо с ним разобраться.","zoom":1.1,"shift":14.0,"people":[{"x":340,"y":340,"color":"#25232a"},{"x":680,"y":340,"color":"#302b30"}]}
+		]
+	elif kind == "attack":
+		sequence = [
+			{"tone":"street","chapter":"ПОКУШЕНИЕ","subtitle":"На тебя нападают. Кадр обрывается, звук резко стихает.","zoom":1.18,"shift":-24.0,"people":[{"x":450,"y":350,"color":"#1b1c22"},{"x":570,"y":350,"color":"#302a2a"}]},
+			{"tone":"hospital","chapter":"ЧАСТНАЯ КЛИНИКА","subtitle":"Ты выжил. Третий авторитет оплатил лечение и ждёт разговора.","zoom":1.1,"shift":18.0,"people":[{"x":350,"y":350,"color":"#242a2b"},{"x":700,"y":350,"color":"#332b2b"}]}
+		]
+	elif kind == "reveal":
+		sequence = [
+			{"tone":"warehouse","chapter":"АНГАР","subtitle":"За Виктором приезжает не Андрей, а Второй авторитет.","zoom":1.12,"shift":-20.0,"people":[{"x":300,"y":350,"color":"#28242a"},{"x":650,"y":350,"color":"#343039"}]},
+			{"tone":"warehouse","chapter":"ПОСЛЕДНЯЯ ВСТРЕЧА","subtitle":"Андрей появляется в ангаре. Виктор бросается к нему.","zoom":1.16,"shift":24.0,"people":[{"x":430,"y":350,"color":"#24252b"},{"x":700,"y":350,"color":"#393033"}]},
+			{"tone":"warehouse","chapter":"ПРАВДА","subtitle":"— Андрей Жуков был твоим биологическим отцом.","zoom":1.2,"shift":0.0,"people":[{"x":470,"y":350,"color":"#202126"},{"x":620,"y":350,"color":"#3b3030"}]}
+		]
+	elif kind == "ending":
+		sequence = [
+			{"tone":"documents","chapter":"КОМПРОМАТ","subtitle":"Первый авторитет уничтожает документы на миллион долларов.","zoom":1.12,"shift":-18.0,"people":[{"x":650,"y":350,"color":"#28242a"}]},
+			{"tone":"office","chapter":"ПРЕДАТЕЛЬСТВО","subtitle":"Тот, кому ты помогал, теперь считает тебя угрозой.","zoom":1.16,"shift":22.0,"people":[{"x":340,"y":350,"color":"#24252b"},{"x":690,"y":350,"color":"#383034"}]},
+			{"tone":"street","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"Чёрный экран. История продолжается…","zoom":1.04,"shift":0.0,"people":[]}
+		]
+	cinematic.play(sequence)
+
+func _on_cinematic_finished() -> void:
+	if ending_after_cutscene:
+		ending_after_cutscene = false
+		_show_dialogue("КОНЕЦ?","КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","Первый авторитет уничтожил компромат и попытался избавиться от тебя. Но почему он так боялся правды? ПРОДОЛЖЕНИЕ СЛЕДУЕТ.", "В титры", func(): pass)
+
 func _switch_part() -> void:
-	part = 2 if part == 1 else 1
+	part = 1 if part >= 3 else part + 1
 	chapter = 0
-	scene_id = "street" if part == 1 else "avenue"
+	if part == 1:
+		scene_id = "street"
+	elif part == 2:
+		scene_id = "avenue"
+	else:
+		scene_id = "conference"
 	player_x = 130.0
 	player_y = FLOOR_Y
 	_add_history("Начата часть "+str(part))
 	_refresh_hud()
 	_save_game()
 	queue_redraw()
+	if part == 3:
+		_play_cutscene("intro")
 
 func _refresh_hud() -> void:
-	var chapters: Array = PART1 if part == 1 else PART2
-	var year := "1996" if part == 1 else "1997"
+	var chapters: Array = _chapters_for_part()
+	var year := "1996" if part == 1 else ("1997" if part == 2 else "ПРОДОЛЖЕНИЕ")
 	hud_label.text = "КРИМИНАЛЬНЫЙ АВТОРИТЕТ  ·  БЕСПЛАТНО  ·  ЧАСТЬ "+str(part)+"  ·  "+year+"  ·  "+str(LOCATIONS[scene_id]["name"])
 	if chapter >= chapters.size():
 		objective_label.text = "ИСТОРИЯ ЗАВЕРШЕНА"
@@ -550,7 +656,7 @@ func _refresh_hud() -> void:
 		var task := _active_task()
 		objective_label.text = str(ch["title"])+"  |  "+str(ch["objective"])
 		details_label.text = str(ch["desc"])+"   Следующий шаг: "+str(task.get("name",task.get("id","начало"))).replace("_"," ")
-	part_button.text = "Часть 2 →" if part == 1 else "← Часть 1"
+	part_button.text = "Часть 2 →" if part == 1 else ("Часть 3 →" if part == 2 else "← Часть 1")
 	log_label.clear()
 	for line in history.slice(maxi(0,history.size()-5),history.size()):
 		log_label.append_text("• "+line+"\n")
@@ -581,7 +687,7 @@ func _load_game() -> void:
 	var parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
-	part = int(parsed.get("part",1))
+	part = clampi(int(parsed.get("part",1)), 1, 3)
 	chapter = int(parsed.get("chapter",0))
 	scene_id = str(parsed.get("scene","street"))
 	if not LOCATIONS.has(scene_id):
