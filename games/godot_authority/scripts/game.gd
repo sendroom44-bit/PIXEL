@@ -176,6 +176,8 @@ func _process(delta: float) -> void:
 	if toast_left > 0.0:
 		toast_left -= delta
 		queue_redraw()
+	if splash_screen != null and splash_screen.visible:
+		return
 	if dialogue_open or (cinematic != null and cinematic.visible):
 		return
 	var direction := Input.get_axis("ui_left", "ui_right")
@@ -204,7 +206,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue_open or (cinematic != null and cinematic.visible):
+	if (splash_screen != null and splash_screen.visible) or dialogue_open or (cinematic != null and cinematic.visible):
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
 		_interact()
