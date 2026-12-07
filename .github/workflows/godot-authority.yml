@@ -39,12 +39,37 @@ jobs:
           cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Import and validate project
-        run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path games/godot_authority --quit
+        shell: bash
+        run: |
+          set -e
+          run_checked() {
+            local output
+            local status=0
+            output=$("$@" 2>&1) || status=$?
+            printf '%s\\n' "$output"
+            if [ "$status" -ne 0 ] || printf '%s\\n' "$output" | grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR:'; then
+              echo "::error::Godot reported script or engine errors"
+              return 1
+            fi
+          }
+          run_checked Godot_v4.3-stable_linux.x86_64 --headless --editor --path games/godot_authority --quit
 
       - name: Export Web build
+        shell: bash
         run: |
+          set -e
           mkdir -p build/web
-          Godot_v4.3-stable_linux.x86_64 --headless --path games/godot_authority --export-release "Web" "$GITHUB_WORKSPACE/build/web/index.html"
+          run_checked() {
+            local output
+            local status=0
+            output=$("$@" 2>&1) || status=$?
+            printf '%s\\n' "$output"
+            if [ "$status" -ne 0 ] || printf '%s\\n' "$output" | grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR:'; then
+              echo "::error::Godot reported script or engine errors during Web export"
+              return 1
+            fi
+          }
+          run_checked Godot_v4.3-stable_linux.x86_64 --headless --path games/godot_authority --export-release "Web" "$GITHUB_WORKSPACE/build/web/index.html"
 
       - name: Upload playable Web build
         uses: actions/upload-artifact@v4
