@@ -154,6 +154,9 @@ const PART3 := [
 	{"title":"Финал · Предательство","objective":"Вернись к Первому авторитету","desc":"Компромат исчезает. Теперь Первый авторитет пытается избавиться и от тебя.","notes":"Первый авторитет уничтожает компромат и раскрывает своё истинное отношение к тебе. Финал оставляет вопрос о продолжении.","tasks":[{"id":"first_authority_final","scene":"office","x":940.0,"type":"person"}]}
 ]
 
+var redraw_accumulator := 0.0
+var redraw_pending := false
+
 var active_tasks: Array = []
 
 func _ready() -> void:
@@ -173,9 +176,10 @@ func _ready() -> void:
 	_show_splash()
 
 func _process(delta: float) -> void:
+	var needs_redraw := false
 	if toast_left > 0.0:
-		toast_left -= delta
-		queue_redraw()
+		toast_left = maxf(0.0, toast_left - delta)
+		needs_redraw = true
 	if splash_screen != null and splash_screen.visible:
 		return
 	if dialogue_open or (cinematic != null and cinematic.visible):
@@ -193,17 +197,24 @@ func _process(delta: float) -> void:
 	if direction != 0.0:
 		facing = signf(direction)
 		player_x += direction * PLAYER_SPEED * delta
+		needs_redraw = true
 	player_x = clampf(player_x, 20.0, float(LOCATIONS[scene_id]["width"]) - 20.0)
 	if not on_ground:
 		velocity_y += 1100.0 * delta
 		player_y += velocity_y * delta
+		needs_redraw = true
 		if player_y >= FLOOR_Y:
 			player_y = FLOOR_Y
 			velocity_y = 0.0
 			on_ground = true
 	camera_x = clampf(player_x - VIEW.x * 0.5, 0.0, float(LOCATIONS[scene_id]["width"]) - VIEW.x)
-	if direction != 0.0 or not on_ground or toast_left > 0.0:
+	if needs_redraw:
+		redraw_pending = true
+	redraw_accumulator += delta
+	if redraw_pending and redraw_accumulator >= 1.0 / 30.0:
 		queue_redraw()
+		redraw_pending = false
+		redraw_accumulator = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (splash_screen != null and splash_screen.visible) or dialogue_open or (cinematic != null and cinematic.visible):
