@@ -516,6 +516,10 @@ func _open_task_dialog(id: String, title: String, role: String, text_value: Stri
 func _complete_task(id: String) -> void:
 	completed[str(part)+"_"+id] = true
 	_add_history("Выполнено: "+id.replace("_"," "))
+	if part == 3 and id == "lawyer":
+		_play_cutscene("lawyer")
+	elif part == 3 and id == "viktor":
+		_play_cutscene("victor")
 	var tasks := _current_tasks()
 	var all_done := true
 	for task in tasks:
@@ -606,6 +610,16 @@ func _play_cutscene(kind: String) -> void:
 			{"tone":"street","chapter":"ВОСПОМИНАНИЕ","subtitle":"Переговоры заканчиваются нападением. Камера остаётся на пустой улице.","zoom":1.16,"shift":30.0,"people":[{"x":470,"y":355,"color":"#15171d"}]},
 			{"tone":"hospital","chapter":"ПОСЛЕ ПЕРЕГОВОРОВ","subtitle":"Ты приходишь в себя. Впереди — разговор с Первым авторитетом.","zoom":1.08,"shift":-12.0,"people":[{"x":350,"y":345,"color":"#20272b"},{"x":700,"y":350,"color":"#37302b"}]},
 			{"tone":"office","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"— Люди Жукова отправляют моих людей в тюрьму. Надо с ним разобраться.","zoom":1.1,"shift":14.0,"people":[{"x":340,"y":340,"color":"#25232a"},{"x":680,"y":340,"color":"#302b30"}]}
+		]
+	elif kind == "lawyer":
+		sequence = [
+			{"tone":"documents","chapter":"ЧУЖОЙ АДВОКАТ","subtitle":"Адвокат Жукова оказывается в закрытой комнате для разговора.", "zoom":1.12,"shift":-16.0,"people":[{"x":330,"y":350,"color":"#24252b"},{"x":680,"y":350,"color":"#3b3030"}]},
+			{"tone":"documents","chapter":"ПРИЗНАНИЕ","subtitle":"На столе остаются документы о переводе одного миллиона долларов.", "zoom":1.18,"shift":20.0,"people":[{"x":480,"y":350,"color":"#26232a"}]}
+		]
+	elif kind == "victor":
+		sequence = [
+			{"tone":"office","chapter":"КАБИНЕТ ВИКТОРА","subtitle":"Виктор Жуков понимает, что встреча закончилась не так, как он рассчитывал.", "zoom":1.12,"shift":-18.0,"people":[{"x":330,"y":350,"color":"#24252b"},{"x":690,"y":350,"color":"#393033"}]},
+			{"tone":"street","chapter":"НОВОЕ МЕСТО ВСТРЕЧИ","subtitle":"Следующий кадр — закрытый ангар на окраине Зареченска.", "zoom":1.16,"shift":18.0,"people":[{"x":480,"y":350,"color":"#202126"}]}
 		]
 	elif kind == "attack":
 		sequence = [
