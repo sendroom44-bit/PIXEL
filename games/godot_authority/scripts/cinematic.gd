@@ -10,6 +10,7 @@ var camera_zoom := 1.0
 var camera_shift := 0.0
 var fade_alpha := 1.0
 var run_token := 0
+var shot_tween: Tween
 var subtitle_label: Label
 var chapter_label: Label
 var skip_button: Button
@@ -54,6 +55,8 @@ func _process_shot(token: int) -> void:
 	if token != run_token or shot_index >= shots.size():
 		_finish()
 		return
+	if shot_tween != null and shot_tween.is_running():
+		shot_tween.kill()
 	current_shot = shots[shot_index]
 	camera_zoom = 1.0
 	camera_shift = 0.0
@@ -70,7 +73,8 @@ func _process_shot(token: int) -> void:
 		chapter_label.add_theme_font_size_override("font_size", 15)
 	subtitle_label.text = str(current_shot.get("subtitle", ""))
 	queue_redraw()
-	var tween := create_tween()
+	shot_tween = create_tween()
+	var tween := shot_tween
 	var target_zoom := float(current_shot.get("zoom", 1.08))
 	var target_shift := float(current_shot.get("shift", 0.0))
 	fade_alpha = 1.0
@@ -88,6 +92,8 @@ func _finish() -> void:
 	if not visible:
 		return
 	run_token += 1
+	if shot_tween != null and shot_tween.is_running():
+		shot_tween.kill()
 	visible = false
 	finished.emit()
 
