@@ -84,7 +84,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           {% elif game.slug == "garden-defense" %}🌿
           {% else %}🎮{% endif %}
         </div>
-        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — ТРИ ЧАСТИ</h3><p>Две доступные сюжетные части. Третья — расследование, предательство и тайна семьи Жуковых — готовится к безопасной редакции.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
+        {% if game.slug == 'authority-3d' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — 2D</h3><p>Большой город, районы, задания, команда, штаб и развитие собственной истории.</p>{% elif game.slug == 'authority-2' %}<h3>КРИМИНАЛЬНЫЙ АВТОРИТЕТ — ТРИ ЧАСТИ</h3><p>Три бесплатные сюжетные части: городские задания, расследование, юридическая война и тайна семьи Жуковых. Без Premium и платных глав.</p>{% else %}<h3>{{ game.name }}</h3><p>{{ game.description|default:'Браузерная игра из моей коллекции.' }}</p>{% endif %}
         {% if game.game_data %}
           <a class="game-open" href="{% url 'custom_world' game.slug %}">Играть</a>
         {% elif game.slug == "prison-pacman-2" %}
@@ -119,7 +119,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="game-open" href="{% url 'authority_game' %}">Часть 1 · бесплатно</a>
             <a class="game-open" href="{% url 'authority_game_two' %}">Часть 2 · бесплатно</a>
-            <span class="game-open" aria-label="Третья часть готовится">Часть 3 · скоро</span>
+            <a class="game-open" href="{% url 'authority_game_three' %}">Часть 3 · бесплатно</a>
           </div>
         {% elif game.slug == "car-chase" %}
           <a class="game-open" href="{% url 'car_chase' %}">Играть бесплатно</a>
