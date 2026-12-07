@@ -9,6 +9,7 @@ var current_shot: Dictionary = {}
 var camera_zoom := 1.0
 var camera_shift := 0.0
 var fade_alpha := 1.0
+var flash_left := 0.0
 var run_token := 0
 var shot_tween: Tween
 var subtitle_label: Label
@@ -47,8 +48,10 @@ func play(sequence: Array) -> void:
 	visible = true
 	_process_shot(run_token)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if visible:
+		if flash_left > 0.0:
+			flash_left = maxf(0.0, flash_left - delta)
 		queue_redraw()
 
 func _process_shot(token: int) -> void:
@@ -58,6 +61,7 @@ func _process_shot(token: int) -> void:
 	if shot_tween != null and shot_tween.is_running():
 		shot_tween.kill()
 	current_shot = shots[shot_index]
+	flash_left = 0.16 if bool(current_shot.get("flash", false)) else 0.0
 	camera_zoom = 1.0
 	camera_shift = 0.0
 	chapter_label.text = str(current_shot.get("chapter", "КРИМИНАЛЬНЫЙ АВТОРИТЕТ III"))
@@ -111,6 +115,11 @@ func _draw() -> void:
 	if tone == "black":
 		draw_rect(Rect2(0, 0, 960, 540), Color("#000000"))
 		draw_rect(Rect2(0, 0, 960, 540), Color(0.0, 0.0, 0.0, fade_alpha))
+	if flash_left > 0.0:
+		draw_rect(Rect2(0, 0, 960, 540), Color(1.0, 0.94, 0.82, clampf(flash_left * 5.0, 0.0, 0.72)))
+	# Лёгкая виньетка по краям кадра.
+	draw_rect(Rect2(0, 66, 24, 420), Color(0.0, 0.0, 0.0, 0.16))
+	draw_rect(Rect2(936, 66, 24, 420), Color(0.0, 0.0, 0.0, 0.16))
 		return
 	var wall := Color("#292b32")
 	if tone == "street":
@@ -159,19 +168,39 @@ func _draw() -> void:
 		draw_rect(Rect2(170, 315, 620, 35), Color("#604936"))
 		draw_rect(Rect2(190, 350, 18, 75), Color("#604936"))
 		draw_rect(Rect2(750, 350, 18, 75), Color("#604936"))
+	# Свет от уличных фонарей и окон добавляет глубину кадру.
+	if tone == "street":
+		for lamp_x in [145.0, 480.0, 815.0]:
+			draw_circle(Vector2(lamp_x, 170), 66, Color(0.92, 0.72, 0.43, 0.055))
+			draw_circle(Vector2(lamp_x, 170), 28, Color(0.96, 0.82, 0.59, 0.12))
+	if tone == "office" or tone == "documents":
+		draw_rect(Rect2(0, 300, 960, 130), Color(0.02, 0.02, 0.025, 0.16))
+
 	var people: Array = current_shot.get("people", [])
 	for person in people:
 		var px := float(person.get("x", 480.0))
 		var py := float(person.get("y", 330.0))
 		var coat := Color(str(person.get("color", "#24252b")))
 		if str(person.get("pose", "standing")) == "fallen":
-			draw_rect(Rect2(px - 42, py - 16, 84, 22), coat)
-			draw_circle(Vector2(px - 52, py - 5), 15, Color("#c5a17e"))
+			draw_rect(Rect2(px - 46, py - 13, 92, 25), coat)
+			draw_circle(Vector2(px - 55, py - 2), 15, Color("#b99170"))
+			draw_line(Vector2(px - 5, py + 2), Vector2(px + 40, py + 11), coat.lightened(0.12), 4.0)
 		else:
-			draw_circle(Vector2(px, py - 82), 22, Color("#c5a17e"))
+			draw_circle(Vector2(px + 3, py + 3), 25, Color(0.0, 0.0, 0.0, 0.22))
+			draw_circle(Vector2(px, py - 84), 22, Color("#c5a17e"))
 			draw_rect(Rect2(px - 27, py - 60, 54, 95), coat)
 			draw_rect(Rect2(px - 31, py + 28, 24, 48), Color("#17191e"))
 			draw_rect(Rect2(px + 7, py + 28, 24, 48), Color("#17191e"))
+			draw_line(Vector2(px - 17, py - 42), Vector2(px - 31, py + 7), coat.lightened(0.10), 8.0)
+			draw_line(Vector2(px + 17, py - 42), Vector2(px + 30, py + 4), coat.darkened(0.12), 8.0)
+			draw_line(Vector2(px, py - 58), Vector2(px, py + 14), Color("#b49a7d", 0.55), 2.0)
+
+	if bool(current_shot.get("rain", false)):
+		for i in range(54):
+			var rx := float((i * 137 + 41) % 960)
+			var ry := float((i * 83 + 17) % 430)
+			draw_line(Vector2(rx, ry), Vector2(rx - 7, ry + 19), Color(0.76, 0.82, 0.9, 0.22), 1.0)
+
 	if bool(current_shot.get("smoke", false)):
 		for i in range(18):
 			var sx := float((i * 83) % 960)
