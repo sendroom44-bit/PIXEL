@@ -58,6 +58,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
+          git fetch origin main
+          git checkout -B publish-main origin/main
           mkdir -p games/static/games/authority3
           cp -a build/web/. games/static/games/authority3/
           git config user.name "github-actions[bot]"
@@ -65,5 +67,5 @@ jobs:
           git add games/static/games/authority3/
           if ! git diff --cached --quiet; then
             git commit -m "Publish Criminal Authority III Web build"
-            git push origin HEAD:main
+            git push origin publish-main:main
           fi
