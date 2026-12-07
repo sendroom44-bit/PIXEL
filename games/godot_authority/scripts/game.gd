@@ -606,6 +606,7 @@ func _play_cutscene(kind: String) -> void:
 	var sequence: Array = []
 	if kind == "intro":
 		sequence = [
+			{"tone":"black","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"НОВАЯ ЧАСТЬ · НОВАЯ ВОЙНА","duration":2.8,"zoom":1.0,"shift":0.0,"people":[]},
 			{"tone":"office","chapter":"КАДРЫ ИЗ ПРЕДЫДУЩЕЙ ЧАСТИ","subtitle":"Зареченск. Переговоры Андрея Жукова и Первого авторитета.","zoom":1.12,"shift":-18.0,"people":[{"x":300,"y":340,"color":"#28242a"},{"x":680,"y":340,"color":"#3b3030"}]},
 			{"tone":"street","chapter":"ВОСПОМИНАНИЕ","subtitle":"Переговоры заканчиваются нападением. Камера остаётся на пустой улице.","zoom":1.16,"shift":30.0,"people":[{"x":470,"y":355,"color":"#15171d"}]},
 			{"tone":"hospital","chapter":"ПОСЛЕ ПЕРЕГОВОРОВ","subtitle":"Ты приходишь в себя. Впереди — разговор с Первым авторитетом.","zoom":1.08,"shift":-12.0,"people":[{"x":350,"y":345,"color":"#20272b"},{"x":700,"y":350,"color":"#37302b"}]},
@@ -623,14 +624,16 @@ func _play_cutscene(kind: String) -> void:
 		]
 	elif kind == "attack":
 		sequence = [
-			{"tone":"street","chapter":"ПОКУШЕНИЕ","subtitle":"На тебя нападают. Кадр обрывается, звук резко стихает.","zoom":1.18,"shift":-24.0,"people":[{"x":450,"y":350,"color":"#1b1c22"},{"x":570,"y":350,"color":"#302a2a"}]},
+			{"tone":"street","chapter":"ПОКУШЕНИЕ","subtitle":"Пуля попадает в грудь. Кадр обрывается, звук резко стихает.","zoom":1.18,"shift":-24.0,"people":[{"x":450,"y":350,"color":"#1b1c22"},{"x":570,"y":350,"color":"#302a2a"}]},
 			{"tone":"hospital","chapter":"ЧАСТНАЯ КЛИНИКА","subtitle":"Ты выжил. Третий авторитет оплатил лечение и ждёт разговора.","zoom":1.1,"shift":18.0,"people":[{"x":350,"y":350,"color":"#242a2b"},{"x":700,"y":350,"color":"#332b2b"}]}
 		]
 	elif kind == "reveal":
 		sequence = [
 			{"tone":"warehouse","chapter":"АНГАР","subtitle":"За Виктором приезжает не Андрей, а Второй авторитет.","zoom":1.12,"shift":-20.0,"people":[{"x":300,"y":350,"color":"#28242a"},{"x":650,"y":350,"color":"#343039"}]},
-			{"tone":"warehouse","chapter":"ПОСЛЕДНЯЯ ВСТРЕЧА","subtitle":"Андрей появляется в ангаре. Виктор бросается к нему.","zoom":1.16,"shift":24.0,"people":[{"x":430,"y":350,"color":"#24252b"},{"x":700,"y":350,"color":"#393033"}]},
-			{"tone":"warehouse","chapter":"ПРАВДА","subtitle":"— Андрей Жуков был твоим биологическим отцом.","zoom":1.2,"shift":0.0,"people":[{"x":470,"y":350,"color":"#202126"},{"x":620,"y":350,"color":"#3b3030"}]}
+			{"tone":"warehouse","chapter":"НЕЖДАННЫЙ ГОСТЬ","subtitle":"Второй авторитет падает. Ты требуешь, чтобы приехал Андрей.","zoom":1.18,"shift":18.0,"people":[{"x":390,"y":350,"color":"#24252b"},{"x":650,"y":350,"color":"#343039","pose":"fallen"}]},
+			{"tone":"warehouse","chapter":"ОЖИДАНИЕ","subtitle":"Второй авторитет уезжает. В ангаре появляется Андрей Жуков.","zoom":1.1,"shift":-12.0,"people":[{"x":460,"y":350,"color":"#24252b"},{"x":740,"y":350,"color":"#393033"}]},
+			{"tone":"warehouse","chapter":"ПОСЛЕДНЯЯ ВСТРЕЧА","subtitle":"Дым заполняет ангар. Андрей падает, а Виктор бросается к нему.","zoom":1.16,"shift":24.0,"smoke":true,"people":[{"x":430,"y":350,"color":"#24252b"},{"x":700,"y":350,"color":"#393033","pose":"fallen"}]},
+			{"tone":"warehouse","chapter":"ПРАВДА","subtitle":"Виктор остаётся рядом с Андреем. Оказывается, Андрей был твоим биологическим отцом.","zoom":1.2,"shift":0.0,"people":[{"x":470,"y":350,"color":"#202126"},{"x":620,"y":350,"color":"#3b3030","pose":"fallen"}]}
 		]
 	elif kind == "ending":
 		sequence = [
