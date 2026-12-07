@@ -13,6 +13,7 @@ var camera_shift := 0.0
 var fade_alpha := 1.0
 var flash_left := 0.0
 var run_token := 0
+var redraw_accumulator := 0.0
 var shot_tween: Tween
 var subtitle_label: Label
 var chapter_label: Label
@@ -51,10 +52,14 @@ func play(sequence: Array) -> void:
 	_process_shot(run_token)
 
 func _process(delta: float) -> void:
-	if visible:
-		if flash_left > 0.0:
-			flash_left = maxf(0.0, flash_left - delta)
+	if not visible:
+		return
+	if flash_left > 0.0:
+		flash_left = maxf(0.0, flash_left - delta)
+	redraw_accumulator += delta
+	if redraw_accumulator >= 1.0 / 30.0:
 		queue_redraw()
+		redraw_accumulator = 0.0
 
 func _process_shot(token: int) -> void:
 	if token != run_token or shot_index >= shots.size():
@@ -147,7 +152,7 @@ func _draw() -> void:
 			draw_circle(Vector2(lamp_x, 170), 66, Color(0.92, 0.72, 0.43, 0.055))
 			draw_circle(Vector2(lamp_x, 170), 28, Color(0.96, 0.82, 0.59, 0.12))
 	if bool(current_shot.get("rain", false)):
-		for i in range(54):
+		for i in range(28):
 			var rx := float((i * 137 + 41) % 960)
 			var ry := float((i * 83 + 17) % 430)
 			draw_line(Vector2(rx, ry), Vector2(rx - 7, ry + 19), Color(0.76, 0.82, 0.9, 0.22), 1.0)
@@ -172,7 +177,7 @@ func _draw() -> void:
 			draw_line(Vector2(px, py - 58), Vector2(px, py + 14), Color("#b49a7d", 0.55), 2.0)
 
 	if bool(current_shot.get("smoke", false)):
-		for i in range(18):
+		for i in range(9):
 			var sx := float((i * 83) % 960)
 			var sy := float(230 + (i * 47) % 170)
 			draw_circle(Vector2(sx, sy), 35.0 + float(i % 4) * 10.0, Color(0.72, 0.73, 0.75, 0.16))
