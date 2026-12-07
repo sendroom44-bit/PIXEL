@@ -2,10 +2,10 @@
 config_version=5
 
 [application]
-config/name="Криминальный авторитет — 2D"
+config/name="Криминальный авторитет III — 2D"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/description="Две сюжетные части в двухмерном Зареченске"
+config/description="Три бесплатные сюжетные части в двухмерном Зареченске"
 
 [display]
 window/size/viewport_width=960
