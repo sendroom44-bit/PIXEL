@@ -345,8 +345,17 @@ func _build_splash(root: Control) -> void:
 	splash_screen.z_index = 100
 	root.add_child(splash_screen)
 
+	var title_atlas := AtlasTexture.new()
+	title_atlas.atlas = preload("res://art/cinematic_backdrops.svg")
+	title_atlas.region = Rect2(0, 0, 960, 540)
+	var backdrop_image := TextureRect.new()
+	backdrop_image.texture = title_atlas
+	backdrop_image.stretch_mode = TextureRect.STRETCH_SCALE
+	backdrop_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_screen.add_child(backdrop_image)
+
 	var backdrop := ColorRect.new()
-	backdrop.color = Color("#08090e")
+	backdrop.color = Color(0.015, 0.02, 0.035, 0.76)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	splash_screen.add_child(backdrop)
 
