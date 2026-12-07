@@ -45,6 +45,10 @@ func play(sequence: Array) -> void:
 	visible = true
 	_process_shot(run_token)
 
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
 func _process_shot(token: int) -> void:
 	if token != run_token or shot_index >= shots.size():
 		_finish()
