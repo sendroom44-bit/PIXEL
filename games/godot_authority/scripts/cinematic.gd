@@ -8,6 +8,7 @@ var shot_index := 0
 var current_shot: Dictionary = {}
 var camera_zoom := 1.0
 var camera_shift := 0.0
+var fade_alpha := 1.0
 var run_token := 0
 var subtitle_label: Label
 var chapter_label: Label
@@ -57,14 +58,26 @@ func _process_shot(token: int) -> void:
 	camera_zoom = 1.0
 	camera_shift = 0.0
 	chapter_label.text = str(current_shot.get("chapter", "КРИМИНАЛЬНЫЙ АВТОРИТЕТ III"))
+	if str(current_shot.get("tone", "")) == "black":
+		chapter_label.position = Vector2(180, 185)
+		chapter_label.size = Vector2(600, 70)
+		chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chapter_label.add_theme_font_size_override("font_size", 34)
+	else:
+		chapter_label.position = Vector2(54, 34)
+		chapter_label.size = Vector2(600, 40)
+		chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		chapter_label.add_theme_font_size_override("font_size", 15)
 	subtitle_label.text = str(current_shot.get("subtitle", ""))
 	queue_redraw()
 	var tween := create_tween()
 	var target_zoom := float(current_shot.get("zoom", 1.08))
 	var target_shift := float(current_shot.get("shift", 0.0))
+	fade_alpha = 1.0
 	tween.set_parallel(true)
 	tween.tween_property(self, "camera_zoom", target_zoom, 3.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(self, "camera_shift", target_shift, 3.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "fade_alpha", 0.0, 0.9)
 	await get_tree().create_timer(float(current_shot.get("duration", 4.0))).timeout
 	if token != run_token or not visible:
 		return
@@ -89,6 +102,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var tone := str(current_shot.get("tone", "office"))
 	var sky := Color("#11151e")
+	if tone == "black":
+		draw_rect(Rect2(0, 0, 960, 540), Color("#000000"))
+		draw_rect(Rect2(0, 0, 960, 540), Color(0.0, 0.0, 0.0, fade_alpha))
+		return
 	var wall := Color("#292b32")
 	if tone == "street":
 		sky = Color("#101a28")
@@ -141,11 +158,21 @@ func _draw() -> void:
 		var px := float(person.get("x", 480.0))
 		var py := float(person.get("y", 330.0))
 		var coat := Color(str(person.get("color", "#24252b")))
-		draw_circle(Vector2(px, py - 82), 22, Color("#c5a17e"))
-		draw_rect(Rect2(px - 27, py - 60, 54, 95), coat)
-		draw_rect(Rect2(px - 31, py + 28, 24, 48), Color("#17191e"))
-		draw_rect(Rect2(px + 7, py + 28, 24, 48), Color("#17191e"))
+		if str(person.get("pose", "standing")) == "fallen":
+			draw_rect(Rect2(px - 42, py - 16, 84, 22), coat)
+			draw_circle(Vector2(px - 52, py - 5), 15, Color("#c5a17e"))
+		else:
+			draw_circle(Vector2(px, py - 82), 22, Color("#c5a17e"))
+			draw_rect(Rect2(px - 27, py - 60, 54, 95), coat)
+			draw_rect(Rect2(px - 31, py + 28, 24, 48), Color("#17191e"))
+			draw_rect(Rect2(px + 7, py + 28, 24, 48), Color("#17191e"))
+	if bool(current_shot.get("smoke", false)):
+		for i in range(18):
+			var sx := float((i * 83) % 960)
+			var sy := float(230 + (i * 47) % 170)
+			draw_circle(Vector2(sx, sy), 35.0 + float(i % 4) * 10.0, Color(0.72, 0.73, 0.75, 0.16))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(0, 0, 960, 66), Color("#050608"))
 	draw_rect(Rect2(0, 486, 960, 54), Color("#050608"))
 	draw_rect(Rect2(0, 66, 960, 2), Color(0.78, 0.68, 0.49, 0.7))
+	draw_rect(Rect2(0, 0, 960, 540), Color(0.0, 0.0, 0.0, fade_alpha))
