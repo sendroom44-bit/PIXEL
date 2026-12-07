@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/godot-2d-authority
+      - feature/authority-godot-part3
       - main
   pull_request:
     branches:
