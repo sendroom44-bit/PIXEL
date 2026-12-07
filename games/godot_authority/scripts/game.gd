@@ -32,7 +32,7 @@ var dialogue_title: Label
 var dialogue_text: Label
 var dialogue_buttons: VBoxContainer
 var part_button: Button
-var cinematic: Control
+var cinematic: CanvasItem
 var ending_after_cutscene := false
 
 const LOCATIONS := {
@@ -44,13 +44,18 @@ const LOCATIONS := {
 		{"x":3130.0,"label":"ГрузЛохТранс","to":"company","exit":3130.0},
 		{"x":3420.0,"label":"Старый склад","to":"warehouse","exit":3420.0},
 		{"x":3700.0,"label":"Особняк","to":"mansion","exit":3700.0}]},
-	"avenue": {"name":"Улица Горького", "width":2300.0, "kind":"city", "doors":[
+	"avenue": {"name":"Улица Горького", "width":3700.0, "kind":"city", "doors":[
 		{"x":260.0,"label":"Контора первого авторитета","to":"office","exit":300.0},
 		{"x":850.0,"label":"Ресторан «Метрополь»","to":"restaurant","exit":900.0},
 		{"x":1430.0,"label":"Отдел милиции","to":"police","exit":1500.0},
 		{"x":1650.0,"label":"Городская больница","to":"hospital","exit":1700.0},
 		{"x":1960.0,"label":"Городская площадь","to":"square","exit":100.0},
-		{"x":2180.0,"label":"Старый склад","to":"warehouse","exit":100.0}]},
+		{"x":2180.0,"label":"Старый склад","to":"warehouse","exit":100.0},
+		{"x":2450.0,"label":"Переговорная","to":"conference","exit":100.0},
+		{"x":2700.0,"label":"Юридическая контора","to":"law_office","exit":100.0},
+		{"x":2950.0,"label":"Частная клиника","to":"clinic","exit":100.0},
+		{"x":3200.0,"label":"Кабинет Виктора Жукова","to":"zhukov_office","exit":100.0},
+		{"x":3450.0,"label":"Промышленный ангар","to":"hangar","exit":100.0}]},
 	"office":{"name":"Контора авторитета","width":1100.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":280.0}]},
 	"banquet":{"name":"Ресторан «Метрополь»","width":1250.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":2050.0}]},
 	"hospital":{"name":"Городская больница","width":1100.0,"kind":"inside","doors":[{"x":65.0,"label":"На улицу","to":"street","exit":2440.0}]},
@@ -318,7 +323,7 @@ func _build_ui() -> void:
 	dialog_box.add_child(close_button)
 	cinematic = preload("res://scripts/cinematic.gd").new()
 	root.add_child(cinematic)
-	cinematic.finished.connect(_on_cinematic_finished)
+	cinematic.connect("finished", Callable(self, "_on_cinematic_finished"))
 
 func _draw_background() -> void:
 	var loc: Dictionary = LOCATIONS[scene_id]
@@ -619,7 +624,7 @@ func _play_cutscene(kind: String) -> void:
 			{"tone":"office","chapter":"ПРЕДАТЕЛЬСТВО","subtitle":"Тот, кому ты помогал, теперь считает тебя угрозой.","zoom":1.16,"shift":22.0,"people":[{"x":340,"y":350,"color":"#24252b"},{"x":690,"y":350,"color":"#383034"}]},
 			{"tone":"street","chapter":"КРИМИНАЛЬНЫЙ АВТОРИТЕТ III","subtitle":"Чёрный экран. История продолжается…","zoom":1.04,"shift":0.0,"people":[]}
 		]
-	cinematic.play(sequence)
+	cinematic.call("play", sequence)
 
 func _on_cinematic_finished() -> void:
 	if ending_after_cutscene:
