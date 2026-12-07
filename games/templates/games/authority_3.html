@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#08090d">
+<title>Криминальный авторитет III — PIXEL</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08090d;color:#f3eee5;font-family:Arial,sans-serif}
+.topbar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#111018;border-bottom:1px solid #39323d}
+.brand{color:#fff;text-decoration:none;font-size:17px;font-weight:900;letter-spacing:3px}
+.actions{display:flex;align-items:center;gap:12px}
+.back{color:#d8c9b2;text-decoration:none;font-size:13px}
+.fullscreen{border:1px solid #705a43;border-radius:7px;background:#29212a;color:#f5dfb9;padding:7px 11px;font-weight:700;cursor:pointer}
+.game-frame{display:block;width:100%;height:calc(100% - 48px);border:0;background:#000}
+@media(max-width:600px){.topbar{height:42px;padding:0 10px}.game-frame{height:calc(100% - 42px)}.back{font-size:11px}.fullscreen{padding:6px 8px;font-size:11px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">PIXEL</a>
+  <div class="actions">
+    <a class="back" href="/games/">← К каталогу</a>
+    <button class="fullscreen" id="fullscreenButton" type="button">На весь экран</button>
+  </div>
+</header>
+<iframe class="game-frame" id="authorityGame" title="Криминальный авторитет — третья часть" src="{% static 'games/authority3/index.html' %}" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+<script>
+(function(){
+  var frame=document.getElementById('authorityGame');
+  var button=document.getElementById('fullscreenButton');
+  button.addEventListener('click',function(){
+    var target=frame;
+    if(target.requestFullscreen){target.requestFullscreen();}
+    else if(target.webkitRequestFullscreen){target.webkitRequestFullscreen();}
+  });
+})();
+</script>
+</body>
+</html>
