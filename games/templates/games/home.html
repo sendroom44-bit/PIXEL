@@ -25,7 +25,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
   <a class="brand" href="{% url 'home' %}">PIXEL</a>
   <nav class="main-nav" aria-label="Главная навигация">
     <a class="active" href="{% url 'home' %}"><span class="nav-icon">⌂</span>Главная</a>
-    <a href="{% url 'articles' %}"><span class="nav-icon">▣</span>Статьи</a>
+    <a href="{% url 'articles' %}"><span class="nav-icon">▣</span>Посты</a>
     <a href="#games"><span class="nav-icon">🎮</span>Игры</a>
     <a href="{% url 'premium' %}"><span class="nav-icon">👑</span>Premium</a>
     {% if user.is_authenticated %}<a href="{% url 'community' %}"><span class="nav-icon">👥</span>Друзья</a>{% else %}<a href="{% url 'login' %}"><span class="nav-icon">👤</span>Войти</a>{% endif %}
@@ -39,7 +39,7 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
     <h1>PIXEL</h1>
     <p class="tagline">Мир игр — без границ.</p>
     <div class="controller" aria-hidden="true">🎮</div>
-    <a class="hero-button" href="{% url 'articles' %}"><span>▣</span> Статьи</a>
+    <a class="hero-button" href="{% url 'articles' %}"><span>▣</span> Посты</a>
     {% if has_premium %}
     <form class="premium-theme-box" method="post" action="{% url 'account' %}">
       {% csrf_token %}
@@ -143,9 +143,9 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
   </section>
 
   <section class="articles">
-    <h2>▣ Наши статьи</h2>
-    <p>Полезные материалы, обзоры и советы по играм.</p>
-    <a class="articles-link" href="{% url 'articles' %}">Перейти к статьям →</a>
+    <h2>▣ Посты</h2>
+    <p>Мнения, заметки и публикации.</p>
+    <a class="articles-link" href="{% url 'articles' %}">Перейти к постам →</a>
   </section>
   <footer><span>PIXEL © 2026 · Игровой журнал и личная коллекция игр</span></footer>
 </main>
