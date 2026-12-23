@@ -8,18 +8,10 @@
 <title>PIXEL — Мир игр без границ</title>
 <link rel="stylesheet" href="{% static 'games/pixel2.css' %}">
 <style>
-body[data-premium-theme="midnight"]{background:radial-gradient(ellipse at 50% 0,#39265f 0,transparent 45%),#080713!important}
-body[data-premium-theme="ocean"]{background:radial-gradient(ellipse at 50% 0,#174d66 0,transparent 48%),#07121c!important}
-body[data-premium-theme="forest"]{background:radial-gradient(ellipse at 50% 0,#24533e 0,transparent 48%),#08140e!important}
-body[data-premium-theme="sunset"]{background:radial-gradient(ellipse at 50% 0,#733c49 0,transparent 48%),#160b16!important}
-body[data-premium-theme="midnight"] .hero,body[data-premium-theme="midnight"] .game-card{border-color:#7656b2}
-body[data-premium-theme="ocean"] .hero,body[data-premium-theme="ocean"] .game-card{border-color:#367d9c}
-body[data-premium-theme="forest"] .hero,body[data-premium-theme="forest"] .game-card{border-color:#477e5b}
-body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-card{border-color:#a65c6c}
-.premium-theme-box{max-width:680px;margin:18px auto 0;padding:16px 18px;border:1px solid #7657b9;border-radius:16px;background:linear-gradient(120deg,#211936,#12101f);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:#eee3ff}.premium-theme-box select{min-width:190px;padding:11px;border:1px solid #655184;border-radius:9px;background:#0d0b17;color:#fff}.premium-theme-box button{padding:11px 16px;border:0;border-radius:9px;background:linear-gradient(120deg,#8051d5,#bd83ff);color:#fff;font-weight:800;cursor:pointer}.premium-theme-box a{color:#c9adff}.premium-theme-box label{font-weight:700}@media(max-width:560px){.premium-theme-box{margin:14px 8px}.premium-theme-box select,.premium-theme-box button{width:100%}}
+.theme-choice{max-width:720px;margin:18px auto 0;padding:16px 18px;border:1px solid #9acde8;border-radius:16px;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:#17435c;box-shadow:0 8px 24px rgba(39,121,160,.12)}.theme-choice select{min-width:190px;min-height:44px;padding:10px;border:1px solid #9bc8df;border-radius:9px;background:#fff;color:#173e55}.theme-choice button{min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:#278bb8;color:#fff;font-weight:800;cursor:pointer}.theme-choice button:disabled{opacity:.55;cursor:not-allowed}.theme-choice small{flex-basis:100%;color:#53768a;font-size:12px}.theme-choice .theme-clock{font-weight:800;color:#236b8d}@media(max-width:560px){.theme-choice{margin:14px 8px}.theme-choice select,.theme-choice button{width:100%}}
 .site-online{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:0 12px;border:1px solid #315d48;border-radius:999px;background:#10251c;color:#8ce6aa;font-size:12px;font-weight:800;white-space:nowrap}.site-online:first-letter{color:#62e18b}@media(max-width:760px){.site-online{margin:8px 0;order:3}}</style>
 </head>
-<body id="top" data-premium-theme="{{ homepage_theme|default:'classic' }}">
+<body id="top" data-pixel-theme="sky">
 {% if premium_preview %}<div style="padding:10px 16px;text-align:center;background:#3a2857;color:#f0dcff;border-bottom:1px solid #8a67bd">Режим просмотра PIXEL PREMIUM включён · <form method="post" action="/control-room/premium-preview/off/" style="display:inline">{% csrf_token %}<button type="submit" style="border:0;border-radius:7px;padding:6px 10px;background:#7655d9;color:#fff;font-weight:bold;cursor:pointer">Выйти из режима</button></form></div>{% endif %}
 <header class="site-header">
   <a class="brand" href="{% url 'home' %}">PIXEL</a>
@@ -40,21 +32,18 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
     <p class="tagline">Мир игр — без границ.</p>
     <div class="controller" aria-hidden="true">🎮</div>
     <a class="hero-button" href="{% url 'articles' %}"><span>▣</span> Посты</a>
-    {% if has_premium %}
-    <form class="premium-theme-box" method="post" action="{% url 'account' %}">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="home">
-      <label for="homeThemePicker">🎨 Цветовая гамма:</label>
-      <select id="homeThemePicker" name="homepage_theme">
-        <option value="classic" {% if homepage_theme == 'classic' %}selected{% endif %}>Классическая</option>
-        <option value="midnight" {% if homepage_theme == 'midnight' %}selected{% endif %}>Полночь — фиолетовая</option>
-        <option value="ocean" {% if homepage_theme == 'ocean' %}selected{% endif %}>Океан — синяя</option>
-        <option value="forest" {% if homepage_theme == 'forest' %}selected{% endif %}>Лес — зелёная</option>
-        <option value="sunset" {% if homepage_theme == 'sunset' %}selected{% endif %}>Закат — бордовая</option>
+    <form class="theme-choice" id="pixelThemeForm">
+      <label for="pixelThemePicker">🎨 Тема PIXEL на 24 часа:</label>
+      <select id="pixelThemePicker" aria-label="Выбрать оформление">
+        <option value="sky">Голубая — голубой и белый</option>
+        <option value="purple">Фиолетовая — стандартная</option>
+        <option value="green">Зелёная — свежая</option>
+        <option value="rose">Пастельно-красная</option>
       </select>
-      <button type="submit">Сменить цветовую гамму</button>
+      <button id="pixelThemeApply" type="submit">Выбрать тему</button>
+      <small id="pixelThemeInfo" aria-live="polite">Выбери оформление. Оно будет действовать 24 часа.</small>
+      <small class="theme-clock" id="pixelThemeClock"></small>
     </form>
-    {% elif user.is_authenticated %}<p style="margin:16px auto 0;color:#c7b8df">🎨 Персональные цветовые темы доступны в PIXEL PREMIUM.</p>{% endif %}
   </section>
 
 
@@ -243,5 +232,18 @@ body[data-premium-theme="sunset"] .hero,body[data-premium-theme="sunset"] .game-
   });
 })();
 </script>
-</body>
+<script>
+(function(){
+  var KEY='pixelThemeChoiceV1',DURATION=24*60*60*1000;
+  var form=document.getElementById('pixelThemeForm'),picker=document.getElementById('pixelThemePicker');
+  var apply=document.getElementById('pixelThemeApply'),info=document.getElementById('pixelThemeInfo'),clock=document.getElementById('pixelThemeClock');
+  var allowed=['sky','purple','green','rose'];
+  function read(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+  function active(){var saved=read();return saved&&allowed.indexOf(saved.theme)!==-1&&saved.until>Date.now()?saved:null}
+  function paint(theme){document.body.setAttribute('data-pixel-theme',theme);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',theme==='sky'?'#eaf8ff':theme==='green'?'#eaf8ee':theme==='rose'?'#fff0f1':'#090510')}
+  function render(){var saved=active();if(saved){paint(saved.theme);picker.value=saved.theme;picker.disabled=true;apply.disabled=true;info.textContent='Тема выбрана. Изменить её можно после окончания 24 часов.';var left=Math.max(0,saved.until-Date.now());var hours=Math.floor(left/3600000),minutes=Math.floor((left%3600000)/60000),seconds=Math.floor((left%60000)/1000);clock.textContent='До смены: '+hours+' ч '+minutes+' мин '+seconds+' сек';}else{paint('sky');picker.disabled=false;apply.disabled=false;info.textContent='Можно выбрать одну тему на следующие 24 часа.';clock.textContent='Выбор доступен';}}
+  if(form){form.addEventListener('submit',function(e){e.preventDefault();if(active()){render();return}var theme=picker.value;if(allowed.indexOf(theme)===-1)return;localStorage.setItem(KEY,JSON.stringify({theme:theme,until:Date.now()+DURATION}));render();});}
+  render();setInterval(render,1000);
+})();
+</script></body>
 </html>
