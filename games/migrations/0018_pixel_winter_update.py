@@ -77,6 +77,10 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AddField(
+            model_name='sitesettings', name='winter_event_ends_at',
+            field=models.DateTimeField(default=__import__('datetime').datetime(2027, 1, 15, 21, 59, 59, tzinfo=__import__('datetime').timezone.utc), verbose_name='Окончание зимнего события'),
+        ),
+        migrations.AddField(
             model_name='playerprofile', name='pc_balance',
             field=models.DecimalField(decimal_places=3, default=0, max_digits=20, verbose_name='Баланс PC'),
         ),
