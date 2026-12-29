@@ -24,12 +24,16 @@ EXCHANGE_RATE = Decimal('100')
 
 
 def _profile(user):
+    nickname = (user.first_name or user.username)[:32]
+    base = nickname
+    suffix_number = 1
+    while PlayerProfile.objects.filter(nickname__iexact=nickname).exclude(user=user).exists():
+        suffix = ' (' + str(suffix_number) + ')'
+        nickname = base[:32 - len(suffix)] + suffix
+        suffix_number += 1
     profile, _ = PlayerProfile.objects.get_or_create(
         user=user,
-        defaults={
-            'google_sub': 'legacy_' + str(user.pk),
-            'nickname': (user.first_name or user.username)[:32],
-        },
+        defaults={'google_sub': 'legacy_' + str(user.pk), 'nickname': nickname},
     )
     return profile
 
@@ -153,9 +157,13 @@ def rewards_api(request):
         data = json.loads(request.body.decode('utf-8') or '{}')
         action = data.get('action')
         request_id = str(data.get('request_id') or '')[:64]
-        if request_id and WalletTransaction.objects.filter(idempotency_key=request_id).exists():
-            profile.refresh_from_db(); garage.refresh_from_db()
-            return JsonResponse({'ok': True, 'pc': str(profile.pc_balance), 'tc': str(garage.coins), 'duplicate': True})
+        if request_id:
+            previous = WalletTransaction.objects.filter(idempotency_key=request_id).first()
+            if previous:
+                if request.user.pk not in (previous.from_user_id, previous.to_user_id):
+                    return JsonResponse({'ok': False, 'error': 'Некорректный идентификатор операции.'}, status=409)
+                profile.refresh_from_db(); garage.refresh_from_db()
+                return JsonResponse({'ok': True, 'pc': str(profile.pc_balance), 'tc': str(garage.coins), 'duplicate': True})
         if action == 'exchange':
             source = data.get('currency')
             if source not in ('PC', 'TC'):
@@ -311,6 +319,8 @@ def rewards_admin(request):
         target = target_profile.user
         reason = request.POST.get('reason', '').strip()[:240]
         try:
+            if not reason:
+                raise ValueError('Укажи причину выдачи.')
             if action == 'grant_currency':
                 currency = request.POST.get('currency')
                 if currency not in ('PC', 'TC'):
