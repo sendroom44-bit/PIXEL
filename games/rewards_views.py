@@ -1,6 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -133,7 +133,7 @@ def rewards_home(request):
     updates = UpdateEntry.objects.filter(is_published=True)[:12]
     garage, _ = TankGarage.objects.get_or_create(user=request.user)
     settings_obj = SiteSettings.objects.first()
-    event_ends_at = settings_obj.winter_event_ends_at if settings_obj else timezone.make_aware(timezone.datetime(2027, 1, 15, 21, 59, 59))
+    event_ends_at = settings_obj.winter_event_ends_at if settings_obj else timezone.make_aware(datetime(2027, 1, 15, 21, 59, 59), timezone=timezone.get_fixed_timezone(120))
     winter_event_active = timezone.now() <= event_ends_at
     return render(request, 'games/rewards.html', {
         'profile': profile, 'garage': garage, 'quests': progress_rows,
