@@ -132,7 +132,7 @@ def rewards_home(request):
     return render(request, 'games/rewards.html', {
         'profile': profile, 'garage': garage, 'quests': progress_rows,
         'achievements': PlayerAchievement.objects.filter(user=request.user).select_related('achievement'),
-        'inventory': inventory, 'shop': shop, 'polls': polls, 'history': history,
+        'inventory': inventory, 'shop': shop, 'owned_item_ids': set(inventory.values_list('item_id', flat=True)), 'polls': polls, 'history': history,
         'updates': updates, 'today': today,
     })
 
