@@ -732,11 +732,16 @@ def tanks_join(request, code):
         max_players = int(room.state.get('max_players', 2))
         if not existing and len(players) >= max_players:
             return JsonResponse({'error': 'Комната уже заполнена'}, status=409)
+        garage, _ = TankGarage.objects.get_or_create(user=request.user)
+        equipped = garage.equipped_skin
+        skin_data = {'primary': equipped.primary_color, 'secondary': equipped.secondary_color, 'accent': equipped.accent_color} if equipped else None
         if existing:
             existing['team'] = team
+            existing['skin'] = skin_data
         else:
             players.append({'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
-                            'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0})
+                            'team': team, 'skin': skin_data,
+                            'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0})
         room.state['players'] = players
         room.state['invited_ids'] = [uid for uid in room.state.get('invited_ids', []) if uid != request.user.pk]
         room.save(update_fields=['state', 'updated_at'])
