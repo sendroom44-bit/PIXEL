@@ -56,7 +56,7 @@ def record_quest_event(user, quest_type, amount=1):
     )
     for quest in quests:
         progress, _ = DailyQuestProgress.objects.get_or_create(user=user, quest=quest, day=today)
-        if quest_type == 'login' and progress.progress:
+        if quest_type in ('login', 'play_tanks') and progress.progress:
             continue
         progress.progress = min(quest.goal, progress.progress + amount)
         progress.completed = progress.progress >= quest.goal
