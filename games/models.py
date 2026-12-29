@@ -395,6 +395,7 @@ class InventoryItem(models.Model):
     secondary_color = models.CharField(max_length=7, default='#344638')
     accent_color = models.CharField(max_length=7, default='#d4cba4')
     is_available = models.BooleanField(default=True)
+    available_until = models.DateTimeField(null=True, blank=True, verbose_name='Доступен до')
     is_default = models.BooleanField(default=False)
 
     class Meta:
