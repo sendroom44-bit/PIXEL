@@ -146,7 +146,7 @@ class DailyQuestProgressAdmin(admin.ModelAdmin):
 
 @admin.register(InventoryItem)
 class InventoryItemAdmin(admin.ModelAdmin):
-    list_display = ('title', 'item_type', 'rarity', 'price_tc', 'is_available', 'available_until', 'is_default')
+    list_display = ('title', 'item_type', 'rarity', 'price_pc', 'price_tc', 'is_available', 'available_until', 'is_default')
     list_filter = ('item_type', 'rarity', 'is_available')
     search_fields = ('title', 'slug', 'description')
     prepopulated_fields = {'slug': ('title',)}
