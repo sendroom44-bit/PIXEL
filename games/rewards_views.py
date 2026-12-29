@@ -234,16 +234,28 @@ def rewards_api(request):
                 progress.save(update_fields=['claimed'])
         elif action == 'buy':
             item = get_object_or_404(InventoryItem, pk=data.get('item_id'), is_available=True)
+            if item.available_until and item.available_until < timezone.now():
+                raise ValueError('Срок продажи этого предмета закончился.')
+            currency = 'TC' if item.item_type == 'tank_skin' else 'PC'
+            price = item.price_tc if currency == 'TC' else item.price_pc
             with transaction.atomic():
-                garage, _ = TankGarage.objects.select_for_update().get_or_create(user=request.user)
+                if currency == 'TC':
+                    wallet, _ = TankGarage.objects.select_for_update().get_or_create(user=request.user)
+                else:
+                    wallet = PlayerProfile.objects.select_for_update().get(user=request.user)
                 if PlayerInventory.objects.filter(user=request.user, item=item).exists():
                     raise ValueError('Этот предмет уже есть в инвентаре.')
-                if garage.coins < item.price_tc:
-                    raise ValueError('Недостаточно TC.')
-                garage.coins -= item.price_tc
-                garage.save(update_fields=['coins', 'updated_at'])
+                balance = wallet.coins if currency == 'TC' else wallet.pc_balance
+                if balance < price:
+                    raise ValueError('Недостаточно ' + currency + '.')
+                if currency == 'TC':
+                    wallet.coins -= price
+                    wallet.save(update_fields=['coins', 'updated_at'])
+                else:
+                    wallet.pc_balance -= price
+                    wallet.save(update_fields=['pc_balance'])
                 PlayerInventory.objects.create(user=request.user, item=item)
-                _record('purchase', request.user, request.user, 'TC', '', item.price_tc, 0, 0, 'Покупка: ' + item.title, idempotency_key=request_id)
+                _record('purchase', request.user, request.user, currency, '', price, 0, 0, 'Покупка: ' + item.title, idempotency_key=request_id)
         elif action == 'equip':
             item = get_object_or_404(InventoryItem, pk=data.get('item_id'))
             if not PlayerInventory.objects.filter(user=request.user, item=item).exists():
