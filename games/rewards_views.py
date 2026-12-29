@@ -161,8 +161,9 @@ def rewards_api(request):
             if source not in ('PC', 'TC'):
                 raise ValueError('Неизвестная валюта.')
             amount = _amount(data.get('amount'))
-            if amount < Decimal('1.000'):
-                raise ValueError('Минимальная сумма обмена — 1.000.')
+            minimum = Decimal('100.000') if source == 'TC' else Decimal('1.000')
+            if amount < minimum:
+                raise ValueError('Минимум для обмена: 100 TC или 1 PC.')
             with transaction.atomic():
                 if source == 'TC':
                     _debit(request.user, 'TC', amount)
