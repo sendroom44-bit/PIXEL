@@ -135,6 +135,12 @@ class PixelRewardsTests(TestCase):
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.pc_balance, Decimal('55.000'))
 
+    def test_rewards_page_renders_with_seeded_content(self):
+        response = self.client.get(reverse('rewards_home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'PIXEL REWARDS')
+        self.assertContains(response, 'Ежедневные задания')
+
     def test_poll_vote_is_unique_per_player(self):
         poll = SitePoll.objects.create(question='Test poll')
         option = PollOption.objects.create(poll=poll, title='Option A')
