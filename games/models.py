@@ -269,7 +269,7 @@ class PlayerGameSave(models.Model):
 class WalletTransaction(models.Model):
     ACTION_CHOICES = [
         ('exchange', 'Обмен валюты'), ('transfer', 'Перевод игроку'),
-        ('grant', 'Выдача администрацией'), ('quest', 'Награда за задание'),
+        ('grant', 'Выдача администрацией'), ('quest', 'Награда за задание'), ('game_reward', 'Награда за игру'),
         ('purchase', 'Покупка предмета'), ('reversal', 'Возврат'),
     ]
     CURRENCY_CHOICES = [('PC', 'PIXEL COINS'), ('TC', 'TANK COINS')]
