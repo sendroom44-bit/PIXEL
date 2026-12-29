@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from .models import (
     Achievement, ControlAuditLog, DailyQuest, DailyQuestProgress, InventoryItem,
     PlayerAchievement, PlayerInventory, PlayerProfile, PollOption, PollVote,
-    SitePoll, TankGarage, UpdateEntry, WalletTransaction,
+    SitePoll, SiteSettings, TankGarage, UpdateEntry, WalletTransaction,
 )
 
 THREE_DP = Decimal('0.001')
@@ -132,11 +132,14 @@ def rewards_home(request):
     shop = InventoryItem.objects.filter(is_available=True).order_by('price_tc', 'title')
     updates = UpdateEntry.objects.filter(is_published=True)[:12]
     garage, _ = TankGarage.objects.get_or_create(user=request.user)
+    settings_obj = SiteSettings.objects.first()
+    event_ends_at = settings_obj.winter_event_ends_at if settings_obj else timezone.make_aware(timezone.datetime(2027, 1, 15, 21, 59, 59))
+    winter_event_active = timezone.now() <= event_ends_at
     return render(request, 'games/rewards.html', {
         'profile': profile, 'garage': garage, 'quests': progress_rows,
         'achievements': PlayerAchievement.objects.filter(user=request.user).select_related('achievement'),
         'inventory': inventory, 'shop': shop, 'owned_item_ids': set(inventory.values_list('item_id', flat=True)), 'polls': polls, 'history': history,
-        'updates': updates, 'today': today,
+        'updates': updates, 'today': today, 'winter_event_active': winter_event_active, 'event_ends_at': event_ends_at,
     })
 
 
