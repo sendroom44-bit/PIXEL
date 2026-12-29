@@ -25,6 +25,16 @@ def seed_initial_rewards(apps, schema_editor):
         'title': 'Зимний первопроходец', 'description': 'Участник зимнего обновления PIXEL 2027.',
         'rarity': 'legendary', 'medal_style': 'ice', 'is_active': True,
     })
+    DailyQuest.objects.get_or_create(title='Зимний привет', defaults={
+        'description': 'Зайди в PIXEL в период зимнего события.',
+        'quest_type': 'login', 'goal': 1, 'reward_currency': 'PC', 'reward_amount': 10,
+        'is_active': True, 'ends_at': datetime.datetime(2027, 1, 15, 21, 59, 59, tzinfo=datetime.timezone.utc),
+    })
+    DailyQuest.objects.get_or_create(title='Зимний дозор', defaults={
+        'description': 'Открой танковый режим во время зимнего события.',
+        'quest_type': 'play_tanks', 'goal': 1, 'reward_currency': 'TC', 'reward_amount': 30,
+        'is_active': True, 'ends_at': datetime.datetime(2027, 1, 15, 21, 59, 59, tzinfo=datetime.timezone.utc),
+    })
     DailyQuest.objects.get_or_create(title='Заглянуть на PIXEL', defaults={
         'description': 'Открой страницу наград один раз за день.',
         'quest_type': 'login', 'goal': 1, 'reward_currency': 'PC', 'reward_amount': 5,
@@ -51,6 +61,12 @@ def seed_initial_rewards(apps, schema_editor):
         'item_type': 'tank_skin', 'rarity': 'rare', 'price_tc': 400,
         'primary_color': '#a9c9d5', 'secondary_color': '#425b72', 'accent_color': '#e8f5f5',
         'is_available': True,
+    })
+    InventoryItem.objects.get_or_create(slug='winter-frost', defaults={
+        'title': 'Морозный фронт', 'description': 'Сезонный ледяной камуфляж зимнего события 2027 года.',
+        'item_type': 'tank_skin', 'rarity': 'legendary', 'price_tc': 900,
+        'primary_color': '#b9e5f5', 'secondary_color': '#355c7a', 'accent_color': '#f4ffff',
+        'is_available': True, 'available_until': datetime.datetime(2027, 1, 15, 21, 59, 59, tzinfo=datetime.timezone.utc),
     })
     InventoryItem.objects.get_or_create(slug='night-hunter', defaults={
         'title': 'Ночной охотник', 'description': 'Тёмный бронекорпус с фиолетовыми деталями.',
@@ -137,6 +153,10 @@ class Migration(migrations.Migration):
                 ('is_default', models.BooleanField(default=False)),
             ],
             options={'verbose_name':'Предмет инвентаря','verbose_name_plural':'Предметы инвентаря','ordering':['price_tc','title']},
+        ),
+        migrations.AddField(
+            model_name='inventoryitem', name='available_until',
+            field=models.DateTimeField(blank=True, null=True, verbose_name='Доступен до'),
         ),
         migrations.CreateModel(
             name='SitePoll',
