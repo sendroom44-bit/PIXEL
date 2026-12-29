@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from django.db import models
+from datetime import datetime, timezone as dt_timezone
 from django.utils import timezone
 from ckeditor_uploader.fields import RichTextUploadingField
 
@@ -51,7 +52,7 @@ class Article(models.Model):
 
 class SiteSettings(models.Model):
     christmas_mode = models.BooleanField(default=False, verbose_name="Новогоднее настроение")
-    winter_event_ends_at = models.DateTimeField(default=timezone.datetime(2027, 1, 15, 21, 59, 59, tzinfo=timezone.utc), verbose_name='Окончание зимнего события')
+    winter_event_ends_at = models.DateTimeField(default=datetime(2027, 1, 15, 21, 59, 59, tzinfo=dt_timezone.utc), verbose_name='Окончание зимнего события')
 
     class Meta:
         verbose_name = "Настройки сайта"
