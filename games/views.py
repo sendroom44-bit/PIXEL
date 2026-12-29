@@ -4,6 +4,7 @@ import logging
 import secrets
 import time
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
@@ -23,7 +24,7 @@ from django.db.models import Case, When, IntegerField, Q, F
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock, PlayerInventory, PlayerAchievement
+from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock, PlayerInventory, PlayerAchievement, WalletTransaction
 from .premium_access import has_premium_access
 
 logger = logging.getLogger(__name__)
@@ -799,10 +800,16 @@ def tanks_room_state(request, code):
                             target['hp'] = max(0, target.get('hp', 3) - 1)
                             hit = True
                             if target['hp'] == 0 and bullet.get('owner'):
-                                reward, _ = TankGarage.objects.get_or_create(user_id=bullet['owner'])
-                                reward.coins = F('coins') + 25
-                                reward.save(update_fields=['coins', 'updated_at'])
-                                reward.refresh_from_db(fields=['coins'])
+                                with transaction.atomic():
+                                    reward, _ = TankGarage.objects.select_for_update().get_or_create(user_id=bullet['owner'])
+                                    reward.coins += Decimal('25.000')
+                                    reward.save(update_fields=['coins', 'updated_at'])
+                                    WalletTransaction.objects.create(
+                                        action='game_reward', to_user_id=bullet['owner'],
+                                        target_currency='TC', amount=Decimal('25.000'),
+                                        fee=Decimal('0.000'), net_amount=Decimal('25.000'),
+                                        reason='Награда за уничтожение танка',
+                                    )
                                 from .rewards_views import record_quest_event
                                 killer = User.objects.filter(pk=bullet['owner']).first()
                                 if killer:
