@@ -23,7 +23,7 @@ from django.db.models import Case, When, IntegerField, Q, F
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
+from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock, PlayerInventory, PlayerAchievement
 from .premium_access import has_premium_access
 
 logger = logging.getLogger(__name__)
@@ -315,9 +315,16 @@ def account(request):
     except DatabaseError:
         logger.exception('Could not load cloud game saves for PIXEL user_id=%s', request.user.pk)
         game_saves = []
+    equipped_items = PlayerInventory.objects.filter(user=request.user, is_equipped=True).select_related('item')
+    equipped_frame = next((row for row in equipped_items if row.item.item_type == 'profile_frame'), None)
+    equipped_title = next((row for row in equipped_items if row.item.item_type == 'title'), None)
+    equipped_effect = next((row for row in equipped_items if row.item.item_type == 'profile_effect'), None)
+    achievements = PlayerAchievement.objects.filter(user=request.user).select_related('achievement')[:4]
     return render(request, 'games/account.html', {
         'profile': profile, 'game_saves': game_saves,
         'has_premium': has_premium_access(request),
+        'equipped_frame': equipped_frame, 'equipped_title': equipped_title,
+        'equipped_effect': equipped_effect, 'achievements': achievements,
     })
 
 
