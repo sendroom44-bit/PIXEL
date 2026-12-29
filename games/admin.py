@@ -27,7 +27,7 @@ class ArticleAdmin(admin.ModelAdmin):
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__',)
-    fieldsets = (('Оформление PIXEL', {'fields': ('christmas_mode',)}),)
+    fieldsets = (('Оформление PIXEL', {'fields': ('christmas_mode', 'winter_event_ends_at')}),)
 
     def has_add_permission(self, request):
         return not SiteSettings.objects.exists()
