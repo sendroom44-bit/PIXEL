@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -155,6 +155,8 @@ def rewards_api(request):
         })
     try:
         data = json.loads(request.body.decode('utf-8') or '{}')
+        if not isinstance(data, dict):
+            raise ValueError('Некорректный формат запроса.')
         action = data.get('action')
         request_id = str(data.get('request_id') or '')[:64]
         if request_id:
@@ -201,8 +203,12 @@ def rewards_api(request):
             recipient = recipient_profile.user
             if recipient.pk == request.user.pk:
                 raise ValueError('Нельзя переводить самому себе.')
-            if WalletTransaction.objects.filter(from_user=request.user, action='transfer', created_at__date=timezone.localdate()).count() >= 15:
-                raise ValueError('Достигнут дневной лимит переводов (15 операций).')
+            daily_transfers = WalletTransaction.objects.filter(from_user=request.user, action='transfer', source_currency=currency, created_at__date=timezone.localdate())
+            if daily_transfers.count() >= 15:
+                raise ValueError('Достигнут дневной лимит переводов этой валюты (15 операций).')
+            sent_today = daily_transfers.aggregate(total=Sum('amount'))['total'] or Decimal('0.000')
+            if sent_today + amount > Decimal('10000.000'):
+                raise ValueError('Достигнут дневной лимит переводов этой валюты (10 000).')
             fee = _fee(amount)
             net = amount - fee
             with transaction.atomic():
@@ -293,6 +299,8 @@ def poll_vote(request, poll_id):
         return JsonResponse({'ok': False, 'error': 'Голосование завершено.'}, status=400)
     try:
         data = json.loads(request.body.decode('utf-8') or '{}')
+        if not isinstance(data, dict):
+            raise ValueError('Некорректный формат запроса.')
         option = get_object_or_404(PollOption, pk=data.get('option_id'), poll=poll)
     except (ValueError, TypeError):
         return JsonResponse({'ok': False, 'error': 'Выбери вариант ответа.'}, status=400)
