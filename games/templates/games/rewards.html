@@ -40,8 +40,9 @@
 <section class="section"><div class="section-head"><div><h2>История обновлений</h2><p>Что нового появляется на PIXEL.</p></div></div><div class="card">{% for update in updates %}<div class="update"><small>{{ update.created_at|date:"d.m.Y" }} · {{ update.get_category_display }}</small><h3 style="margin:5px 0">{{ update.title }}</h3><p class="muted">{{ update.body|linebreaksbr }}</p></div>{% empty %}<p class="muted">Записей пока нет.</p>{% endfor %}</div></section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<form style="display:none" id="csrfForm">{% csrf_token %}</form>
 <script>
-const csrf='{{ csrf_token }}';
+const csrf=document.querySelector('#csrfForm [name=csrfmiddlewaretoken]').value;
 function toast(text){const el=document.getElementById('toast');el.textContent=text;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
 async function api(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(data)});const j=await r.json();if(!r.ok||j.ok===false)throw new Error(j.error||'Не удалось выполнить операцию.');return j}
 function updateBalances(j){if(j.pc!==undefined)document.getElementById('pcBalance').textContent=Number(j.pc).toFixed(3);if(j.tc!==undefined)document.getElementById('tcBalance').textContent=Number(j.tc).toFixed(3)}
@@ -52,5 +53,4 @@ async function buyItem(id,button){button.disabled=true;try{const j=await api("{%
 async function equipItem(id,button){button.disabled=true;try{await api("{% url 'rewards_api' %}",{action:'equip',item_id:id});toast('Предмет экипирован.');location.reload()}catch(e){button.disabled=false;toast(e.message)}}
 async function vote(id,button){const selected=document.querySelector('input[name="poll'+id+'"]:checked');if(!selected){toast('Выбери вариант ответа.');return}button.disabled=true;try{await api("{% url 'poll_vote' 0 %}".replace('/0/','/'+id+'/'),{option_id:selected.value});toast('Голос принят.');location.reload()}catch(e){button.disabled=false;toast(e.message)}}
 </script>
-<form style="display:none">{% csrf_token %}</form>
 </body></html>
