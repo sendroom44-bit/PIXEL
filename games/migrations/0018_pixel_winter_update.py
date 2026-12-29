@@ -4,6 +4,71 @@ from django.db import migrations, models
 import django.db.models.deletion
 
 
+def seed_initial_rewards(apps, schema_editor):
+    Achievement = apps.get_model('games', 'Achievement')
+    DailyQuest = apps.get_model('games', 'DailyQuest')
+    InventoryItem = apps.get_model('games', 'InventoryItem')
+    SitePoll = apps.get_model('games', 'SitePoll')
+    PollOption = apps.get_model('games', 'PollOption')
+    UpdateEntry = apps.get_model('games', 'UpdateEntry')
+
+    Achievement.objects.get_or_create(slug='first-steps', defaults={
+        'title': 'Первый шаг', 'description': 'Ты стал частью PIXEL.',
+        'rarity': 'common', 'medal_style': 'ice', 'is_active': True,
+    })
+    Achievement.objects.get_or_create(slug='steel-will', defaults={
+        'title': 'Стальная воля', 'description': 'За упорство и боевой дух.',
+        'rarity': 'rare', 'medal_style': 'silver', 'is_active': True,
+    })
+    Achievement.objects.get_or_create(slug='winter-pioneer', defaults={
+        'title': 'Зимний первопроходец', 'description': 'Участник зимнего обновления PIXEL 2027.',
+        'rarity': 'legendary', 'medal_style': 'ice', 'is_active': True,
+    })
+    DailyQuest.objects.get_or_create(title='Заглянуть на PIXEL', defaults={
+        'description': 'Открой страницу наград один раз за день.',
+        'quest_type': 'login', 'goal': 1, 'reward_currency': 'PC', 'reward_amount': 5,
+        'is_active': True,
+    })
+    DailyQuest.objects.get_or_create(title='Выйти на арену', defaults={
+        'description': 'Зайди в танковый режим.',
+        'quest_type': 'play_tanks', 'goal': 1, 'reward_currency': 'TC', 'reward_amount': 25,
+        'is_active': True,
+    })
+    DailyQuest.objects.get_or_create(title='Стальной натиск', defaults={
+        'description': 'Уничтожь три танка соперников в онлайн-боях.',
+        'quest_type': 'tank_kills', 'goal': 3, 'reward_currency': 'TC', 'reward_amount': 50,
+        'is_active': True,
+    })
+    InventoryItem.objects.get_or_create(slug='field-green', defaults={
+        'title': 'Полевой стандарт', 'description': 'Базовый фирменный камуфляж PIXEL.',
+        'item_type': 'tank_skin', 'rarity': 'common', 'price_tc': 0,
+        'primary_color': '#71836a', 'secondary_color': '#344638', 'accent_color': '#d4cba4',
+        'is_available': True, 'is_default': True,
+    })
+    InventoryItem.objects.get_or_create(slug='arctic-guard', defaults={
+        'title': 'Полярный дозор', 'description': 'Холодный камуфляж с ледяными акцентами.',
+        'item_type': 'tank_skin', 'rarity': 'rare', 'price_tc': 400,
+        'primary_color': '#a9c9d5', 'secondary_color': '#425b72', 'accent_color': '#e8f5f5',
+        'is_available': True,
+    })
+    InventoryItem.objects.get_or_create(slug='night-hunter', defaults={
+        'title': 'Ночной охотник', 'description': 'Тёмный бронекорпус с фиолетовыми деталями.',
+        'item_type': 'tank_skin', 'rarity': 'epic', 'price_tc': 700,
+        'primary_color': '#765c9d', 'secondary_color': '#28243c', 'accent_color': '#c4a7ff',
+        'is_available': True,
+    })
+    poll, _ = SitePoll.objects.get_or_create(question='Что стоит развивать в PIXEL следующим?', defaults={
+        'description': 'Голосование сообщества: выбери направление будущего обновления.',
+        'is_active': True, 'allow_change': False,
+    })
+    for i, title in enumerate(['Новые карты для танков', 'Больше скинов и медалей', 'Новые игровые режимы', 'Социальные функции']):
+        PollOption.objects.get_or_create(poll=poll, title=title, defaults={'sort_order': i})
+    UpdateEntry.objects.get_or_create(title='PIXEL Winter Update 2027', defaults={
+        'body': 'Добавлены PC и TC, обмен валюты, переводы между игроками, ежедневные задания, медали, инвентарь, магазин косметики и голосования. Новогодний ивент продлится до 15 января 2027 года.',
+        'category': 'event', 'is_published': True,
+    })
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ('games', '0017_taras_bulba_post'),
@@ -189,4 +254,5 @@ class Migration(migrations.Migration):
             model_name='pollvote',
             constraint=models.UniqueConstraint(fields=('poll','user'), name='unique_player_poll_vote'),
         ),
+        migrations.RunPython(seed_initial_rewards, migrations.RunPython.noop),
     ]
