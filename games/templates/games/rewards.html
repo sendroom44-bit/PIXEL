@@ -14,7 +14,7 @@
 <body>
 <div class="wrap">
 <header class="top"><a class="brand" href="/">PIXEL</a><div><a href="{% url 'account' %}">Профиль</a> · <a href="{% url 'games_home' %}">Игры</a>{% if request.user.is_staff %} · <a class="admin-link" href="{% url 'rewards_admin' %}">Управление наградами</a>{% endif %}</div></header>
-<section class="hero"><div class="eyebrow">PIXEL REWARDS • WINTER UPDATE 2027</div><h1>Награды и достижения</h1><p>Единый профиль игрока, ежедневные задания, медали, предметы и история операций. Новогодний ивент действует до 15 января 2027 года.</p>
+<section class="hero"><div class="eyebrow">PIXEL REWARDS • WINTER UPDATE 2027</div><h1>Награды и достижения</h1><p>Единый профиль игрока, ежедневные задания, медали, предметы и история операций. {% if winter_event_active %}Новогодний ивент активен до {{ event_ends_at|date:'d.m.Y H:i' }} (время Кишинёва).{% else %}Новогодний ивент завершён {{ event_ends_at|date:'d.m.Y H:i' }} (время Кишинёва).{% endif %}</p>
 <div class="balances"><div class="balance"><small>PIXEL COINS · PC</small><strong id="pcBalance">{{ profile.pc_balance|floatformat:3 }}</strong></div><div class="balance tc"><small>TANK COINS · TC</small><strong id="tcBalance">{{ garage.coins|floatformat:3 }}</strong></div></div>
 <p class="muted" style="margin-top:13px">Курс обмена: 100 TC = 1 PC · Комиссия обмена и переводов: 0,5%</p>
 </section>
