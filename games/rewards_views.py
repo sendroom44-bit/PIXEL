@@ -89,12 +89,12 @@ def _debit(user, currency, amount):
         garage.save(update_fields=['coins', 'updated_at'])
 
 
-def _record(action, from_user=None, to_user=None, source='', target='', amount=0, fee=0, net=0, reason='', created_by=None):
+def _record(action, from_user=None, to_user=None, source='', target='', amount=0, fee=0, net=0, reason='', created_by=None, idempotency_key=None):
     return WalletTransaction.objects.create(
         action=action, from_user=from_user, to_user=to_user,
         source_currency=source, target_currency=target,
         amount=amount, fee=fee, net_amount=net, reason=reason[:240],
-        created_by=created_by,
+        created_by=created_by, idempotency_key=idempotency_key,
     )
 
 
@@ -152,6 +152,10 @@ def rewards_api(request):
     try:
         data = json.loads(request.body.decode('utf-8') or '{}')
         action = data.get('action')
+        request_id = str(data.get('request_id') or '')[:64]
+        if request_id and WalletTransaction.objects.filter(idempotency_key=request_id).exists():
+            profile.refresh_from_db(); garage.refresh_from_db()
+            return JsonResponse({'ok': True, 'pc': str(profile.pc_balance), 'tc': str(garage.coins), 'duplicate': True})
         if action == 'exchange':
             source = data.get('currency')
             if source not in ('PC', 'TC'):
@@ -166,14 +170,14 @@ def rewards_api(request):
                     fee = _fee(gross)
                     net = gross - fee
                     _credit(request.user, 'PC', net)
-                    _record('exchange', request.user, request.user, 'TC', 'PC', amount, fee, net, 'Курс 100 TC = 1 PC')
+                    _record('exchange', request.user, request.user, 'TC', 'PC', amount, fee, net, 'Курс 100 TC = 1 PC', idempotency_key=request_id)
                 else:
                     _debit(request.user, 'PC', amount)
                     gross = amount * EXCHANGE_RATE
                     fee = _fee(gross)
                     net = gross - fee
                     _credit(request.user, 'TC', net)
-                    _record('exchange', request.user, request.user, 'PC', 'TC', amount, fee, net, 'Курс 100 TC = 1 PC')
+                    _record('exchange', request.user, request.user, 'PC', 'TC', amount, fee, net, 'Курс 100 TC = 1 PC', idempotency_key=request_id)
         elif action == 'transfer':
             currency = data.get('currency')
             if currency not in ('PC', 'TC'):
@@ -217,7 +221,7 @@ def rewards_api(request):
                     target_garage.coins += net
                     sender_garage.save(update_fields=['coins', 'updated_at'])
                     target_garage.save(update_fields=['coins', 'updated_at'])
-                _record('transfer', request.user, recipient, currency, currency, amount, fee, net, 'Перевод игроку')
+                _record('transfer', request.user, recipient, currency, currency, amount, fee, net, 'Перевод игроку', idempotency_key=request_id)
         elif action == 'claim':
             progress = get_object_or_404(DailyQuestProgress.objects.select_related('quest'), pk=data.get('progress_id'), user=request.user, day=timezone.localdate())
             with transaction.atomic():
@@ -225,17 +229,21 @@ def rewards_api(request):
                 if progress.claimed or not progress.completed:
                     raise ValueError('Задание ещё не выполнено или награда уже получена.')
                 _credit(request.user, progress.quest.reward_currency, progress.quest.reward_amount)
-                _record('quest', request.user, request.user, progress.quest.reward_currency, progress.quest.reward_currency, progress.quest.reward_amount, 0, progress.quest.reward_amount, progress.quest.title)
+                _record('quest', request.user, request.user, progress.quest.reward_currency, progress.quest.reward_currency, progress.quest.reward_amount, 0, progress.quest.reward_amount, progress.quest.title, idempotency_key=request_id)
                 progress.claimed = True
                 progress.save(update_fields=['claimed'])
         elif action == 'buy':
             item = get_object_or_404(InventoryItem, pk=data.get('item_id'), is_available=True)
             with transaction.atomic():
+                garage, _ = TankGarage.objects.select_for_update().get_or_create(user=request.user)
                 if PlayerInventory.objects.filter(user=request.user, item=item).exists():
                     raise ValueError('Этот предмет уже есть в инвентаре.')
-                _debit(request.user, 'TC', item.price_tc)
+                if garage.coins < item.price_tc:
+                    raise ValueError('Недостаточно TC.')
+                garage.coins -= item.price_tc
+                garage.save(update_fields=['coins', 'updated_at'])
                 PlayerInventory.objects.create(user=request.user, item=item)
-                _record('purchase', request.user, request.user, 'TC', '', item.price_tc, 0, 0, 'Покупка: ' + item.title)
+                _record('purchase', request.user, request.user, 'TC', '', item.price_tc, 0, 0, 'Покупка: ' + item.title, idempotency_key=request_id)
         elif action == 'equip':
             item = get_object_or_404(InventoryItem, pk=data.get('item_id'))
             if not PlayerInventory.objects.filter(user=request.user, item=item).exists():
