@@ -110,8 +110,11 @@ def rewards_home(request):
     starter_skin = InventoryItem.objects.filter(slug='field-green', is_available=True).first()
     if starter_skin:
         owned, created = PlayerInventory.objects.get_or_create(user=request.user, item=starter_skin)
-        if created and starter_skin.item_type == 'tank_skin':
-            TankGarage.objects.get_or_create(user=request.user)
+        if starter_skin.item_type == 'tank_skin':
+            garage, _ = TankGarage.objects.get_or_create(user=request.user)
+            if garage.equipped_skin_id is None:
+                garage.equipped_skin = starter_skin
+                garage.save(update_fields=['equipped_skin', 'updated_at'])
     quests = DailyQuest.objects.filter(is_active=True).filter(
         Q(starts_at__isnull=True) | Q(starts_at__lte=timezone.now()),
         Q(ends_at__isnull=True) | Q(ends_at__gte=timezone.now()),
