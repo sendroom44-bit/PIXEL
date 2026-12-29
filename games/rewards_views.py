@@ -103,10 +103,6 @@ def rewards_home(request):
     profile = _profile(request.user)
     today = timezone.localdate()
     record_quest_event(request.user, 'login')
-    # The starter badge is awarded automatically once; other medals can be issued in the control panel.
-    first_badge = Achievement.objects.filter(slug='first-steps', is_active=True).first()
-    if first_badge:
-        PlayerAchievement.objects.get_or_create(user=request.user, achievement=first_badge)
     starter_skin = InventoryItem.objects.filter(slug='field-green', is_available=True).first()
     if starter_skin:
         owned, created = PlayerInventory.objects.get_or_create(user=request.user, item=starter_skin)
@@ -129,7 +125,7 @@ def rewards_home(request):
         poll.my_vote = PollVote.objects.filter(poll=poll, user=request.user).select_related('option').first()
         poll.results = list(poll.options.annotate(votes_count=Count('votes')).order_by('sort_order', 'id'))
     history = WalletTransaction.objects.filter(Q(from_user=request.user) | Q(to_user=request.user)).select_related('from_user', 'to_user')[:20]
-    shop = InventoryItem.objects.filter(is_available=True).order_by('price_tc', 'title')
+    shop = InventoryItem.objects.filter(is_available=True).filter(Q(available_until__isnull=True) | Q(available_until__gte=timezone.now())).order_by('price_tc', 'title')
     updates = UpdateEntry.objects.filter(is_published=True)[:12]
     garage, _ = TankGarage.objects.get_or_create(user=request.user)
     settings_obj = SiteSettings.objects.first()
