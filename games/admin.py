@@ -126,7 +126,6 @@ class PlayerAchievementAdmin(admin.ModelAdmin):
     search_fields = ('user__username', 'user__player_profile__nickname', 'achievement__title')
     readonly_fields = ('user', 'achievement', 'granted_by', 'reason', 'granted_at')
     def has_add_permission(self, request): return False
-    def has_change_permission(self, request, obj=None): return False
     def has_delete_permission(self, request, obj=None): return False
 
 
