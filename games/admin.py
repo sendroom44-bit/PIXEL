@@ -42,7 +42,7 @@ class PlayerProfileAdmin(admin.ModelAdmin):
     list_editable = ('is_premium', 'premium_until')
     list_filter = ('is_premium', 'created_at')
     search_fields = ('nickname', 'user__email', 'user__username')
-    readonly_fields = ('user', 'google_sub', 'avatar_url', 'created_at', 'nickname_changed_at')
+    readonly_fields = ('user', 'google_sub', 'avatar_url', 'created_at', 'nickname_changed_at', 'pc_balance')
     ordering = ('-created_at',)
 
 
@@ -101,7 +101,7 @@ class PlayerGameSaveAdmin(admin.ModelAdmin):
 class TankGarageAdmin(admin.ModelAdmin):
     list_display = ('user', 'coins', 'engine_level', 'armor_level', 'cannon_level', 'equipped_skin')
     search_fields = ('user__username', 'user__email')
-    readonly_fields = ('updated_at',)
+    readonly_fields = ('coins', 'updated_at')
 
 
 @admin.register(WalletTransaction)
@@ -124,7 +124,10 @@ class AchievementAdmin(admin.ModelAdmin):
 class PlayerAchievementAdmin(admin.ModelAdmin):
     list_display = ('user', 'achievement', 'granted_by', 'granted_at')
     search_fields = ('user__username', 'user__player_profile__nickname', 'achievement__title')
-    readonly_fields = ('granted_at',)
+    readonly_fields = ('user', 'achievement', 'granted_by', 'reason', 'granted_at')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
 
 
 @admin.register(DailyQuest)
@@ -144,7 +147,7 @@ class DailyQuestProgressAdmin(admin.ModelAdmin):
 
 @admin.register(InventoryItem)
 class InventoryItemAdmin(admin.ModelAdmin):
-    list_display = ('title', 'item_type', 'rarity', 'price_tc', 'is_available', 'is_default')
+    list_display = ('title', 'item_type', 'rarity', 'price_tc', 'is_available', 'available_until', 'is_default')
     list_filter = ('item_type', 'rarity', 'is_available')
     search_fields = ('title', 'slug', 'description')
     prepopulated_fields = {'slug': ('title',)}
@@ -155,7 +158,10 @@ class PlayerInventoryAdmin(admin.ModelAdmin):
     list_display = ('user', 'item', 'acquired_at', 'is_equipped')
     list_filter = ('item__item_type', 'item__rarity', 'is_equipped')
     search_fields = ('user__username', 'user__player_profile__nickname', 'item__title')
-    readonly_fields = ('acquired_at',)
+    readonly_fields = ('user', 'item', 'acquired_at', 'is_equipped')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
 
 
 class PollOptionInline(admin.TabularInline):
