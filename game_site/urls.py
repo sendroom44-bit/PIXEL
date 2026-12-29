@@ -11,4 +11,5 @@ urlpatterns = [
     path('', include('games.urls')),
     path('', include('games.extra_urls')),
     path('', include('games.community_urls')),
+    path('', include('games.rewards_urls')),
 ]

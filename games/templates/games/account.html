@@ -16,15 +16,17 @@
   <main class="panel">
     {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
     <section class="profile">
-      {% if profile.avatar_url %}<img class="avatar" src="{{ profile.avatar_url }}" alt="Аватар игрока">{% else %}<div class="avatar fallback">👤</div>{% endif %}
-      <div><div class="tag">ПРОФИЛЬ ИГРОКА</div><h1>{{ profile.nickname }}</h1><div class="email">{{ request.user.email }}</div></div>
+      {% if profile.avatar_url %}<img class="avatar" src="{{ profile.avatar_url }}" alt="Аватар игрока" {% if equipped_frame %}style="border-color:{{ equipped_frame.item.primary_color }};box-shadow:0 0 22px {{ equipped_frame.item.accent_color }}66"{% endif %}>{% else %}<div class="avatar fallback">👤</div>{% endif %}
+      <div><div class="tag">ПРОФИЛЬ ИГРОКА</div><h1>{{ profile.nickname }}</h1>{% if equipped_title %}<div style="display:inline-block;margin:2px 0 8px;padding:5px 9px;border-radius:8px;background:{{ equipped_title.item.secondary_color }};color:{{ equipped_title.item.accent_color }};font-size:11px;font-weight:bold">{{ equipped_title.item.title }}</div>{% endif %}{% if equipped_effect %}<div style="color:{{ equipped_effect.item.accent_color }};font-size:12px;font-weight:bold">✦ {{ equipped_effect.item.title }}</div>{% endif %}<div class="email">{{ request.user.email }}</div></div>
     </section>
     <section class="stats">
       <div class="stat"><small>Статус PIXEL</small><strong>{% if profile.is_premium_active %}👑 PREMIUM{% else %}Обычный аккаунт{% endif %}</strong></div>
       <div class="stat"><small>Дата регистрации</small><strong>{{ profile.created_at|date:"d.m.Y" }}</strong></div>
       <div class="stat"><small>Способ входа</small><strong>Google</strong></div>
     </section>
+    {% if achievements %}<section class="form"><h2>🏅 Медали</h2><div style="display:flex;gap:9px;flex-wrap:wrap">{% for row in achievements %}<span style="padding:8px 11px;border:1px solid #66558d;border-radius:10px;background:#211d39;color:#e5d9ff;font-size:12px">✦ {{ row.achievement.title }}</span>{% endfor %}<a href="{% url 'rewards_home' %}" style="color:#bda9ff;font-size:12px;align-self:center">Все достижения →</a></div></section>{% endif %}
     <section class="form">
+      <a href="{% url 'rewards_home' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#6652bb,#9d7bea);color:#fff;text-decoration:none;font-weight:bold;margin-right:8px">🏅 PIXEL Rewards — валюты, медали и инвентарь</a>
       <a href="{% url 'premium' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#7650d9,#bd83ff);color:#fff;text-decoration:none;font-weight:bold">👑 Страница PIXEL PREMIUM</a>
       {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p><a href="{% url 'premium_chat' %}" style="display:inline-block;margin-top:10px;padding:11px 16px;border-radius:10px;background:#29203f;border:1px solid #7657b9;color:#eadcff;text-decoration:none;font-weight:bold">💬 Индивидуальный чат с разработчиком</a>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
     </section>

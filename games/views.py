@@ -4,6 +4,7 @@ import logging
 import secrets
 import time
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
@@ -23,7 +24,7 @@ from django.db.models import Case, When, IntegerField, Q, F
 from django.utils.crypto import get_random_string
 from django.contrib.auth.decorators import login_required
 
-from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock
+from .models import Game, Article, PlayerProfile, TankRoom, TankGarage, SitePresence, ChernobylFishingSave, PlayerGameSave, FriendRequest, UserBlock, PlayerInventory, PlayerAchievement, WalletTransaction
 from .premium_access import has_premium_access
 
 logger = logging.getLogger(__name__)
@@ -315,9 +316,16 @@ def account(request):
     except DatabaseError:
         logger.exception('Could not load cloud game saves for PIXEL user_id=%s', request.user.pk)
         game_saves = []
+    equipped_items = PlayerInventory.objects.filter(user=request.user, is_equipped=True).select_related('item')
+    equipped_frame = next((row for row in equipped_items if row.item.item_type == 'profile_frame'), None)
+    equipped_title = next((row for row in equipped_items if row.item.item_type == 'title'), None)
+    equipped_effect = next((row for row in equipped_items if row.item.item_type == 'profile_effect'), None)
+    achievements = PlayerAchievement.objects.filter(user=request.user).select_related('achievement')[:4]
     return render(request, 'games/account.html', {
         'profile': profile, 'game_saves': game_saves,
         'has_premium': has_premium_access(request),
+        'equipped_frame': equipped_frame, 'equipped_title': equipped_title,
+        'equipped_effect': equipped_effect, 'achievements': achievements,
     })
 
 
@@ -540,6 +548,9 @@ def neon_runner(request):
 
 
 def tanks(request):
+    if request.user.is_authenticated:
+        from .rewards_views import record_quest_event
+        record_quest_event(request.user, 'play_tanks')
     return render(request, 'games/tanks.html')
 
 
@@ -586,7 +597,9 @@ def tanks_garage(request):
             setattr(garage, level_field, level + 1)
             garage.save(update_fields=['coins', level_field, 'updated_at'])
         return JsonResponse({'ok': True, 'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}})
-    return JsonResponse({'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}, 'costs': costs})
+    skin = garage.equipped_skin
+    skin_data = {'primary': skin.primary_color, 'secondary': skin.secondary_color, 'accent': skin.accent_color} if skin else {'primary': '#71836a', 'secondary': '#344638', 'accent': '#d4cba4'}
+    return JsonResponse({'garage': {'coins': str(garage.coins), 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}, 'costs': costs, 'skin': skin_data})
 
 
 @login_required(login_url='login')
@@ -720,11 +733,16 @@ def tanks_join(request, code):
         max_players = int(room.state.get('max_players', 2))
         if not existing and len(players) >= max_players:
             return JsonResponse({'error': 'Комната уже заполнена'}, status=409)
+        garage, _ = TankGarage.objects.get_or_create(user=request.user)
+        equipped = garage.equipped_skin
+        skin_data = {'primary': equipped.primary_color, 'secondary': equipped.secondary_color, 'accent': equipped.accent_color} if equipped else None
         if existing:
             existing['team'] = team
+            existing['skin'] = skin_data
         else:
             players.append({'id': request.user.pk, 'name': _tank_player_name(request.user)[:32],
-                            'team': team, 'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0})
+                            'team': team, 'skin': skin_data,
+                            'x': 80 if (ord(team[0]) + ord(team[1])) % 2 == 0 else 560, 'y': 80 + (len(players) % 4) * 95, 'angle': 0, 'hp': _tank_hp_for(request.user), 'last_fire': 0})
         room.state['players'] = players
         room.state['invited_ids'] = [uid for uid in room.state.get('invited_ids', []) if uid != request.user.pk]
         room.save(update_fields=['state', 'updated_at'])
@@ -782,10 +800,20 @@ def tanks_room_state(request, code):
                             target['hp'] = max(0, target.get('hp', 3) - 1)
                             hit = True
                             if target['hp'] == 0 and bullet.get('owner'):
-                                reward, _ = TankGarage.objects.get_or_create(user_id=bullet['owner'])
-                                reward.coins = F('coins') + 25
-                                reward.save(update_fields=['coins', 'updated_at'])
-                                reward.refresh_from_db(fields=['coins'])
+                                with transaction.atomic():
+                                    reward, _ = TankGarage.objects.select_for_update().get_or_create(user_id=bullet['owner'])
+                                    reward.coins += Decimal('25.000')
+                                    reward.save(update_fields=['coins', 'updated_at'])
+                                    WalletTransaction.objects.create(
+                                        action='game_reward', to_user_id=bullet['owner'],
+                                        target_currency='TC', amount=Decimal('25.000'),
+                                        fee=Decimal('0.000'), net_amount=Decimal('25.000'),
+                                        reason='Награда за уничтожение танка',
+                                    )
+                                from .rewards_views import record_quest_event
+                                killer = User.objects.filter(pk=bullet['owner']).first()
+                                if killer:
+                                    record_quest_event(killer, 'tank_kills')
                             break
             if not hit:
                 bullets.append(bullet)
