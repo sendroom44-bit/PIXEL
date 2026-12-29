@@ -25,6 +25,7 @@
       <div class="stat"><small>Способ входа</small><strong>Google</strong></div>
     </section>
     <section class="form">
+      <a href="{% url 'rewards_home' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#6652bb,#9d7bea);color:#fff;text-decoration:none;font-weight:bold;margin-right:8px">🏅 PIXEL Rewards — валюты, медали и инвентарь</a>
       <a href="{% url 'premium' %}" style="display:inline-block;padding:13px 18px;border-radius:11px;background:linear-gradient(120deg,#7650d9,#bd83ff);color:#fff;text-decoration:none;font-weight:bold">👑 Страница PIXEL PREMIUM</a>
       {% if profile.is_premium_active %}<p class="hint">Premium активен{% if profile.premium_until %} до {{ profile.premium_until|date:"d.m.Y H:i" }}{% else %} бессрочно{% endif %}.</p><a href="{% url 'premium_chat' %}" style="display:inline-block;margin-top:10px;padding:11px 16px;border-radius:10px;background:#29203f;border:1px solid #7657b9;color:#eadcff;text-decoration:none;font-weight:bold">💬 Индивидуальный чат с разработчиком</a>{% else %}<p class="hint">Premium пока не активирован. Его может выдать администратор PIXEL.</p>{% endif %}
     </section>
