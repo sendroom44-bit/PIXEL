@@ -20,7 +20,7 @@
     <a href="{% url 'articles' %}"><span class="nav-icon">▣</span>Посты</a>
     <a href="#games"><span class="nav-icon">🎮</span>Игры</a>
     <a href="{% url 'premium' %}"><span class="nav-icon">👑</span>Premium</a>
-    {% if user.is_authenticated %}<a href="{% url 'rewards_home' %}"><span class="nav-icon">🏅</span>Награды</a>{% endif %}
+    <a href="{% url 'rewards_home' %}"><span class="nav-icon">🏅</span>Награды и валюты</a>
     {% if user.is_authenticated %}<a href="{% url 'community' %}"><span class="nav-icon">👥</span>Друзья</a>{% else %}<a href="{% url 'login' %}"><span class="nav-icon">👤</span>Войти</a>{% endif %}
     {% if user.is_staff %}<a href="{% url 'world_editor' %}"><span class="nav-icon">🛠</span>Редактор игр</a>{% endif %}
   </nav>
