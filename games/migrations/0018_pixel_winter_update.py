@@ -62,6 +62,21 @@ def seed_initial_rewards(apps, schema_editor):
         'primary_color': '#a9c9d5', 'secondary_color': '#425b72', 'accent_color': '#e8f5f5',
         'is_available': True,
     })
+    InventoryItem.objects.get_or_create(slug='amethyst-frame', defaults={
+        'title': 'Рамка «Аметист»', 'description': 'Фиолетовая рамка для оформления профиля.',
+        'item_type': 'profile_frame', 'rarity': 'rare', 'price_pc': 25,
+        'primary_color': '#b69aff', 'secondary_color': '#493078', 'accent_color': '#f0dcff', 'is_available': True,
+    })
+    InventoryItem.objects.get_or_create(slug='neon-profile', defaults={
+        'title': 'Неоновый профиль', 'description': 'Яркий декоративный эффект для профиля.',
+        'item_type': 'profile_effect', 'rarity': 'epic', 'price_pc': 40,
+        'primary_color': '#62d9ff', 'secondary_color': '#30226d', 'accent_color': '#d4a6ff', 'is_available': True,
+    })
+    InventoryItem.objects.get_or_create(slug='pixel-pioneer-title', defaults={
+        'title': 'Титул «Пионер PIXEL»', 'description': 'Особый титул для витрины профиля.',
+        'item_type': 'title', 'rarity': 'legendary', 'price_pc': 50,
+        'primary_color': '#f4d98a', 'secondary_color': '#76532d', 'accent_color': '#fff1c8', 'is_available': True,
+    })
     InventoryItem.objects.get_or_create(slug='winter-frost', defaults={
         'title': 'Морозный фронт', 'description': 'Сезонный ледяной камуфляж зимнего события 2027 года.',
         'item_type': 'tank_skin', 'rarity': 'legendary', 'price_tc': 900,
@@ -153,6 +168,10 @@ class Migration(migrations.Migration):
                 ('is_default', models.BooleanField(default=False)),
             ],
             options={'verbose_name':'Предмет инвентаря','verbose_name_plural':'Предметы инвентаря','ordering':['price_tc','title']},
+        ),
+        migrations.AddField(
+            model_name='inventoryitem', name='price_pc',
+            field=models.DecimalField(decimal_places=3, default=0, max_digits=12, verbose_name='Цена в PC'),
         ),
         migrations.AddField(
             model_name='inventoryitem', name='available_until',
