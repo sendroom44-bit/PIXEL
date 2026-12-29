@@ -1,6 +1,7 @@
 # Generated for PIXEL Winter Update 2027.
 from django.conf import settings
 from django.db import migrations, models
+import datetime
 import django.db.models.deletion
 
 
@@ -78,7 +79,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name='sitesettings', name='winter_event_ends_at',
-            field=models.DateTimeField(default=__import__('datetime').datetime(2027, 1, 15, 21, 59, 59, tzinfo=__import__('datetime').timezone.utc), verbose_name='Окончание зимнего события'),
+            field=models.DateTimeField(default=datetime.datetime(2027, 1, 15, 21, 59, 59, tzinfo=datetime.timezone.utc), verbose_name='Окончание зимнего события'),
         ),
         migrations.AddField(
             model_name='playerprofile', name='pc_balance',
