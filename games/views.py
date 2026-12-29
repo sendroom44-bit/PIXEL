@@ -540,6 +540,9 @@ def neon_runner(request):
 
 
 def tanks(request):
+    if request.user.is_authenticated:
+        from .rewards_views import record_quest_event
+        record_quest_event(request.user, 'play_tanks')
     return render(request, 'games/tanks.html')
 
 
@@ -586,7 +589,9 @@ def tanks_garage(request):
             setattr(garage, level_field, level + 1)
             garage.save(update_fields=['coins', level_field, 'updated_at'])
         return JsonResponse({'ok': True, 'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}})
-    return JsonResponse({'garage': {'coins': garage.coins, 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}, 'costs': costs})
+    skin = garage.equipped_skin
+    skin_data = {'primary': skin.primary_color, 'secondary': skin.secondary_color, 'accent': skin.accent_color} if skin else {'primary': '#71836a', 'secondary': '#344638', 'accent': '#d4cba4'}
+    return JsonResponse({'garage': {'coins': str(garage.coins), 'engine': garage.engine_level, 'armor': garage.armor_level, 'cannon': garage.cannon_level}, 'costs': costs, 'skin': skin_data})
 
 
 @login_required(login_url='login')
@@ -786,6 +791,10 @@ def tanks_room_state(request, code):
                                 reward.coins = F('coins') + 25
                                 reward.save(update_fields=['coins', 'updated_at'])
                                 reward.refresh_from_db(fields=['coins'])
+                                from .rewards_views import record_quest_event
+                                killer = User.objects.filter(pk=bullet['owner']).first()
+                                if killer:
+                                    record_quest_event(killer, 'tank_kills')
                             break
             if not hit:
                 bullets.append(bullet)
